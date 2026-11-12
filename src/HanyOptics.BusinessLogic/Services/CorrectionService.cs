@@ -393,6 +393,7 @@ public class CorrectionService : ICorrectionService
 
     private static string FormatValue(string key, JsonElement value)
     {
+
         // Piasters only when there are any, so 799.50 and 800 never look the same here.
         if ((key is "amount" or "stated_balance") && value.TryGetDecimal(out var amount))
             return amount.ToString(amount % 1 == 0 ? "N0" : "N2", ArEg) + " ج";
