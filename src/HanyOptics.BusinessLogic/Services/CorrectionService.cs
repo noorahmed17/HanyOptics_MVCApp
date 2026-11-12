@@ -400,6 +400,7 @@ public class CorrectionService : ICorrectionService
         if ((key is "purchase_date" or "return_date") && value.TryGetDateTime(out var day))
             return day.ToString("d MMM yyyy", ArEg);
 
+
         if (key == "paid_at" && value.TryGetDateTime(out var at))
             return at.ToString("d MMM yyyy h:mm tt", ArEg);
 
