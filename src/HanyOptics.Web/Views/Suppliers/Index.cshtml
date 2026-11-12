@@ -7,6 +7,8 @@
     var detail = ViewBag.Detail as SupplierDetail;
     var formOpen = isAdmin && (TempData["SupplierFormOpen"] is true || suppliers.Count == 0);
     var today = ((DateOnly)ViewBag.BusinessDate).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    // A number as an edit box expects it (a dot, no thousands separator).
+    string Invariant(decimal? v) => v?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
     // Below zero the supplier owes the shop - said in words, as the preview line says it.
     string Owed(decimal due) =>
         due > 0 ? ExpenseDisplay.Money(due)
@@ -312,6 +314,161 @@
                     </div>
                 </form>
             </div>
+            @* Fixing an invoice or return entered by mistake. The buttons in سجل الحساب fill
+               these through data-fields (expenses.js); the reason is required, and the
+               procedure decides whether this user may make the change. *@
+            <div class="modal modal-sm" id="editInvoiceModal" role="dialog" aria-modal="true" aria-labelledby="editInvoiceTitle">
+                <form asp-action="UpdateInvoice" method="post" data-require-reason>
+                    <div class="modal-header tone-invoice">
+                        <span class="modal-title" id="editInvoiceTitle">🧾 تعديل فاتورة شراء</span>
+                        <button type="button" class="modal-close" data-modal-close aria-label="إغلاق">✕</button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-3 text-sm">الفاتورة: <b data-text="label"></b></p>
+                        <input type="hidden" name="purchaseId" />
+                        <input type="hidden" name="fromSupplierId" value="@b.SupplierId" />
+                        <div class="form-group">
+                            <label for="eiSupplier">المورد</label>
+                            <select id="eiSupplier" name="supplierId">
+                                @foreach (var s in suppliers)
+                                {
+                                    <option value="@s.SupplierId">@s.Name</option>
+                                }
+                            </select>
+                            <div class="form-hint">إذا سُجّلت الفاتورة على مورد آخر بالخطأ، اختر المورد الصحيح لتنتقل إليه.</div>
+                        </div>
+                        <div class="form-group">
+                            <label for="eiAmt">قيمة الفاتورة (ج) *</label>
+                            <input id="eiAmt" name="amount" type="number" min="0.01" step="0.01" required autocomplete="off" />
+                        </div>
+                        @if (isAdmin)
+                        {
+                            <div class="form-group">
+                                <label for="eiDate">تاريخ الفاتورة</label>
+                                <input id="eiDate" name="purchaseDate" type="date" />
+                            </div>
+                        }
+                        <div class="form-group">
+                            <label for="eiStated">الرصيد المكتوب في الفاتورة (اختياري)</label>
+                            <input id="eiStated" name="statedBalance" type="number" step="0.01" autocomplete="off" />
+                        </div>
+                        <div class="form-group">
+                            <label for="eiNote">ملاحظات (اختياري)</label>
+                            <input id="eiNote" name="notes" maxlength="500" autocomplete="off" />
+                        </div>
+                        <div class="form-group">
+                            <label for="eiReason">سبب التعديل *</label>
+                            <input id="eiReason" name="reason" data-clear maxlength="500" placeholder="مثال: سُجّلت على شركة أخرى" autocomplete="off" />
+                            <div class="field-error" data-reason-warn hidden>اكتب سبب التعديل.</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" data-modal-close>رجوع</button>
+                        <button type="submit" class="btn btn-primary">حفظ التعديل</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="modal modal-sm" id="deleteInvoiceModal" role="dialog" aria-modal="true" aria-labelledby="deleteInvoiceTitle">
+                <form asp-action="DeleteInvoice" method="post" data-require-reason>
+                    <div class="modal-header">
+                        <span class="modal-title" id="deleteInvoiceTitle">حذف فاتورة شراء</span>
+                        <button type="button" class="modal-close" data-modal-close aria-label="إغلاق">✕</button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-3 text-sm">الفاتورة: <b data-text="label"></b></p>
+                        <div class="alert alert-warning" style="font-size:12px">
+                            احذف الفاتورة فقط إذا سُجّلت بالخطأ أو مكررة. إذا كانت على مورد آخر أو بقيمة خطأ، استخدم «تعديل».
+                        </div>
+                        <input type="hidden" name="entryId" />
+                        <input type="hidden" name="supplierId" value="@b.SupplierId" />
+                        <div class="form-group">
+                            <label for="diReason">سبب الحذف *</label>
+                            <input id="diReason" name="reason" data-clear maxlength="500" placeholder="مثال: الفاتورة مسجّلة مرتين" autocomplete="off" />
+                            <div class="field-error" data-reason-warn hidden>اكتب سبب الحذف.</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" data-modal-close>رجوع</button>
+                        <button type="submit" class="btn btn-danger">حذف الفاتورة</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="modal modal-sm" id="editReturnModal" role="dialog" aria-modal="true" aria-labelledby="editReturnTitle">
+                <form asp-action="UpdateReturn" method="post" data-require-reason>
+                    <div class="modal-header tone-return">
+                        <span class="modal-title" id="editReturnTitle">↩️ تعديل مرتجع</span>
+                        <button type="button" class="modal-close" data-modal-close aria-label="إغلاق">✕</button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-3 text-sm">المرتجع: <b data-text="label"></b></p>
+                        <input type="hidden" name="returnId" />
+                        <input type="hidden" name="supplierId" value="@b.SupplierId" />
+                        <div class="form-group">
+                            <label for="erAmt">قيمة المرتجع (ج) *</label>
+                            <input id="erAmt" name="amount" type="number" min="0.01" step="0.01" required autocomplete="off" />
+                        </div>
+                        @if (isAdmin)
+                        {
+                            <div class="form-group">
+                                <label for="erDate">تاريخ المرتجع</label>
+                                <input id="erDate" name="returnDate" type="date" />
+                            </div>
+                        }
+                        <div class="form-group">
+                            <label for="erInv">من أي فاتورة؟ (اختياري)</label>
+                            <select id="erInv" name="purchaseId">
+                                <option value="">غير مرتبط بفاتورة</option>
+                                @foreach (var i in detail.Invoices)
+                                {
+                                    <option value="@i.PurchaseId">@ExpenseDisplay.DateShort(i.PurchaseDate.ToDateTime(TimeOnly.MinValue)) — @ExpenseDisplay.Money(i.Amount)@(i.Notes is null ? "" : " — " + i.Notes)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="erNote">ملاحظات (اختياري)</label>
+                            <input id="erNote" name="notes" maxlength="500" autocomplete="off" />
+                        </div>
+                        <div class="form-hint mb-3">إذا سُجّل المرتجع على مورد آخر بالخطأ، احذفه وسجّله من صفحة المورد الصحيح.</div>
+                        <div class="form-group">
+                            <label for="erReason">سبب التعديل *</label>
+                            <input id="erReason" name="reason" data-clear maxlength="500" placeholder="مثال: القيمة سُجّلت خطأ" autocomplete="off" />
+                            <div class="field-error" data-reason-warn hidden>اكتب سبب التعديل.</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" data-modal-close>رجوع</button>
+                        <button type="submit" class="btn btn-return">حفظ التعديل</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="modal modal-sm" id="deleteReturnModal" role="dialog" aria-modal="true" aria-labelledby="deleteReturnTitle">
+                <form asp-action="DeleteReturn" method="post" data-require-reason>
+                    <div class="modal-header">
+                        <span class="modal-title" id="deleteReturnTitle">حذف مرتجع</span>
+                        <button type="button" class="modal-close" data-modal-close aria-label="إغلاق">✕</button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-3 text-sm">المرتجع: <b data-text="label"></b></p>
+                        <div class="alert alert-warning" style="font-size:12px">
+                            احذف المرتجع فقط إذا سُجّل بالخطأ أو مكررًا. إذا كانت قيمته خطأ، استخدم «تعديل».
+                        </div>
+                        <input type="hidden" name="entryId" />
+                        <input type="hidden" name="supplierId" value="@b.SupplierId" />
+                        <div class="form-group">
+                            <label for="drReason">سبب الحذف *</label>
+                            <input id="drReason" name="reason" data-clear maxlength="500" placeholder="مثال: سُجّل على شركة أخرى" autocomplete="off" />
+                            <div class="field-error" data-reason-warn hidden>اكتب سبب الحذف.</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" data-modal-close>رجوع</button>
+                        <button type="submit" class="btn btn-danger">حذف المرتجع</button>
+                    </div>
+                </form>
+            </div>
 
             <div class="card">
                 <div class="card-header"><span class="card-title">سجل الحساب</span></div>
@@ -323,7 +480,7 @@
                     else
                     {
                         <table>
-                            <thead><tr><th>التاريخ</th><th>النوع</th><th class="num">المبلغ</th><th>ملاحظات</th></tr></thead>
+                            <thead><tr><th>التاريخ</th><th>النوع</th><th class="num">المبلغ</th><th>ملاحظات</th><th></th></tr></thead>
                             <tbody>
                             @foreach (var h in detail.History)
                             {
@@ -340,13 +497,43 @@
                                             {
                                                 <div class="text-muted text-sm">@h.Note</div>
                                             }
-                                        }
-                                        else
-                                        {
-                                            @(h.Note ?? "—")
-                                        }
-                                    </td>
-                                </tr>
+                                                }
+                                            else
+                                            {
+                                                @(h.Note ?? "—")
+                                            }
+                                        </td>
+                                        <td class="actions">
+                                            @* The admin may fix any invoice or return; the counter only its own, today. *@
+                                            @if (h.Kind != SupplierLedgerKinds.Payment && (isAdmin || (h.Mine && h.EnteredToday)))
+                                            {
+                                                var rowLabel = $"{label} {ExpenseDisplay.DateShort(h.Date)} — {ExpenseDisplay.Money(h.Amount)}";
+                                                var day = h.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                                                if (h.Kind == SupplierLedgerKinds.Invoice)
+                                                {
+                                                    <button type="button" class="btn btn-outline btn-sm" data-modal-open="editInvoiceModal"
+                                                            data-fields='@Json.Serialize(new { purchaseId = h.Id, supplierId = b.SupplierId, purchaseDate = day, amount = Invariant(h.Amount), statedBalance = Invariant(h.StatedBalance), notes = h.Note, label = rowLabel })'>
+                                                        تعديل
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline btn-sm" data-modal-open="deleteInvoiceModal"
+                                                            data-fields='@Json.Serialize(new { entryId = h.Id, label = rowLabel })'>
+                                                        حذف
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button" class="btn btn-outline btn-sm" data-modal-open="editReturnModal"
+                                                            data-fields='@Json.Serialize(new { returnId = h.Id, purchaseId = h.PurchaseId, returnDate = day, amount = Invariant(h.Amount), notes = h.Note, label = rowLabel })'>
+                                                        تعديل
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline btn-sm" data-modal-open="deleteReturnModal"
+                                                            data-fields='@Json.Serialize(new { entryId = h.Id, label = rowLabel })'>
+                                                        حذف
+                                                    </button>
+                                                }
+                                            }
+                                        </td>
+                                    </tr>
                             }
                             </tbody>
                         </table>

@@ -129,7 +129,7 @@ public class CorrectionService : ICorrectionService
     public Task<IReadOnlyList<CorrectionLogEntry>> GetRecentExpenseCorrectionsAsync(int take = 20) =>
         WithConnectionAsync<IReadOnlyList<CorrectionLogEntry>>(_dbContext, async connection =>
             await QueryAsync(connection,
-                "SELECT TOP (@take) * FROM (" + LogSelect + " WHERE cl.entity = N'expense') x ORDER BY changed_at DESC;",
+                "SELECT TOP (@take) * FROM (" + LogSelect + " WHERE cl.entity IN (N'expense', N'purchase_invoice', N'purchase_return')) x ORDER BY changed_at DESC;",
                 MapLog,
                 new SqlParameter("@take", take)));
 
@@ -330,6 +330,10 @@ public class CorrectionService : ICorrectionService
         ("order", "exchange_frame") => "استبدال بعد التسليم",
         ("order", "set_doctor") => "تعديل الطبيب",
         ("order", "set_customer") => "تسجيل زبون عابر كعميل",
+        ("purchase_invoice", "update") => "تعديل فاتورة مورد",
+        ("purchase_invoice", "delete") => "حذف فاتورة مورد",
+        ("purchase_return", "update") => "تعديل مرتجع لمورد",
+        ("purchase_return", "delete") => "حذف مرتجع لمورد",
         _ => action
     };
 
@@ -338,6 +342,7 @@ public class CorrectionService : ICorrectionService
     private static readonly (string Key, string Label)[] ShownFields =
     [
         ("barcode", "الإطار"),
+        ("supplier", "المورد"),                         // جديد
         ("customer", "العميل"),                         // جديد
         ("doctor_name", "الطبيب"),                      // جديد
         ("customer_name", "الاسم"),
@@ -353,7 +358,12 @@ public class CorrectionService : ICorrectionService
         ("amount", "المبلغ"),
         ("category", "التصنيف"),
         ("description", "الوصف"),
-        ("paid_at", "التاريخ")
+        ("paid_at", "التاريخ"),
+        ("purchase_date", "التاريخ"),
+        ("return_date", "التاريخ"),
+        ("stated_balance", "الرصيد المكتوب"),
+        ("from_invoice", "من فاتورة"),
+        ("note", "الملاحظة")
     ];
 
     private static string? Describe(string? json)
@@ -383,8 +393,12 @@ public class CorrectionService : ICorrectionService
 
     private static string FormatValue(string key, JsonElement value)
     {
-        if (key == "amount" && value.TryGetDecimal(out var amount))
-            return amount.ToString("N0", ArEg) + " ج";
+        // Piasters only when there are any, so 799.50 and 800 never look the same here.
+        if ((key is "amount" or "stated_balance") && value.TryGetDecimal(out var amount))
+            return amount.ToString(amount % 1 == 0 ? "N0" : "N2", ArEg) + " ج";
+
+        if ((key is "purchase_date" or "return_date") && value.TryGetDateTime(out var day))
+            return day.ToString("d MMM yyyy", ArEg);
 
         if (key == "paid_at" && value.TryGetDateTime(out var at))
             return at.ToString("d MMM yyyy h:mm tt", ArEg);

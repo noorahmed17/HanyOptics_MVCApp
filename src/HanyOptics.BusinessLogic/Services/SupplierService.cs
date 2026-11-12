@@ -72,22 +72,30 @@ public class SupplierService : ISupplierService
             // history always adds up to the balance shown above it.
             var history = await QueryAsync(connection,
                 """
-                SELECT d, kind, amount, note, inv_date, inv_amount, inv_note FROM (
+                SELECT d, kind, amount, note, inv_date, inv_amount, inv_note, row_id, link_id, stated, mine, entered_today FROM (
                     SELECT CAST(purchase_date AS DATETIME2) AS d, created_at AS seq, N'invoice' AS kind, total_amount AS amount, notes AS note,
-                           CAST(NULL AS DATETIME2) AS inv_date, CAST(NULL AS DECIMAL(10,2)) AS inv_amount, CAST(NULL AS NVARCHAR(500)) AS inv_note
+                           CAST(NULL AS DATETIME2) AS inv_date, CAST(NULL AS DECIMAL(10,2)) AS inv_amount, CAST(NULL AS NVARCHAR(500)) AS inv_note,
+                           purchase_id AS row_id, CAST(NULL AS INT) AS link_id, stated_balance AS stated,
+                           CAST(CASE WHEN created_by = @me THEN 1 ELSE 0 END AS BIT) AS mine,
+                           CAST(CASE WHEN dbo.fn_business_date(created_at) = dbo.fn_business_date(SYSDATETIME()) THEN 1 ELSE 0 END AS BIT) AS entered_today
                     FROM dbo.purchase_invoices WHERE supplier_id = @id
                     UNION ALL
                     -- A return tied to an invoice brings that invoice along, so the line can say which one.
                     SELECT CAST(r.return_date AS DATETIME2), r.created_at, N'return', r.amount, r.notes,
-                           CAST(i.purchase_date AS DATETIME2), i.total_amount, i.notes
+                           CAST(i.purchase_date AS DATETIME2), i.total_amount, i.notes,
+                           r.return_id, r.purchase_id, NULL,
+                           CAST(CASE WHEN r.created_by = @me THEN 1 ELSE 0 END AS BIT),
+                           CAST(CASE WHEN dbo.fn_business_date(r.created_at) = dbo.fn_business_date(SYSDATETIME()) THEN 1 ELSE 0 END AS BIT)
                     FROM dbo.purchase_returns r
                     LEFT JOIN dbo.purchase_invoices i ON i.purchase_id = r.purchase_id
                     WHERE r.supplier_id = @id
                     UNION ALL
                     -- The business day (06:00 cutoff), like invoices and returns: a payment made at 02:00
                     -- shows on the day whose daily close counts it, not on the next calendar day.
+                    -- A payment is fixed from حركة الدرج or التصحيحات, so it is never offered for editing here.
                     SELECT CAST(dbo.fn_business_date(paid_at) AS DATETIME2), created_at, N'payment', amount, ISNULL(description, category),
-                           NULL, NULL, NULL
+                           NULL, NULL, NULL,
+                           expense_id, NULL, NULL, CAST(0 AS BIT), CAST(0 AS BIT)
                     FROM dbo.expenses WHERE supplier_id = @id AND entry_type = N'expense' AND cancelled_at IS NULL
                 ) h
                 ORDER BY d DESC, seq DESC;
@@ -100,9 +108,15 @@ public class SupplierService : ISupplierService
                     Note = r.IsDBNull(3) ? null : r.GetString(3),
                     FromInvoiceDate = r.IsDBNull(4) ? null : r.GetDateTime(4),
                     FromInvoiceAmount = r.IsDBNull(5) ? null : r.GetDecimal(5),
-                    FromInvoiceNote = r.IsDBNull(6) ? null : r.GetString(6)
+                    FromInvoiceNote = r.IsDBNull(6) ? null : r.GetString(6),
+                    Id = r.GetInt32(7),
+                    PurchaseId = r.IsDBNull(8) ? null : r.GetInt32(8),
+                    StatedBalance = r.IsDBNull(9) ? null : r.GetDecimal(9),
+                    Mine = r.GetBoolean(10),
+                    EnteredToday = r.GetBoolean(11)
                 },
-                new SqlParameter("@id", supplierId));
+                new SqlParameter("@id", supplierId),
+                new SqlParameter("@me", _currentUser.RequireUserId()));
 
             return new SupplierDetail { Balance = balance, Notes = notes, Invoices = invoices, History = history };
         });
@@ -200,6 +214,94 @@ public class SupplierService : ISupplierService
             Money("@p_amount", request.Amount),
             NVarChar("@p_notes", Clean(request.Notes), 500),
             new SqlParameter("@p_user", _currentUser.RequireUserId()));
+    }
+
+    // The four corrections below run through stored procedures (v21), which check who may
+    // fix what, keep the before/after in corrections_log, and re-work the balance check.
+    public Task<OperationResult> UpdateInvoiceAsync(UpdateSupplierInvoiceRequest request, bool ownTodayOnly)
+    {
+        if (request.Amount is null or <= 0)
+            return Task.FromResult(OperationResult.Failure("أدخل قيمة الفاتورة."));
+        if (string.IsNullOrWhiteSpace(request.Reason))
+            return Task.FromResult(OperationResult.Failure("اكتب سبب التعديل."));
+
+        return RunAsync("updating purchase invoice", request.SupplierId,
+            """
+            EXEC dbo.sp_update_purchase_invoice
+                @purchase_id    = @p_purchase,
+                @supplier_id    = @p_supplier,
+                @amount         = @p_amount,
+                @changed_by     = @p_user,
+                @reason         = @p_reason,
+                @purchase_date  = @p_date,
+                @notes          = @p_notes,
+                @stated_balance = @p_stated,
+                @own_today_only = @p_own
+            """,
+            new SqlParameter("@p_purchase", request.PurchaseId),
+            new SqlParameter("@p_supplier", request.SupplierId),
+            Money("@p_amount", request.Amount),
+            new SqlParameter("@p_user", _currentUser.RequireUserId()),
+            NVarChar("@p_reason", Clean(request.Reason), 500),
+            new SqlParameter("@p_date", SqlDbType.Date) { Value = request.PurchaseDate.HasValue ? request.PurchaseDate.Value.ToDateTime(TimeOnly.MinValue) : DBNull.Value },
+            NVarChar("@p_notes", Clean(request.Notes), 500),
+            Money("@p_stated", request.StatedBalance),
+            new SqlParameter("@p_own", ownTodayOnly));
+    }
+
+    public Task<OperationResult> DeleteInvoiceAsync(DeleteSupplierEntryRequest request, bool ownTodayOnly)
+    {
+        if (string.IsNullOrWhiteSpace(request.Reason))
+            return Task.FromResult(OperationResult.Failure("اكتب سبب الحذف."));
+
+        return RunAsync("deleting purchase invoice", request.SupplierId,
+            "EXEC dbo.sp_delete_purchase_invoice @purchase_id = @p_id, @changed_by = @p_user, @reason = @p_reason, @own_today_only = @p_own",
+            new SqlParameter("@p_id", request.EntryId),
+            new SqlParameter("@p_user", _currentUser.RequireUserId()),
+            NVarChar("@p_reason", Clean(request.Reason), 500),
+            new SqlParameter("@p_own", ownTodayOnly));
+    }
+
+    public Task<OperationResult> UpdateReturnAsync(UpdateSupplierReturnRequest request, bool ownTodayOnly)
+    {
+        if (request.Amount is null or <= 0)
+            return Task.FromResult(OperationResult.Failure("أدخل قيمة المرتجع."));
+        if (string.IsNullOrWhiteSpace(request.Reason))
+            return Task.FromResult(OperationResult.Failure("اكتب سبب التعديل."));
+
+        return RunAsync("updating purchase return", request.SupplierId,
+            """
+            EXEC dbo.sp_update_purchase_return
+                @return_id      = @p_return,
+                @amount         = @p_amount,
+                @changed_by     = @p_user,
+                @reason         = @p_reason,
+                @return_date    = @p_date,
+                @purchase_id    = @p_purchase,
+                @notes          = @p_notes,
+                @own_today_only = @p_own
+            """,
+            new SqlParameter("@p_return", request.ReturnId),
+            Money("@p_amount", request.Amount),
+            new SqlParameter("@p_user", _currentUser.RequireUserId()),
+            NVarChar("@p_reason", Clean(request.Reason), 500),
+            new SqlParameter("@p_date", SqlDbType.Date) { Value = request.ReturnDate.HasValue ? request.ReturnDate.Value.ToDateTime(TimeOnly.MinValue) : DBNull.Value },
+            IntParam("@p_purchase", request.PurchaseId),
+            NVarChar("@p_notes", Clean(request.Notes), 500),
+            new SqlParameter("@p_own", ownTodayOnly));
+    }
+
+    public Task<OperationResult> DeleteReturnAsync(DeleteSupplierEntryRequest request, bool ownTodayOnly)
+    {
+        if (string.IsNullOrWhiteSpace(request.Reason))
+            return Task.FromResult(OperationResult.Failure("اكتب سبب الحذف."));
+
+        return RunAsync("deleting purchase return", request.SupplierId,
+            "EXEC dbo.sp_delete_purchase_return @return_id = @p_id, @changed_by = @p_user, @reason = @p_reason, @own_today_only = @p_own",
+            new SqlParameter("@p_id", request.EntryId),
+            new SqlParameter("@p_user", _currentUser.RequireUserId()),
+            NVarChar("@p_reason", Clean(request.Reason), 500),
+            new SqlParameter("@p_own", ownTodayOnly));
     }
 
     private async Task<OperationResult> RunAsync(string what, int supplierId, string sql, params SqlParameter[] parameters)

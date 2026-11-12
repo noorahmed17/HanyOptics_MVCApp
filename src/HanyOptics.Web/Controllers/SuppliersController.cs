@@ -71,10 +71,7 @@ public class SuppliersController : Controller
         if (!IsAdmin)
             model.PurchaseDate = null;
 
-        // «رصيد افتتاحي» keeps an invoice out of lens profit, so only the admin may write it.
-        // Same rule as vw_lens_profit_daily: both words, so «خصم افتتاح فرع» is still a normal invoice.
-        var notes = model.Notes ?? "";
-        if (!IsAdmin && notes.Contains("رصيد") && notes.Contains("فتتاح"))
+        if (!IsAdmin && IsOpeningBalance(model.Notes))
         {
             TempData["SupplierError"] = "الرصيد الافتتاحي يسجّله المدير فقط.";
             return RedirectToAction(nameof(Index), new { id = model.SupplierId });
@@ -101,6 +98,59 @@ public class SuppliersController : Controller
 
         var outcome = await _suppliers.AddReturnAsync(model);
         Report(outcome, $"تم تسجيل مرتجع بقيمة {ExpenseDisplay.Money(model.Amount ?? 0)}.");
+        return RedirectToAction(nameof(Index), new { id = model.SupplierId });
+    }
+
+    // Fixing an invoice or return entered by mistake: the admin any of them, the counter only
+    // its own on the day it entered it. The procedures check that (ownTodayOnly), so the
+    // buttons the page hides are not the only guard.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateInvoice(UpdateSupplierInvoiceRequest model, int fromSupplierId)
+    {
+        // As when it was entered: the counter's invoice keeps the day it was recorded.
+        if (!IsAdmin)
+            model.PurchaseDate = null;
+
+        if (!IsAdmin && IsOpeningBalance(model.Notes))
+        {
+            TempData["SupplierError"] = "الرصيد الافتتاحي يسجّله المدير فقط.";
+            return RedirectToAction(nameof(Index), new { id = fromSupplierId });
+        }
+
+        var outcome = await _suppliers.UpdateInvoiceAsync(model, ownTodayOnly: !IsAdmin);
+        Report(outcome, "تم تعديل الفاتورة.");
+        // Moved to another supplier: open that one, where the invoice now is.
+        return RedirectToAction(nameof(Index), new { id = outcome.Succeeded ? model.SupplierId : fromSupplierId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteInvoice(DeleteSupplierEntryRequest model)
+    {
+        var outcome = await _suppliers.DeleteInvoiceAsync(model, ownTodayOnly: !IsAdmin);
+        Report(outcome, "تم حذف الفاتورة.");
+        return RedirectToAction(nameof(Index), new { id = model.SupplierId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateReturn(UpdateSupplierReturnRequest model)
+    {
+        if (!IsAdmin)
+            model.ReturnDate = null;
+
+        var outcome = await _suppliers.UpdateReturnAsync(model, ownTodayOnly: !IsAdmin);
+        Report(outcome, "تم تعديل المرتجع.");
+        return RedirectToAction(nameof(Index), new { id = model.SupplierId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteReturn(DeleteSupplierEntryRequest model)
+    {
+        var outcome = await _suppliers.DeleteReturnAsync(model, ownTodayOnly: !IsAdmin);
+        Report(outcome, "تم حذف المرتجع.");
         return RedirectToAction(nameof(Index), new { id = model.SupplierId });
     }
 
@@ -134,6 +184,10 @@ public class SuppliersController : Controller
         return RedirectToAction(nameof(Index), new { id = model.SupplierId });
     }
 
+    // «رصيد افتتاحي» keeps an invoice out of lens profit, so only the admin may write it.
+    // Same rule as vw_lens_profit_daily: both words, so «خصم افتتاح فرع» is still a normal invoice.
+    private static bool IsOpeningBalance(string? notes) =>
+        notes is not null && notes.Contains("رصيد") && notes.Contains("فتتاح");
     private bool CanUse(SupplierDetail detail) =>
         IsAdmin || detail.Balance.SupplierType == SupplierTypes.Lenses;
 

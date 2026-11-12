@@ -20,4 +20,15 @@ public interface ISupplierService
     Task<OperationResult> AddInvoiceAsync(SupplierInvoiceRequest request);
 
     Task<OperationResult> AddReturnAsync(SupplierReturnRequest request);
+
+    // Fixing an invoice or return entered by mistake, logged in corrections_log with the
+    // reason. ownTodayOnly: the counter may only fix its own entry, on the day it entered
+    // it - the procedures enforce that, not just the screen.
+    Task<OperationResult> UpdateInvoiceAsync(UpdateSupplierInvoiceRequest request, bool ownTodayOnly);
+
+    Task<OperationResult> DeleteInvoiceAsync(DeleteSupplierEntryRequest request, bool ownTodayOnly);
+
+    Task<OperationResult> UpdateReturnAsync(UpdateSupplierReturnRequest request, bool ownTodayOnly);
+
+    Task<OperationResult> DeleteReturnAsync(DeleteSupplierEntryRequest request, bool ownTodayOnly);
 }

@@ -55,6 +55,17 @@ public class SupplierLedgerEntry
     public DateTime? FromInvoiceDate { get; init; }
     public decimal? FromInvoiceAmount { get; init; }
     public string? FromInvoiceNote { get; init; }
+
+    // The row behind the line (purchase_id, return_id or expense_id), the invoice a return
+    // is tied to, and the balance printed on an invoice - what the edit form starts from.
+    public int Id { get; init; }
+    public int? PurchaseId { get; init; }
+    public decimal? StatedBalance { get; init; }
+
+    // Whether the current user entered it, and whether that was today: the counter may fix
+    // its own invoice or return on the day it entered it; the admin any of them.
+    public bool Mine { get; init; }
+    public bool EnteredToday { get; init; }
 }
 
 public class SupplierDetail
@@ -100,4 +111,27 @@ public class SupplierPaymentRequest
     public string? Notes { get; set; }
     // Admin only (the controller clears it for the counter). Empty = now, as on the expense form.
     public DateTime? PaidAt { get; set; }
+}
+// Fixing an invoice entered by mistake (sp_update_purchase_invoice). SupplierId is the
+// supplier it belongs to - a different one from today's moves the invoice there.
+public class UpdateSupplierInvoiceRequest : SupplierInvoiceRequest
+{
+    public int PurchaseId { get; set; }
+    public string? Reason { get; set; }
+}
+
+// A return stays with its supplier (sp_update_purchase_return); SupplierId is only the page
+// to go back to.
+public class UpdateSupplierReturnRequest : SupplierReturnRequest
+{
+    public int ReturnId { get; set; }
+    public string? Reason { get; set; }
+}
+
+// Deleting an invoice or a return entered by mistake. SupplierId is the page to go back to.
+public class DeleteSupplierEntryRequest
+{
+    public int SupplierId { get; set; }
+    public int EntryId { get; set; }
+    public string? Reason { get; set; }
 }
