@@ -22,7 +22,16 @@ public class PrescriptionConfiguration : IEntityTypeConfiguration<Prescription>
         builder.Property(p => p.LeftCylinder).HasColumnName("left_cylinder").HasColumnType("decimal(5,2)");
         builder.Property(p => p.LeftAxis).HasColumnName("left_axis");
 
+        builder.Property(p => p.RightNearSphere).HasColumnName("right_near_sphere").HasColumnType("decimal(5,2)");
+        builder.Property(p => p.RightNearCylinder).HasColumnName("right_near_cylinder").HasColumnType("decimal(5,2)");
+        builder.Property(p => p.RightNearAxis).HasColumnName("right_near_axis");
+
+        builder.Property(p => p.LeftNearSphere).HasColumnName("left_near_sphere").HasColumnType("decimal(5,2)");
+        builder.Property(p => p.LeftNearCylinder).HasColumnName("left_near_cylinder").HasColumnType("decimal(5,2)");
+        builder.Property(p => p.LeftNearAxis).HasColumnName("left_near_axis");
+
         builder.Property(p => p.Pd).HasColumnName("pd").HasColumnType("decimal(5,1)");
+        builder.Property(p => p.NearPd).HasColumnName("near_pd").HasColumnType("decimal(5,1)");
         builder.Property(p => p.AddPower).HasColumnName("add_power").HasColumnType("decimal(5,2)");
         builder.Property(p => p.Notes).HasColumnName("notes").HasMaxLength(500);
 

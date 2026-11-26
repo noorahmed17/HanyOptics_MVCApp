@@ -1,0 +1,304 @@
+@using HanyOptics.BusinessLogic.Models
+@model IReadOnlyList<LensCompanyGroup>
+@{
+    ViewData["Title"] = "طلبية العدسات";
+    var companies = ViewBag.Companies as IReadOnlyList<LensCompany> ?? Array.Empty<LensCompany>();
+}
+
+@functions {
+    // Arabic counting words: 1 and 2 have their own forms, 3-10 take the plural, above 10 the singular.
+    static string Words(int n, string one, string two, string few, string many) =>
+        n == 1 ? one : n == 2 ? two : n <= 10 ? string.Format(few, n) : string.Format(many, n);
+}
+@{
+    var waiting = Model.Sum(g => g.Lines.Count);
+}
+
+<div class="page-header">
+    <h2>طلبية العدسات</h2>
+    @if (Model.Count > 0)
+    {
+        <div class="lop-sub">
+            <span>@Words(Model.Count, "شركة واحدة", "شركتين", "{0} شركات", "{0} شركة")</span>
+            <span>@Words(waiting, "نظارة واحدة مستنية", "نظارتين مستنيين", "{0} نظارات مستنية", "{0} نظارة مستنية")</span>
+        </div>
+    }
+</div>
+
+@if (TempData["LensOrderMessage"] is string okMessage)
+{
+    <div class="alert alert-success">@okMessage</div>
+}
+@if (TempData["LensOrderError"] is string errorMessage)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+<div class="alert alert-danger" id="lensDownloadError" style="display:none"></div>
+
+@if (Model.Count == 0)
+{
+    <div class="card lop-empty">
+        <div class="lop-empty-title">مفيش عدسات مستنية تتبعت</div>
+        <div class="lop-empty-text">العدسات اللي بتتطلب من شركة بتظهر هنا لحد ما تدوس «اتبعت».</div>
+    </div>
+}
+
+@foreach (var group in Model)
+{
+    var ready = group.ReadyLines;
+    var missing = group.Lines.Where(l => !l.IsReady).ToList();
+    <div class="card lop-card" data-company="@group.SupplierId">
+        <div class="lop-card-head">
+            <div class="lop-company">
+                <div class="lop-company-name">@group.Name</div>
+                @if (!string.IsNullOrWhiteSpace(group.Phone))
+                {
+                    <bdi class="lop-company-phone" dir="ltr">@group.Phone</bdi>
+                }
+            </div>
+            <span class="lop-count @(ready.Count == 0 ? "lop-count-none" : "")">@(ready.Count == 0 ? "مفيش نظارات جاهزة" : Words(ready.Count, "نظارة واحدة جاهزة", "نظارتين جاهزين", "{0} نظارات جاهزة", "{0} نظارة جاهزة"))</span>
+        </div>
+        @if (ready.Count > 0)
+        {
+            @* The tokens the file is made from: every complete line of this company, as shown
+               now. The server refuses the download if any of them has changed since. *@
+            <form data-download-form asp-action="Download" method="post" style="display:none">
+                <input type="hidden" name="supplierId" value="@group.SupplierId" />
+                @foreach (var line in ready)
+                {
+                    <input type="hidden" name="tokens" value="@line.Token" />
+                }
+            </form>
+            <div class="lop-steps">
+                <div class="lop-step is-current" data-step="1">
+                    <span class="lop-num">1</span>
+                    <button type="button" class="btn btn-primary" data-download>نزّل الملف</button>
+                </div>
+                <div class="lop-step" data-step="2">
+                    <span class="lop-num">2</span>
+                    <div>
+                        <div class="lop-step-title">ابعته للشركة</div>
+                        <div class="lop-step-hint">واتساب أو إيميل</div>
+                    </div>
+                </div>
+                <div class="lop-step" data-step="3">
+                    <span class="lop-num">3</span>
+                    <form asp-action="MarkSent" method="post" data-sent-form>
+                        <input type="hidden" name="receipt" value="" data-receipt />
+                        <button type="submit" class="btn btn-outline" data-sent disabled title="نزّل الملف الأول">اتبعت</button>
+                    </form>
+                    <span class="lop-step-hint" data-sent-hint>بعد التنزيل</span>
+                </div>
+            </div>
+            <div class="lop-table-wrap">
+                <table class="lop-table">
+                    <thead>
+                        <tr>
+                            <th>الفاتورة</th>
+                            <th>العدسات</th>
+                            <th>النوع</th>
+                            <th>العين</th>
+                            <th>الكشف</th>
+                            <th>مستنية من</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var line in ready)
+                        {
+                            <partial name="_LensLine" model="line" />
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (missing.Count > 0)
+        {
+            <div class="lop-missing">
+                <div class="lop-missing-title">ناقصها بيانات (@missing.Count) — مش هتدخل الملف</div>
+                <div class="lop-table-wrap">
+                    <table class="lop-table">
+                        <thead>
+                            <tr>
+                                <th>الفاتورة</th>
+                                <th>العدسات</th>
+                                <th>النوع</th>
+                                <th>العين</th>
+                                <th>الناقص</th>
+                                <th>مستنية من</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var line in missing)
+                            {
+                                <partial name="_LensLine" model="line" />
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@* One dialog for every line: «تغيير» fills it from the line's data-* values. Moving the line
+   to another company and taking it off are two separate forms, each posting the item's version
+   so a stale page is refused. A delivered order takes no move - only removing the line. *@
+<div class="overlay" id="loChangeOverlay" onclick="closeLensChange()"></div>
+<div class="modal modal-sm" id="loChangeModal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+        <span class="modal-title" id="loChangeTitle">تغيير</span>
+        <button type="button" class="modal-close" onclick="closeLensChange()">✕</button>
+    </div>
+    <div class="modal-body">
+        <form asp-action="ChangeCompany" method="post" id="loMoveForm">
+            <input type="hidden" name="orderId" data-f="orderId" />
+            <input type="hidden" name="itemId" data-f="itemId" />
+            <input type="hidden" name="version" data-f="version" />
+            <div class="form-group">
+                <label>انقلها لشركة تانية</label>
+                <div class="input-group">
+                    <select name="supplierId" id="loMoveSupplier" required>
+                        <option value="">اختار الشركة</option>
+                        @foreach (var company in companies)
+                        {
+                            <option value="@company.SupplierId">@company.Name</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-primary">نقل</button>
+                </div>
+            </div>
+        </form>
+        <div class="lo-or" id="loOr">أو</div>
+        <form asp-action="Remove" method="post" id="loRemoveForm">
+            <input type="hidden" name="orderId" data-f="orderId" />
+            <input type="hidden" name="itemId" data-f="itemId" />
+            <input type="hidden" name="version" data-f="version" />
+            <input type="hidden" name="lineId" data-f="lineId" />
+            <div class="form-group">
+                <label>شيلها من الطلبية</label>
+                <div class="input-group">
+                    <input type="text" name="reason" maxlength="200" required placeholder="السبب" />
+                    <button type="submit" class="btn btn-outline" style="color:#dc2626">شيل</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // «تنزيل Excel» posts the company's lines, gets the file back together with a receipt
+        // in a header, and only then lets «تم الإرسال» through - which posts that receipt and
+        // nothing else. Any change to the page's lines after the download makes the next
+        // download (and the receipt's check at the database) fail instead of recording
+        // something that was not in the file.
+        document.querySelectorAll('.lop-card[data-company]').forEach(function (card) {
+            const downloadButton = card.querySelector('[data-download]');
+            const sentButton = card.querySelector('[data-sent]');
+            const receiptInput = card.querySelector('[data-receipt]');
+            const form = card.querySelector('[data-download-form]');
+            const errorBox = document.getElementById('lensDownloadError');
+            // A company with nothing ready has no steps and nothing to download.
+            if (!downloadButton || !sentButton || !receiptInput || !form) return;
+
+            downloadButton.addEventListener('click', function () {
+                errorBox.style.display = 'none';
+                downloadButton.disabled = true;
+                sentButton.disabled = true;
+                receiptInput.value = '';
+                sentButton.title = 'نزّل الملف الأول';
+                downloadButton.classList.remove('btn-outline');
+                downloadButton.classList.add('btn-primary');
+                sentButton.classList.remove('btn-primary');
+                sentButton.classList.add('btn-outline');
+                card.querySelector('[data-step="3"]').classList.remove('is-current');
+                card.querySelector('[data-step="1"]').classList.remove('is-done');
+                card.querySelector('[data-step="1"]').classList.add('is-current');
+                const waitHint = card.querySelector('[data-sent-hint]');
+                if (waitHint) waitHint.hidden = false;
+
+                fetch(form.action, { method: 'POST', body: new FormData(form) })
+                    .then(function (response) {
+                        // A login that expired redirects to the sign-in page, which answers 200
+                        // with HTML - never save that as a file.
+                        if (response.redirected || !response.headers.get('X-Lens-Receipt') && response.ok) {
+                            throw new Error('انتهت الجلسة أو الملف مش جاهز — حدّث الصفحة وجرّب تاني');
+                        }
+                        if (!response.ok) {
+                            return response.text().then(function (text) { throw new Error(text || 'تعذر تنزيل الملف'); });
+                        }
+                        const receipt = response.headers.get('X-Lens-Receipt');
+                        const name = fileNameOf(response.headers.get('Content-Disposition'));
+                        return response.blob().then(function (blob) { return { blob: blob, receipt: receipt, name: name }; });
+                    })
+                    .then(function (result) {
+                        const url = URL.createObjectURL(result.blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = result.name;
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+                        setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+
+                        receiptInput.value = result.receipt || '';
+                        sentButton.disabled = !result.receipt;
+                        sentButton.title = '';
+                        // Step 1 is done; step 3 is the one to press now.
+                        if (result.receipt) {
+                            card.querySelector('[data-step="1"]').classList.remove('is-current');
+                            card.querySelector('[data-step="1"]').classList.add('is-done');
+                            card.querySelector('[data-step="3"]').classList.add('is-current');
+                            sentButton.classList.remove('btn-outline');
+                            sentButton.classList.add('btn-primary');
+                            // Only «اتبعت» stays blue: the file is done.
+                            downloadButton.classList.remove('btn-primary');
+                            downloadButton.classList.add('btn-outline');
+                            const hint = card.querySelector('[data-sent-hint]');
+                            if (hint) hint.hidden = true;
+                        }
+                    })
+                    .catch(function (error) {
+                        errorBox.textContent = (error && error.message ? error.message : 'حدث خطأ غير متوقع — حاول مرة أخرى');
+                        errorBox.style.display = 'block';
+                        errorBox.scrollIntoView({ block: 'center' });
+                    })
+                    .finally(function () { downloadButton.disabled = false; });
+            });
+        });
+
+        // «تغيير»: fills the shared dialog from the clicked line's data-* values.
+        function openLensChange(button) {
+            const d = button.dataset;
+            document.querySelectorAll('#loChangeModal [data-f]').forEach(function (input) {
+                input.value = d[input.dataset.f] || '';
+            });
+            document.getElementById('loChangeTitle').textContent = 'تغيير — ' + (d.invoice || '');
+            const moveAllowed = d.canMove === '1';
+            document.getElementById('loMoveForm').style.display = moveAllowed ? '' : 'none';
+            document.getElementById('loOr').style.display = moveAllowed ? '' : 'none';
+            const select = document.getElementById('loMoveSupplier');
+            select.value = '';
+            Array.from(select.options).forEach(function (o) { o.hidden = o.value !== '' && o.value === d.supplierId; });
+            select.required = moveAllowed;
+            document.querySelector('#loRemoveForm [name=reason]').value = '';
+            document.getElementById('loChangeOverlay').classList.add('show');
+            document.getElementById('loChangeModal').classList.add('show');
+        }
+
+        function closeLensChange() {
+            document.getElementById('loChangeOverlay').classList.remove('show');
+            document.getElementById('loChangeModal').classList.remove('show');
+        }
+
+        function fileNameOf(header) {
+            if (!header) return 'lens-order.xlsx';
+            const star = /filename\*=UTF-8''([^;]+)/i.exec(header);
+            if (star) { try { return decodeURIComponent(star[1]); } catch (e) { } }
+            const plain = /filename="?([^";]+)"?/i.exec(header);
+            return plain ? plain[1] : 'lens-order.xlsx';
+        }
+    </script>
+}

@@ -22,6 +22,7 @@
         const extFrameSection = pick('extFrameSection');
         const lensSection = pick('lensSection');
         const doctorSection = pick('doctorSection');
+        const lensOrderSection = pick('lensOrderSection');
         const barcodeInput = pick('barcodeInput');
         const framePriceInput = pick('framePriceInput');
         const extFrameInput = pick('extFrameInput');
@@ -55,6 +56,11 @@
             extFrameSection.style.display = showExtFrame ? 'block' : 'none';
             lensSection.style.display = showLens ? 'block' : 'none';
             doctorSection.style.display = showLens ? 'block' : 'none';
+            if (lensOrderSection) lensOrderSection.style.display = showLens ? 'block' : 'none';
+            // A frame-only item has no prescription. Disabled boxes post nothing and are
+            // skipped by the browser's validation, so values typed before the type was
+            // switched can neither be saved nor block the submit from a hidden section.
+            doctorSection.querySelectorAll('input, select').forEach(i => { i.disabled = !showLens; });
 
             barcodeInput.required = showFrame;
             framePriceInput.required = showFrame;
@@ -86,21 +92,114 @@
             extFrameArrow.textContent = '▲';
         }
 
-        const rxSection = pick('rxSection');
-        const rxArrow = pick('rxArrow');
-
-        pick('rxToggleBtn').addEventListener('click', function () {
-            const open = rxSection.classList.toggle('open');
-            rxArrow.textContent = open ? '▲' : '▼';
-        });
-
-        // Same reasoning as the external-frame note: a prescription already filled in
-        // shouldn't be hidden behind a closed section when editing an existing item.
-        if (root.querySelector('[data-rx-field]') &&
-            Array.from(root.querySelectorAll('[data-rx-field]')).some(i => i.value.trim())) {
-            rxSection.classList.add('open');
-            rxArrow.textContent = '▲';
+        // The prescription is always open - the counter fills it on almost every order. The
+        // type of glasses is only required once a figure has been typed (the server and the
+        // database refuse a prescription without one), so the note beside it shows then.
+        const lensUse = pick('lensUse');
+        const lensUseNeed = pick('lensUseNeed');
+        const supplierNeed = pick('lensSupplierNeed');
+        const lensStatusBox = pick('lensOrderStatus');
+        const rxBoxes = Array.from(root.querySelectorAll('[data-rx]'));
+        // The same rule the server and the database apply: with a prescription the type of
+        // glasses and the company are needed unless the lenses come from stock; a company is
+        // always needed for lenses already ordered by phone.
+        function syncLensNeeds() {
+            const any = rxBoxes.some(i => i.value.trim() !== '');
+            const status = lensStatusBox ? lensStatusBox.value : 'order';
+            const needUse = any && status !== 'stock';
+            const needSupplier = (any && status !== 'stock') || status === 'phone';
+            if (lensUse) lensUse.required = needUse;
+            if (lensUseNeed) lensUseNeed.hidden = !(needUse && lensUse && lensUse.value === '');
+            if (supplierNeed) supplierNeed.hidden = !needSupplier;
         }
+        rxBoxes.forEach(i => { i.addEventListener('input', syncLensNeeds); i.addEventListener('change', syncLensNeeds); });
+        if (lensUse) lensUse.addEventListener('change', syncLensNeeds);
+        if (lensStatusBox) lensStatusBox.addEventListener('change', syncLensNeeds);
+        syncLensNeeds();
+
+        // The type of glasses follows the figures, so the counter does not have to pick it:
+        // only far figures -> مسافات, only near figures -> قراءة, both rows -> nothing is chosen
+        // (the counter picks; far + ADD fills the near row, and that could be multifocal).
+        // ملتي فوكال is never chosen here, and a type picked by hand is never changed. The same
+        // rule is PrescriptionInput.SuggestedLensUse on the server (used by «كشف الفاتورة»).
+        // ADD and PD do not count. A box holding only a sign ("+") has no figure yet.
+        const farKeys = ['rs', 'rc', 'ra', 'ls', 'lc', 'la'];
+        const nearKeys = ['rns', 'rnc', 'rna', 'lns', 'lnc', 'lna'];
+        const hasFigure = keys => rxBoxes.some(el => keys.includes(el.dataset.rx) && /[0-9٠-٩۰-۹]/.test(el.value));
+        function autoLensUse() {
+            if (!lensUse || lensUse.dataset.userPicked) return;
+            // A frame-only item has no prescription (its boxes are disabled): nothing to follow.
+            if (rxBoxes.length === 0 || rxBoxes[0].disabled) return;
+            const far = hasFigure(farKeys);
+            const near = hasFigure(nearKeys);
+            lensUse.value = (far && !near) ? 'distance' : (near && !far) ? 'reading' : '';
+            syncLensNeeds();
+        }
+        if (lensUse) {
+            // A type already there when the form opens (editing an item, a refused post) or one
+            // chosen by the user is theirs. Choosing «— اختار —» hands it back to automatic.
+            if (lensUse.value) lensUse.dataset.userPicked = '1';
+            lensUse.addEventListener('change', e => {
+                if (!e.isTrusted) return;
+                if (lensUse.value) lensUse.dataset.userPicked = '1';
+                else {
+                    delete lensUse.dataset.userPicked;
+                    autoLensUse();
+                }
+            });
+            // Later, so the near row that rx-form.js fills on 'change' is already filled.
+            const autoLater = () => setTimeout(autoLensUse, 0);
+            rxBoxes.forEach(i => { i.addEventListener('input', autoLater); i.addEventListener('change', autoLater); });
+            // Frame-only turned into lenses with figures still in the boxes.
+            itemType.addEventListener('change', autoLensUse);
+        }
+
+        // With no prescription on the invoice yet the boxes start closed: «إضافة كشف» opens them.
+        const rxSection = pick('rxSection');
+        const rxOpenBox = pick('rxOpenBox');
+        const rxOpenBtn = pick('rxOpenBtn');
+        if (rxSection && rxOpenBtn) {
+            rxOpenBtn.addEventListener('click', function () {
+                rxSection.hidden = false;
+                if (rxOpenBox) rxOpenBox.hidden = true;
+                const first = rxSection.querySelector('[data-rx]');
+                if (first) first.focus();
+            });
+        }
+
+        // «نفس كشف الفاتورة»: the invoice has one prescription and the item takes it. The boxes
+        // (kept hidden on the form) show its figures and cannot be typed in; the server copies
+        // the figures again, so this is only what the counter sees.
+        const sameRx = pick('sameRx');
+        const rxContainer = root.querySelector('[data-rx-form]');
+        if (sameRx && rxContainer && rxContainer.dataset.rxOrig) {
+            let orig = {};
+            try { orig = JSON.parse(rxContainer.dataset.rxOrig); } catch (e) { orig = {}; }
+            const applySame = function (focusFirst) {
+                if (sameRx.checked) {
+                    rxBoxes.forEach(el => {
+                        el.value = orig[el.dataset.rx] || '';
+                        el.readOnly = true;
+                        el.setCustomValidity('');
+                        el.classList.remove('input-error');
+                    });
+                    rxContainer.classList.add('rx-locked');
+                    const message = rxContainer.querySelector('[data-rx-message]');
+                    if (message) message.textContent = '';
+                } else {
+                    rxBoxes.forEach(el => { el.readOnly = false; });
+                    rxContainer.classList.remove('rx-locked');
+                    if (focusFirst && rxBoxes.length) rxBoxes[0].focus();
+                }
+                syncLensNeeds();
+            };
+            sameRx.addEventListener('change', () => applySame(true));
+            applySame(false);
+        }
+
+        // At start-up too: a new item that takes the invoice's prescription (boxes just filled
+        // above) gets its type from those figures. Does nothing when a type is already there.
+        autoLensUse();
 
          // Frame details come from what staff typed on Add frame, so they go in as text,
         // never as HTML: a brand saved as "<img ...>" must show as those characters, not
@@ -140,6 +239,49 @@
                         errorBox.classList.add('show');
                     }
                 });
+        }
+
+        // The prescription boxes are wired by rx-form.js; this covers a copy that arrived
+        // after page load (the edit-item popup), which that script's own start-up missed.
+        if (window.initRxForm) root.querySelectorAll('[data-rx-form]').forEach(window.initRxForm);
+
+        // The lens order choice: the company and the eye only mean something when the lenses
+        // are ordered, so they are shown for «تُطلب» and «طُلبت بالتليفون» and hidden for
+        // «من المخزن».
+        const lensStatus = pick('lensOrderStatus');
+        const supplierBox = pick('lensSupplierBox');
+        const eyesBox = pick('lensEyesBox');
+        const supplier = pick('lensSupplier');
+        if (lensStatus && supplierBox && eyesBox) {
+            const syncLensOrder = () => {
+                const show = lensStatus.value === 'stock' ? 'none' : '';
+                supplierBox.style.display = show;
+                eyesBox.style.display = show;
+            };
+            lensStatus.addEventListener('change', syncLensOrder);
+            syncLensOrder();
+        }
+
+        // Choosing a lens type picks the company it was last ordered from. Only a company the
+        // user has not chosen themselves is filled in: one that is already there when the form
+        // opens (editing, or a refused post) or one picked by hand is left alone.
+        if (supplier && lensDescInput && lensDescInput.dataset.suggestUrl) {
+            if (supplier.value) supplier.dataset.userPicked = '1';
+            supplier.addEventListener('change', e => { if (e.isTrusted) supplier.dataset.userPicked = '1'; });
+            let asked = 0;
+            lensDescInput.addEventListener('change', function () {
+                const text = lensDescInput.value.trim();
+                if (!text || supplier.dataset.userPicked) return;
+                const mine = ++asked;
+                fetch(lensDescInput.dataset.suggestUrl + '?description=' + encodeURIComponent(text))
+                    .then(r => r.ok ? r.json() : null)
+                    .then(data => {
+                        if (mine !== asked || !data || !data.supplierId || supplier.dataset.userPicked) return;
+                        const id = String(data.supplierId);
+                        if (Array.from(supplier.options).some(o => o.value === id)) supplier.value = id;
+                    })
+                    .catch(() => { /* a missing suggestion is not an error */ });
+            });
         }
 
         pick('searchFrameBtn').addEventListener('click', lookupFrame);

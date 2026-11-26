@@ -317,6 +317,9 @@ td.num .sub {
 .rx-grid th { background: #f8fafc; font-size: 12px; padding: 8px 10px; text-align: center; }
 .rx-grid td { padding: 6px 8px; text-align: center; }
 .rx-grid input { padding: 6px 8px; text-align: center; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; width: 72px; }
+.rx-grid .rx-group { background: #f8fafc; font-size: 11.5px; font-weight: 700; color: #475569; text-align: right; padding: 5px 10px; }
+.rx-grid .rx-eye { padding: 6px 10px; font-weight: 600; color: #374151; white-space: nowrap; text-align: right; }
+.rx-grid input:invalid, [data-rx-form] input:invalid { border-color: #dc2626; }
 
 .amount-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
 .amount-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; }
@@ -367,7 +370,7 @@ td.num .sub {
 /* ─── MODAL (order detail popup) ─── */
 .overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 100; display: none; }
 .overlay.show { display: block; }
-.modal { position: fixed; top: 50%; right: 50%; transform: translate(50%, -50%); background: #fff; border-radius: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, .2); z-index: 101; display: none; max-height: 90vh; overflow-y: auto; width: 680px; max-width: 95vw; }
+.modal { position: fixed; top: 0; right: 0; bottom: 0; left: 0; margin: auto; height: fit-content; background: #fff; border-radius: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, .2); z-index: 101; display: none; max-height: 90vh; overflow-y: auto; width: 680px; max-width: 95vw; }
 .modal.show { display: block; }
 .modal-sm { width: 420px; }
 .modal-header { padding: 18px 20px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: #fff; z-index: 2; }
@@ -740,3 +743,140 @@ tr.row-hl td { background: #eff6ff; }
     }
 
 }
+
+/* ---- Prescription card (v24 UI): _PrescriptionFields. Both eyes side by side like the
+   doctor's card; القريب shaded because it fills itself from البعيد + ADD. ---- */
+.rx-eyes { display: flex; gap: 10px; margin-top: 8px; }
+.rx-eyes .rx-grid { flex: 1 1 0; margin-top: 0; }
+.rx-eyes .rx-grid + .rx-grid .rx-corner,
+.rx-eyes .rx-grid + .rx-grid th[scope=row] { display: none; }
+.rx-grid th[scope=row] { background: none; font-weight: 600; color: #374151; white-space: nowrap; }
+.rx-eyes input { width: 100%; max-width: 84px; min-height: 40px; direction: ltr; }
+.rx-grid input[data-rx="rns"], .rx-grid input[data-rx="rnc"], .rx-grid input[data-rx="rna"],
+.rx-grid input[data-rx="lns"], .rx-grid input[data-rx="lnc"], .rx-grid input[data-rx="lna"] { background: #f8fafc; }
+[data-rx-form] input[data-rx] { direction: ltr; text-align: center; }
+[data-rx-form] input.input-error { border-color: #dc2626; background: #fef2f2; }
+.rx-msg { min-height: 18px; margin-top: 6px; }
+.form-row.rx-extra { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 600px) {
+    .rx-eyes { flex-direction: column; }
+    .rx-eyes .rx-grid + .rx-grid .rx-corner,
+    .rx-eyes .rx-grid + .rx-grid th[scope=row] { display: table-cell; }
+    .rx-eyes input { max-width: none; }
+}
+
+/* ---- Order popup, per item (v24 UI): the prescription card and the lens line. ---- */
+.lo-block { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.lo-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
+.lo-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.lo-card-title { font-size: 13px; font-weight: 700; color: #1e3a5f; }
+.lo-use { font-size: 11.5px; font-weight: 600; color: #475569; background: #f1f5f9; border-radius: 10px; padding: 1px 9px; }
+.lo-card-btn { margin-inline-start: auto; min-height: 36px; }
+.lo-empty { font-size: 12.5px; color: #6b7280; padding: 4px 0; }
+.rx-view { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.rx-view th, .rx-view td { padding: 4px 8px; text-align: center; }
+.rx-view thead th { font-size: 11.5px; color: #64748b; font-weight: 600; }
+.rx-view tbody th { text-align: left; color: #374151; font-weight: 600; white-space: nowrap; }
+.rx-view td { font-weight: 600; color: #111827; }
+.rx-view .rx-split { border-left: 1px solid #e2e8f0; }
+.rx-summary-card { margin-bottom: 10px; }
+.lo-invoice { margin-bottom: 12px; }
+.lo-note { font-size: 12.5px; color: #92400e; margin-top: 6px; }
+.lo-extra { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e2e8f0; font-size: 12.5px; color: #374151; }
+.lo-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; }
+.lo-label { font-size: 13px; font-weight: 700; color: #1e3a5f; }
+.lo-company { font-size: 13px; color: #111827; }
+.lo-muted { color: #6b7280; }
+.lo-pill { font-size: 11.5px; font-weight: 700; padding: 2px 10px; border-radius: 10px; background: #f1f5f9; color: #475569; }
+.lo-pill.lo-wait { background: #fffbeb; color: #92400e; }
+.lo-pill.lo-sent { background: #ecfdf5; color: #065f46; }
+.lo-history { font-size: 12px; color: #6b7280; padding: 0 4px; }
+.lo-history summary { cursor: pointer; padding: 2px 0; }
+.lo-history-row { padding: 2px 0; }
+@media (max-width: 600px) {
+    .rx-view th, .rx-view td { padding: 4px 2px; font-size: 11.5px; }
+    .lo-card-btn { margin-inline-start: 0; }
+}
+
+/* ---- طلبية العدسات (v26 UI): header counts, a card per company, the three-step bar, then a
+   table whose columns line up from row to row. Page-only classes are lop-*; lo-* belongs to the
+   order popup (and lo-or to this page's change dialog). ---- */
+.lop-sub { display: flex; gap: 16px; font-size: 13px; color: #64748b; }
+.lop-empty { padding: 36px 20px; text-align: center; }
+.lop-empty-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.lop-empty-text { font-size: 13px; color: #64748b; }
+
+.lop-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
+.lop-company-name { font-size: 15px; font-weight: 600; }
+.lop-company-phone { display: block; font-size: 12px; color: #64748b; text-align: right; margin-top: 2px; }
+.lop-count { font-size: 12.5px; font-weight: 600; color: #1e3a5f; background: #eaf0f8; border-radius: 12px; padding: 3px 12px; white-space: nowrap; }
+.lop-count.lop-count-none { color: #64748b; background: #f1f5f9; }
+
+.lop-steps { display: grid; grid-template-columns: repeat(3, 1fr); background: #f8fafc; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; }
+.lop-step { display: flex; align-items: center; gap: 10px; padding: 12px 18px; min-height: 68px; }
+.lop-step + .lop-step { border-inline-start: 1px solid #e2e8f0; }
+.lop-step form { margin: 0; }
+.lop-step .btn { min-height: 44px; padding-inline: 18px; font-size: 14px; }
+.lop-step .btn:disabled { opacity: .55; cursor: not-allowed; }
+/* «اتبعت» before the file is downloaded: a readable "not yet", not a faded button. */
+.lop-step .btn[data-sent]:disabled, .lop-step .btn[data-sent]:disabled:hover { opacity: 1; background: #fff; color: #64748b; border: 1px dashed #cbd5e1; cursor: not-allowed; }
+.lop-step-title { font-size: 14px; font-weight: 600; color: #1f2937; }
+.lop-step-hint { font-size: 12px; color: #64748b; }
+.lop-step-hint[hidden] { display: none; }
+.lop-num { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #94a3b8; color: #64748b; background: #fff; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.lop-step.is-current .lop-num { background: #1e3a5f; border-color: #1e3a5f; color: #fff; }
+.lop-step.is-done .lop-num { background: #057a55; border-color: #057a55; color: #fff; font-size: 0; }
+.lop-step.is-done .lop-num::before { content: "\2713"; font-size: 13px; }
+
+.lop-table-wrap { overflow-x: auto; }
+.lop-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.lop-table th { background: transparent; padding: 9px 12px; font-size: 12px; font-weight: 600; color: #64748b; text-align: right; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+.lop-table td { padding: 10px 12px; vertical-align: middle; border-bottom: 1px solid #f1f5f9; }
+.lop-table th:first-child, .lop-table td:first-child { padding-inline-start: 18px; }
+.lop-table th:last-child, .lop-table td:last-child { padding-inline-end: 18px; }
+.lop-table tbody tr:nth-child(even) td { background: #f8fafc; }
+.lop-table tbody tr:hover td { background: #eef3f9; }
+.lop-table tbody tr:last-child td { border-bottom: 0; }
+.lop-inv { display: inline-block; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; font-weight: 600; color: #1e3a5f; text-decoration: underline; border: 1px solid #cbd5e1; border-radius: 4px; padding: 2px 8px; background: #fff; }
+.lop-desc { font-size: 13.5px; color: #111827; }
+.lop-kind { font-size: 12px; font-weight: 600; color: #92400e; margin-top: 2px; }
+.lop-rx { display: inline-grid; vertical-align: middle; grid-template-columns: 30px 52px 52px 34px; gap: 2px 6px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #475569; font-variant-numeric: tabular-nums; text-align: right; }
+.lop-rx-eye { text-align: left; color: #94a3b8; font-weight: 600; }
+.lop-age-old { color: #92400e; font-weight: 600; }
+.lop-actions { white-space: nowrap; text-align: left; }
+@media (min-width: 701px) {
+    .lop-table th:last-child, .lop-table td.lop-actions { width: 1%; }
+}
+.lop-actions .btn { min-height: 40px; }
+.lop-actions .btn + .btn { margin-inline-start: 6px; }
+
+.lop-missing { background: #fffbeb; border-top: 1px solid #fde68a; padding-top: 10px; }
+.lop-missing-title { font-size: 13px; font-weight: 600; color: #92400e; padding: 0 18px 6px; }
+.lop-missing .lop-table th { color: #92400e; border-bottom-color: #fde68a; }
+.lop-missing .lop-table td { border-bottom-color: #fef3c7; }
+.lop-missing .lop-table tbody tr:nth-child(even) td { background: transparent; }
+.lop-missing .lop-table tbody tr:hover td { background: #fef3c7; }
+.lop-why { font-size: 12.5px; font-weight: 600; color: #92400e; }
+.lo-or { text-align: center; color: #9ca3af; font-size: 12px; margin: 4px 0 10px; }
+
+@media (max-width: 700px) {
+    .lop-sub { flex-direction: column; gap: 2px; text-align: left; }
+    .lop-steps { grid-template-columns: 1fr; }
+    .lop-step + .lop-step { border-inline-start: 0; border-top: 1px solid #e2e8f0; }
+    .lop-table, .lop-table tbody, .lop-table tr, .lop-table td { display: block; width: 100%; }
+    .lop-table thead { display: none; }
+    .lop-table tbody tr { padding: 8px 0; border-bottom: 1px solid #e2e8f0; }
+    .lop-table tbody tr:last-child { border-bottom: 0; }
+    .lop-table td, .lop-table td:first-child { padding: 5px 18px; border-bottom: 0; background: transparent !important; }
+    .lop-table td[data-label] { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .lop-table td[data-label]::before { content: attr(data-label); font-size: 12px; font-weight: 600; color: #64748b; flex: none; }
+    .lop-table td.lop-actions { display: flex; gap: 8px; text-align: right; }
+    .lop-actions .btn { flex: 1; justify-content: center; }
+    .lop-actions .btn + .btn { margin-inline-start: 0; }
+}
+
+/* ---- «نفس كشف الفاتورة» (v25): the invoice's prescription, locked on a new item. ---- */
+.rx-same { margin-bottom: 10px; }
+.rx-same-check { display: flex; align-items: center; gap: 8px; font-weight: 700; color: #1e3a5f; cursor: pointer; min-height: 36px; }
+.rx-same-check input { width: 18px; height: 18px; margin: 0; }
+[data-rx-form].rx-locked input[data-rx] { background: #f1f5f9; color: #475569; cursor: default; }

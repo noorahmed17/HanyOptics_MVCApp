@@ -26,6 +26,21 @@ public interface IOrderService
     // charged for.
     Task<Dictionary<int, string>> GetFrameBarcodesAsync(IEnumerable<int> frameIds);
 
+    // Each item's current version (fn_item_version), item id -> version. Must be read
+    // BEFORE GetByIdAsync, so a change landing in between makes the page look older than it
+    // is (the save is refused) and never newer (an overwrite).
+    Task<IReadOnlyDictionary<int, string>> GetItemVersionsAsync(int orderId);
+
+    // Saves one item's prescription straight away - not a staged edit; see the controller.
+    // seenVersion is the item's version when the page was drawn; orderId is the order that
+    // page showed, and the item must belong to it.
+    //
+    // sameItems are the other items of the order that carry the very same prescription and
+    // are to be changed together with this one (the page's «عدّل نفس الكشف في البنود التانية»),
+    // each with the version its page showed. All of them are saved or none.
+    Task<OperationResult> SavePrescriptionAsync(int orderId, int itemId, string? seenVersion, PrescriptionInput prescription,
+        IReadOnlyList<(int ItemId, string Version)>? sameItems = null);
+
     // Flat, filterable listing used by Orders/Index and the Customers/Index detail panel.
     // searchTerm matches invoice number, customer name, or phone - used by the Orders/Index
     // search box to reach orders outside the default fromDate window (see SearchOrders

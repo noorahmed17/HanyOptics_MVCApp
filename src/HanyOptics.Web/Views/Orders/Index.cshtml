@@ -110,6 +110,7 @@
 <div class="modal" id="orderDetailModal" onclick="event.stopPropagation()"></div>
 
 @section Scripts {
+    <script src="~/js/rx-form.js" asp-append-version="true"></script>
     <script>
         // Selection is kept outside the DOM and outside this page load, as id -> invoice
         // number. Two different things used to lose it:
@@ -458,6 +459,86 @@
         function closeLensModal() {
             document.getElementById('lensModalOverlay').classList.remove('show');
             document.getElementById('lensModal').classList.remove('show');
+        }
+
+        // One dialog per invoice, drawn by the server with the invoice's saved prescription and
+        // the lowest lens item's version (see _OrderDetail). Opening it only wires up its boxes - the popup is
+        // fetched HTML, so rx-form.js's own start-up never saw them.
+        function openRxModal(itemId) {
+            const modal = document.querySelector('[data-rx-modal="' + itemId + '"]');
+            if (!modal) return;
+            modal.querySelectorAll('[data-rx-form]').forEach(window.initRxForm);
+            document.getElementById('rxModalOverlay').classList.add('show');
+            modal.classList.add('show');
+            const first = modal.querySelector('[data-rx]');
+            if (first) first.focus();
+        }
+
+        function closeRxModal() {
+            document.getElementById('rxModalOverlay').classList.remove('show');
+            document.querySelectorAll('[data-rx-modal].show').forEach(function (m) { m.classList.remove('show'); });
+        }
+
+        // The lens-order dialogs (see _OrderDetail): one shared dialog, filled from the
+        // clicked button's data-lo-* values - the item's version rides along with them.
+        function openLensOrderModal(button) {
+            const d = button.dataset;
+            document.getElementById('loItemId').value = d.loItemId || '';
+            document.getElementById('loVersion').value = d.loVersion || '';
+            document.getElementById('loUse').value = d.loUse || '';
+            document.getElementById('loStatus').value = d.loStatus || 'order';
+            document.getElementById('loSupplier').value = d.loSupplier || '';
+            document.getElementById('loEyes').value = d.loEyes || 'both';
+            syncLensOrderForm();
+            document.getElementById('lensOrderModalOverlay').classList.add('show');
+            document.getElementById('lensOrderModal').classList.add('show');
+        }
+
+        // The company and the eye only mean something when the lenses are ordered.
+        function syncLensOrderForm() {
+            const stock = document.getElementById('loStatus').value === 'stock';
+            document.getElementById('loDetails').style.display = stock ? 'none' : 'block';
+        }
+
+        // «اطلب تاني»: one dialog for a re-order and for a change of company. When both are
+        // possible the user picks which; when only one is, it is simply that one.
+        function openLensLineModal(button, kind) {
+            const d = button.dataset;
+            const canReorder = kind ? kind === 'reorder' : d.loCanReorder === '1';
+            const canSwitch = kind ? kind === 'switch' : d.loCanSwitch === '1';
+            document.getElementById('llItemId').value = d.loItemId || '';
+            document.getElementById('llVersion').value = d.loVersion || '';
+            document.getElementById('llUse').value = '';
+            document.getElementById('llEyes').value = 'both';
+            document.getElementById('llReason').value = '';
+            document.getElementById('llKindPick').innerHTML = '';
+            if (canReorder) document.getElementById('llKindPick').add(new Option('إعادة طلب (العدسة اتكسرت أو اتغيرت)', 'reorder'));
+            if (canSwitch) document.getElementById('llKindPick').add(new Option('تغيير الشركة', 'switch'));
+            document.getElementById('llKindGroup').style.display = (canReorder && canSwitch) ? 'block' : 'none';
+            document.getElementById('llSupplier').dataset.current = d.loSupplier || '';
+            syncLensLineKind();
+            document.getElementById('lensOrderModalOverlay').classList.add('show');
+            document.getElementById('lensLineModal').classList.add('show');
+        }
+
+        function syncLensLineKind() {
+            const kind = document.getElementById('llKindPick').value || 'reorder';
+            const isSwitch = kind === 'switch';
+            document.getElementById('llKind').value = kind;
+            document.getElementById('llTitle').textContent = isSwitch ? 'تغيير الشركة' : 'إعادة طلب';
+            const supplier = document.getElementById('llSupplier');
+            supplier.value = isSwitch ? '' : (supplier.dataset.current || '');
+            // A change of company moves the whole item: both eyes go to the new company.
+            document.getElementById('llEyesGroup').style.display = isSwitch ? 'none' : 'block';
+            document.getElementById('llHint').textContent = isSwitch
+                ? 'السطر اللي اتبعت بيتقفل بالسبب ده، وبيتفتح سطر جديد للشركة الجديدة بالعينين.'
+                : 'بيتفتح سطر جديد في طلبية الشركة. فاتورة الزبون ما بتتغيّرش.';
+        }
+
+        function closeLensOrderModals() {
+            document.getElementById('lensOrderModalOverlay').classList.remove('show');
+            document.getElementById('lensOrderModal').classList.remove('show');
+            document.getElementById('lensLineModal').classList.remove('show');
         }
 
         function openRefundModal() {

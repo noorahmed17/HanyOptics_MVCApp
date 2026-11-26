@@ -1,0 +1,57 @@
+@model HanyOptics.BusinessLogic.Models.PrescriptionInput
+
+@*
+    A prescription shown as figures, read-only: the distance row and the near row (only the
+    ones that have something), then ADD and the PDs. Used for «كشف الفاتورة» in the order
+    popup and on the item form, so both show it the same way.
+*@
+@{
+    static string Num(decimal? v) => v switch
+    {
+        null => "—",
+        0m => "0.00",
+        _ => (v > 0 ? "+" : "-") + Math.Abs(v.Value).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
+    };
+    static string Axis(int? a) => a?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "—";
+    static string Pd(decimal? v) => v?.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) ?? "—";
+
+    var hasFar = Model.RightSphere.HasValue || Model.RightCylinder.HasValue || Model.RightAxis.HasValue
+        || Model.LeftSphere.HasValue || Model.LeftCylinder.HasValue || Model.LeftAxis.HasValue;
+    var hasNear = Model.RightNearSphere.HasValue || Model.RightNearCylinder.HasValue || Model.RightNearAxis.HasValue
+        || Model.LeftNearSphere.HasValue || Model.LeftNearCylinder.HasValue || Model.LeftNearAxis.HasValue;
+}
+@if (hasFar || hasNear)
+{
+    <table class="rx-view" dir="ltr">
+        <thead>
+            <tr><th></th><th colspan="3">R يمين</th><th colspan="3" class="rx-split">L يسار</th></tr>
+            <tr><th></th><th>SPH</th><th>CYL</th><th>AXIS</th><th class="rx-split">SPH</th><th>CYL</th><th>AXIS</th></tr>
+        </thead>
+        <tbody>
+            @if (hasFar)
+            {
+                <tr>
+                    <th scope="row">البعيد</th>
+                    <td>@Num(Model.RightSphere)</td><td>@Num(Model.RightCylinder)</td><td>@Axis(Model.RightAxis)</td>
+                    <td class="rx-split">@Num(Model.LeftSphere)</td><td>@Num(Model.LeftCylinder)</td><td>@Axis(Model.LeftAxis)</td>
+                </tr>
+            }
+            @if (hasNear)
+            {
+                <tr>
+                    <th scope="row">القريب</th>
+                    <td>@Num(Model.RightNearSphere)</td><td>@Num(Model.RightNearCylinder)</td><td>@Axis(Model.RightNearAxis)</td>
+                    <td class="rx-split">@Num(Model.LeftNearSphere)</td><td>@Num(Model.LeftNearCylinder)</td><td>@Axis(Model.LeftNearAxis)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+@if (Model.AddPower.HasValue || Model.Pd.HasValue || Model.NearPd.HasValue)
+{
+    <div class="lo-extra">
+        @if (Model.AddPower.HasValue) { <span>ADD <bdi>@Num(Model.AddPower)</bdi></span> }
+        @if (Model.Pd.HasValue) { <span>PD بعيد <bdi>@Pd(Model.Pd)</bdi></span> }
+        @if (Model.NearPd.HasValue) { <span>PD قريب <bdi>@Pd(Model.NearPd)</bdi></span> }
+    </div>
+}

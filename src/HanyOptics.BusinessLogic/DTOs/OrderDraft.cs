@@ -37,8 +37,13 @@ public class OrderDraft
     public decimal LensTotal => Items.Sum(i => i.LensSellPrice);
 }
 
-public class OrderDraftItem
+public class OrderDraftItem : LensOrderInput
 {
+    // Identifies this item for the edit and remove buttons. The list index alone is not enough:
+    // a second tab can remove or reorder items, and a stale page would then change the wrong
+    // one. Drafts live only in the session (in memory), so none can predate this field.
+    public Guid Key { get; set; } = Guid.NewGuid();
+
     public OrderItemType ItemType { get; set; }
 
     // Resolved from the barcode when the item is added, but the frame is NOT reserved
@@ -54,16 +59,10 @@ public class OrderDraftItem
     public decimal LensSellPrice { get; set; }
     public decimal LensCostPrice { get; set; }
 
-    public string? Notes { get; set; }
+    // Shown back to the user in the item list only; the id above is what is saved.
+    public string? LensSupplierName { get; set; }
 
-    public decimal? RightSphere { get; set; }
-    public decimal? RightCylinder { get; set; }
-    public int? RightAxis { get; set; }
-    public decimal? LeftSphere { get; set; }
-    public decimal? LeftCylinder { get; set; }
-    public int? LeftAxis { get; set; }
-    public decimal? Pd { get; set; }
-    public decimal? AddPower { get; set; }
+    public string? Notes { get; set; }
 
     public decimal ItemTotal => FrameAgreedPrice + LensSellPrice;
 }

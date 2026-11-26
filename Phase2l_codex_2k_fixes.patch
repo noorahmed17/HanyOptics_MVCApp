@@ -1,0 +1,51 @@
+diff --git a/src/HanyOptics.Web/Controllers/Orders/OrdersController.cs b/src/HanyOptics.Web/Controllers/Orders/OrdersController.cs
+index c59eeca..faacb7d 100644
+--- a/src/HanyOptics.Web/Controllers/Orders/OrdersController.cs
++++ b/src/HanyOptics.Web/Controllers/Orders/OrdersController.cs
+@@ -309,6 +309,7 @@ public class OrdersController : Controller
+         // whose boxes were emptied is different: that is the prescription being deleted, and the
+         // empty one goes to all.)
+         var inherited = false;
++        var typeSuggested = false;
+         if (draft.Items[index].ItemType == OrderItemType.FrameOnly && model.ItemType != OrderItemType.FrameOnly && model.IsEmpty)
+         {
+             var invoiceRx = PrescriptionInput.OfInvoice(draft.Items.Where((_, i) => i != index).ToList());
+@@ -317,7 +318,10 @@ public class OrdersController : Controller
+                 model.CopyFrom(invoiceRx);
+                 // The boxes were empty, so the form's script had no figures to pick a type from.
+                 if (string.IsNullOrEmpty(model.LensUse))
++                {
+                     model.LensUse = invoiceRx.SuggestedLensUse();
++                    typeSuggested = model.LensUse is not null;
++                }
+                 ResetPrescriptionState();
+                 inherited = true;
+             }
+@@ -353,6 +357,11 @@ public class OrdersController : Controller
+                     ExplainInheritedRxErrors(outcome.FieldErrors, "صلّحه الأول من البند اللي فيه الكشف (زرار «تعديل»).");
+                 model.Clear();
+                 ResetPrescriptionState();
++                // A type the SERVER filled in from those figures goes with them: the retry suggests
++                // it again from the invoice's prescription as it is then (it may have changed to
++                // near-only meanwhile). A type the user picked stays.
++                if (typeSuggested)
++                    model.LensUse = null;
+                 ViewBag.RxInheritHint = true;
+             }
+ 
+diff --git a/src/HanyOptics.Web/wwwroot/js/order-item-form.js b/src/HanyOptics.Web/wwwroot/js/order-item-form.js
+index 85922c7..afff724 100644
+--- a/src/HanyOptics.Web/wwwroot/js/order-item-form.js
++++ b/src/HanyOptics.Web/wwwroot/js/order-item-form.js
+@@ -142,7 +142,10 @@
+             lensUse.addEventListener('change', e => {
+                 if (!e.isTrusted) return;
+                 if (lensUse.value) lensUse.dataset.userPicked = '1';
+-                else delete lensUse.dataset.userPicked;
++                else {
++                    delete lensUse.dataset.userPicked;
++                    autoLensUse();
++                }
+             });
+             // Later, so the near row that rx-form.js fills on 'change' is already filled.
+             const autoLater = () => setTimeout(autoLensUse, 0);

@@ -175,10 +175,37 @@ public class NewOrderService : INewOrderService
                 errors[nameof(request.LensSellPrice)] = "أدخل سعر بيع العدسات";
         }
 
+        // A frame-only item has no lenses, so no prescription: whatever the form still
+        // carries (typed before the type was switched, say) is dropped, not saved.
+        var prescription = new PrescriptionInput();
+        if (needsLens)
+        {
+            prescription.CopyFrom(request);
+            foreach (var (field, message) in PrescriptionRules.Validate(prescription))
+                errors[field] = message;
+        }
+
+        // The lenses' own choice - what the glasses are for, whether they are ordered from a
+        // company, and which. Only an item that has lenses carries one.
+        string? lensSupplierName = null;
+        if (needsLens)
+        {
+            foreach (var (field, message) in LensOrderRules.Validate(request, !prescription.IsEmpty))
+                errors[field] = message;
+
+            if (errors.Count == 0 && request.LensOrderStatus is not null && request.LensOrderStatus != LensOrderStatuses.Stock
+                && request.LensSupplierId is { } supplierId)
+            {
+                lensSupplierName = await GetLensCompanyNameAsync(supplierId);
+                if (lensSupplierName is null)
+                    errors[nameof(request.LensSupplierId)] = "شركة العدسات غير موجودة — اختارها من القايمة";
+            }
+        }
+
         if (errors.Count > 0)
             return DraftItemOutcome.Invalid(errors);
 
-        return DraftItemOutcome.Ok(new OrderDraftItem
+        var item = new OrderDraftItem
         {
             ItemType = request.ItemType,
             FrameId = needsFrame ? frame?.FrameId : null,
@@ -194,17 +221,36 @@ public class NewOrderService : INewOrderService
             // Consequence worth knowing: lens cost is unknown for orders created this way,
             // so their lens profit reads as the full lens revenue.
             LensCostPrice = 0,
-            Notes = request.Notes,
-            RightSphere = request.RightSphere,
-            RightCylinder = request.RightCylinder,
-            RightAxis = request.RightAxis,
-            LeftSphere = request.LeftSphere,
-            LeftCylinder = request.LeftCylinder,
-            LeftAxis = request.LeftAxis,
-            Pd = request.Pd,
-            AddPower = request.AddPower
-        });
+            Notes = request.Notes
+        };
+        item.CopyFrom(prescription);
+
+        // From the shelf there is no company and no eye to order; an item with no lenses has
+        // no lens choice at all.
+        if (needsLens)
+        {
+            item.CopyLensOrderFrom(request);
+            if (item.LensOrderStatus == LensOrderStatuses.Stock)
+            {
+                item.LensSupplierId = null;
+                item.LensEyes = null;
+            }
+            item.LensSupplierName = lensSupplierName;
+        }
+
+        return DraftItemOutcome.Ok(item);
     }
+
+    private Task<string?> GetLensCompanyNameAsync(int supplierId) =>
+        SqlReader.WithConnectionAsync<string?>(_dbContext, async connection =>
+        {
+            var rows = await SqlReader.QueryAsync(
+                connection,
+                "SELECT name FROM dbo.suppliers WHERE supplier_id = @id AND supplier_type = N'lenses';",
+                r => r.GetString(0),
+                new SqlParameter("@id", supplierId));
+            return rows.FirstOrDefault();
+        });
 
     // ── Step 3: the single write ──────────────────────────────────────────
     // Creates the customer (if new), the order, every item and the opening payment as one
@@ -290,24 +336,22 @@ public class NewOrderService : INewOrderService
     // The reverse of what ValidateItemAsync produces. FrameBarcode is what the form works
     // in - the id and label are re-resolved from it when the corrected item is validated
     // again - so an item reopened for editing shows the barcode the user originally typed.
-    public NewOrderItemRequest ToRequest(OrderDraftItem item) => new()
+    public NewOrderItemRequest ToRequest(OrderDraftItem item)
     {
-        ItemType = item.ItemType,
-        FrameBarcode = item.FrameBarcode,
-        FrameAgreedPrice = item.FrameAgreedPrice,
-        ExternalFrameNotes = item.ExternalFrameNotes,
-        LensDescription = item.LensDescription,
-        LensSellPrice = item.LensSellPrice,
-        Notes = item.Notes,
-        RightSphere = item.RightSphere,
-        RightCylinder = item.RightCylinder,
-        RightAxis = item.RightAxis,
-        LeftSphere = item.LeftSphere,
-        LeftCylinder = item.LeftCylinder,
-        LeftAxis = item.LeftAxis,
-        Pd = item.Pd,
-        AddPower = item.AddPower
-    };
+        var request = new NewOrderItemRequest
+        {
+            ItemType = item.ItemType,
+            FrameBarcode = item.FrameBarcode,
+            FrameAgreedPrice = item.FrameAgreedPrice,
+            ExternalFrameNotes = item.ExternalFrameNotes,
+            LensDescription = item.LensDescription,
+            LensSellPrice = item.LensSellPrice,
+            Notes = item.Notes
+        };
+        request.CopyFrom(item);
+        request.CopyLensOrderFrom(item);
+        return request;
+    }
 
     public async Task<AddItemToOrderOutcome> AddItemToExistingOrderAsync(int orderId, NewOrderItemRequest request)
     {
@@ -326,8 +370,8 @@ public class NewOrderService : INewOrderService
         if (!validation.Valid)
             return AddItemToOrderOutcome.Invalid(validation.FieldErrors);
 
-        // One item, but still a transaction: sp_add_order_item inserts the item and its
-        // prescription, and trigger T3 can reject the whole thing if the frame was taken by
+        // One item, but still a transaction: sp_add_order_item inserts the item and the
+        // prescription goes in right after through sp_set_item_prescription, and trigger T3 can reject the whole thing if the frame was taken by
         // someone else in the meantime.
         await using var transaction = await _dbContext.Database.BeginTransactionAsync();
 
@@ -406,14 +450,6 @@ public class NewOrderService : INewOrderService
                 @lens_sell_price      = @p_lens_sell_price,
                 @lens_cost_price      = @p_lens_cost_price,
                 @discount_reason      = @p_discount_reason,
-                @right_sphere         = @p_right_sphere,
-                @right_cylinder       = @p_right_cylinder,
-                @right_axis           = @p_right_axis,
-                @left_sphere          = @p_left_sphere,
-                @left_cylinder        = @p_left_cylinder,
-                @left_axis            = @p_left_axis,
-                @pd                   = @p_pd,
-                @add_power            = @p_add_power,
                 @item_id              = @p_item_id OUTPUT
             """,
             new SqlParameter("@p_order_id", orderId),
@@ -425,17 +461,26 @@ public class NewOrderService : INewOrderService
             new SqlParameter("@p_lens_sell_price", SqlDbType.Decimal) { Precision = 10, Scale = 2, Value = item.LensSellPrice },
             new SqlParameter("@p_lens_cost_price", SqlDbType.Decimal) { Precision = 10, Scale = 2, Value = item.LensCostPrice },
             new SqlParameter("@p_discount_reason", SqlDbType.NVarChar, 200) { Value = (object?)item.Notes ?? DBNull.Value },
-            new SqlParameter("@p_right_sphere", SqlDbType.Decimal) { Precision = 5, Scale = 2, Value = (object?)item.RightSphere ?? DBNull.Value },
-            new SqlParameter("@p_right_cylinder", SqlDbType.Decimal) { Precision = 5, Scale = 2, Value = (object?)item.RightCylinder ?? DBNull.Value },
-            new SqlParameter("@p_right_axis", SqlDbType.Int) { Value = (object?)item.RightAxis ?? DBNull.Value },
-            new SqlParameter("@p_left_sphere", SqlDbType.Decimal) { Precision = 5, Scale = 2, Value = (object?)item.LeftSphere ?? DBNull.Value },
-            new SqlParameter("@p_left_cylinder", SqlDbType.Decimal) { Precision = 5, Scale = 2, Value = (object?)item.LeftCylinder ?? DBNull.Value },
-            new SqlParameter("@p_left_axis", SqlDbType.Int) { Value = (object?)item.LeftAxis ?? DBNull.Value },
-            new SqlParameter("@p_pd", SqlDbType.Decimal) { Precision = 5, Scale = 1, Value = (object?)item.Pd ?? DBNull.Value },
-            new SqlParameter("@p_add_power", SqlDbType.Decimal) { Precision = 5, Scale = 2, Value = (object?)item.AddPower ?? DBNull.Value },
             itemIdParam);
 
-        return (int)itemIdParam.Value!;
+        var itemId = (int)itemIdParam.Value!;
+
+        // The prescription goes through its own procedure, the one place that checks its
+        // limits - sp_add_order_item is no longer given the values. Same transaction as the
+        // item, so an item never exists without the prescription the user typed for it.
+        if (!item.IsEmpty)
+            await PrescriptionProcedures.SetAsync(_dbContext, itemId, item);
+
+        // Then the lenses' own choice, after the prescription it depends on: whether it is
+        // ordered from a company, which one, and what the glasses are for. Same transaction,
+        // so the order, its items and the lens order all exist or none does.
+        if (item.ItemType != OrderItemType.FrameOnly && LensOrderRules.ShouldWrite(item, !item.IsEmpty))
+        {
+            await LensOrderProcedures.SetAsync(_dbContext, itemId, item.LensUse, item.LensOrderStatus!, item.LensEyes,
+                item.LensSupplierId, _currentUser.RequireUserId());
+        }
+
+        return itemId;
     }
 
     // The only field the staff enters is the amount - payment_type is derived here, never

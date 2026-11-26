@@ -1,0 +1,97 @@
+@using System.Globalization
+@using HanyOptics.BusinessLogic.Models
+@model LensPendingLine
+@{
+    var line = Model;
+
+    // A prescription value as it is written on paper: signed, two decimals, zero bare.
+    static string Num(decimal? v) => v switch
+    {
+        null => "—",
+        0m => "0.00",
+        _ => (v > 0 ? "+" : "-") + Math.Abs(v.Value).ToString("0.00", CultureInfo.InvariantCulture)
+    };
+
+    // Why a line cannot be sent yet, in words.
+    static string NotReadyReason(LensPendingLine l)
+    {
+        if (l.LensUse is null) return "مفيش نوع نظارة";
+        if (!l.HasPrescription) return "مفيش كشف";
+        if (l.LensUse == LensUses.Multifocal && l.AddPower is null) return "ملتي فوكال من غير ADD";
+        return "العين المطلوبة من غير SPH ولا CYL";
+    }
+
+    // How long the line has been waiting, in words; older than three days is flagged.
+    var days = Math.Max(0, (DateTime.Today - line.CreatedAt.Date).Days);
+    var age = days switch
+    {
+        0 => "النهارده",
+        1 => "امبارح",
+        2 => "من يومين",
+        <= 10 => $"من {days} أيام",
+        _ => $"من {days} يوم"
+    };
+}
+@* One line of the lens-orders page, as a table row: invoice, lens, use, eye, the figures (a small
+   left-to-right grid so the numbers line up from row to row) or - for a line that cannot go into
+   the file yet - what is missing, how long it has waited, and the buttons. A delivered order takes
+   no move - only removing the line - which the dialog works out from data-can-move. *@
+<tr class="@(line.IsReady ? null : "lop-row-missing")">
+    <td data-label="الفاتورة"><a class="lop-inv" asp-controller="Orders" asp-action="Index" asp-route-openOrder="@line.OrderId"><bdi>@line.InvoiceNumber</bdi></a></td>
+    <td data-label="العدسات">
+        <div class="lop-desc">@(line.LensDescription ?? "—")</div>
+        @if (line.Kind != LensLineKinds.Order)
+        {
+            <div class="lop-kind">@LensLineKinds.Label(line.Kind)@(string.IsNullOrWhiteSpace(line.Reason) ? "" : $": {line.Reason}")</div>
+        }
+    </td>
+    <td data-label="النوع">@LensUses.Label(line.LensUse)</td>
+    <td data-label="العين">@LensEyes.Label(line.Eyes)</td>
+    @if (line.IsReady)
+    {
+        <td data-label="الكشف">
+            <div class="lop-rx" dir="ltr">
+                @if (line.Eyes != LensEyes.Left)
+                {
+                    <span class="lop-rx-eye">R</span>
+                    <span>@Num(line.RightSphere)</span>
+                    <span>@Num(line.RightCylinder)</span>
+                    <span>@(line.RightCylinder is not null and not 0m && line.RightAxis is not null ? line.RightAxis.ToString() : "")</span>
+                }
+                @if (line.Eyes != LensEyes.Right)
+                {
+                    <span class="lop-rx-eye">L</span>
+                    <span>@Num(line.LeftSphere)</span>
+                    <span>@Num(line.LeftCylinder)</span>
+                    <span>@(line.LeftCylinder is not null and not 0m && line.LeftAxis is not null ? line.LeftAxis.ToString() : "")</span>
+                }
+                @if (line.LensUse == LensUses.Multifocal)
+                {
+                    <span class="lop-rx-eye">ADD</span>
+                    <span>@Num(line.AddPower)</span>
+                    <span></span>
+                    <span></span>
+                }
+            </div>
+        </td>
+    }
+    else
+    {
+        <td data-label="الناقص"><span class="lop-why">@NotReadyReason(line)</span></td>
+    }
+    <td data-label="مستنية من"><span class="@(days > 3 ? "lop-age-old" : null)">@age</span></td>
+    <td class="lop-actions">
+        @if (!line.IsReady)
+        {
+            <a class="btn btn-outline" asp-controller="Orders" asp-action="Index" asp-route-openOrder="@line.OrderId">افتح الفاتورة</a>
+        }
+        @if (line.ItemVersion is not null)
+        {
+            <button type="button" class="btn btn-outline"
+                    data-order-id="@line.OrderId" data-item-id="@line.ItemId" data-version="@line.ItemVersion"
+                    data-line-id="@line.LineId" data-supplier-id="@line.SupplierId"
+                    data-invoice="@line.InvoiceNumber" data-can-move="@(line.OrderStatus != "delivered" ? "1" : "0")"
+                    onclick="openLensChange(this)">تغيير</button>
+        }
+    </td>
+</tr>

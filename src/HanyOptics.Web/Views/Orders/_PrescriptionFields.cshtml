@@ -1,0 +1,132 @@
+@model HanyOptics.BusinessLogic.Models.PrescriptionInput
+
+@*
+    The prescription (الكشف) boxes: distance and near for each eye, ADD, and the two PDs.
+    Shared by the item form (new order, add item, edit draft item) and the popup's الكشف
+    dialog, so the order they are laid out in - and the names they post under - exist once.
+    The names are the property names of PrescriptionInput, with no prefix, which is what
+    both NewOrderItemRequest and the SavePrescription action bind.
+
+    No code looks these boxes up by element id (asp-for does emit ids, and the popup puts
+    one copy per item on a page that already has one, so they repeat - harmless because
+    nothing uses them). ~/js/rx-form.js finds the boxes through the data-rx attributes,
+    inside the data-rx-form container.
+
+    The sign rule, the near = distance + ADD helper and the limits all live in rx-form.js;
+    the server checks the same limits again (PrescriptionRules and sp_set_item_prescription).
+
+    Laid out like the doctor's card: both eyes side by side (R then L, left to right),
+    البعيد then القريب, ADD and the two PDs underneath. القريب is skipped by Tab (it fills
+    itself from البعيد + ADD), so Tab goes from the left eye's AXIS straight to ADD.
+*@
+@{
+    var rxKeys = new[]
+    {
+        nameof(Model.RightSphere), nameof(Model.RightCylinder), nameof(Model.RightAxis),
+        nameof(Model.LeftSphere), nameof(Model.LeftCylinder), nameof(Model.LeftAxis),
+        nameof(Model.RightNearSphere), nameof(Model.RightNearCylinder), nameof(Model.RightNearAxis),
+        nameof(Model.LeftNearSphere), nameof(Model.LeftNearCylinder), nameof(Model.LeftNearAxis),
+        nameof(Model.AddPower), nameof(Model.Pd), nameof(Model.NearPd)
+    };
+    var rxErrors = rxKeys
+        .Where(k => ViewData.ModelState.TryGetValue(k, out var entry) && entry is { Errors.Count: > 0 })
+        .Select(k => ViewData.ModelState[k]!.Errors[0].ErrorMessage)
+        .Distinct()
+        .ToList();
+}
+@{
+    // When the item form offers «نفس كشف الفاتورة», the invoice's figures ride on the container
+    // already written the way the boxes show them, so order-item-form.js can put them back
+    // whenever the box is ticked. Only an item form has an invoice (ViewBag.OrderRx).
+    string? rxOrig = null;
+    if (ViewBag.OrderRx is HanyOptics.BusinessLogic.Models.PrescriptionInput invoiceRx)
+    {
+        static string Power(decimal? v) => v switch
+        {
+            null => "",
+            0m => "0.00",
+            _ => (v > 0 ? "+" : "-") + Math.Abs(v.Value).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
+        };
+        static string Axis(int? v) => v?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
+        static string Pd(decimal? v) => v?.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+        rxOrig = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string>
+        {
+            ["rs"] = Power(invoiceRx.RightSphere), ["rc"] = Power(invoiceRx.RightCylinder), ["ra"] = Axis(invoiceRx.RightAxis),
+            ["ls"] = Power(invoiceRx.LeftSphere), ["lc"] = Power(invoiceRx.LeftCylinder), ["la"] = Axis(invoiceRx.LeftAxis),
+            ["rns"] = Power(invoiceRx.RightNearSphere), ["rnc"] = Power(invoiceRx.RightNearCylinder), ["rna"] = Axis(invoiceRx.RightNearAxis),
+            ["lns"] = Power(invoiceRx.LeftNearSphere), ["lnc"] = Power(invoiceRx.LeftNearCylinder), ["lna"] = Axis(invoiceRx.LeftNearAxis),
+            ["add"] = invoiceRx.AddPower is { } add ? add.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "",
+            ["pd"] = Pd(invoiceRx.Pd), ["npd"] = Pd(invoiceRx.NearPd)
+        });
+    }
+}
+<div data-rx-form data-rx-orig="@rxOrig">
+    @foreach (var message in rxErrors)
+    {
+        <div class="field-error">@message</div>
+    }
+
+    <div class="rx-eyes" dir="ltr">
+        <div class="rx-grid">
+            <table>
+                <thead>
+                    <tr><th class="rx-corner"></th><th colspan="3">العين اليمنى R</th></tr>
+                    <tr><th class="rx-corner"></th><th>SPH</th><th>CYL</th><th>AXIS</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row">البعيد</th>
+                        <td><input type="text" asp-for="RightSphere" data-rx="rs" autocomplete="off" placeholder="-2.25" /></td>
+                        <td><input type="text" asp-for="RightCylinder" data-rx="rc" autocomplete="off" placeholder="-0.75" /></td>
+                        <td><input type="text" asp-for="RightAxis" data-rx="ra" inputmode="numeric" autocomplete="off" placeholder="90" /></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">القريب</th>
+                        <td><input type="text" asp-for="RightNearSphere" data-rx="rns" tabindex="-1" autocomplete="off" /></td>
+                        <td><input type="text" asp-for="RightNearCylinder" data-rx="rnc" tabindex="-1" autocomplete="off" /></td>
+                        <td><input type="text" asp-for="RightNearAxis" data-rx="rna" tabindex="-1" inputmode="numeric" autocomplete="off" /></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="rx-grid">
+            <table>
+                <thead>
+                    <tr><th class="rx-corner"></th><th colspan="3">العين اليسرى L</th></tr>
+                    <tr><th class="rx-corner"></th><th>SPH</th><th>CYL</th><th>AXIS</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row">البعيد</th>
+                        <td><input type="text" asp-for="LeftSphere" data-rx="ls" autocomplete="off" placeholder="-1.75" /></td>
+                        <td><input type="text" asp-for="LeftCylinder" data-rx="lc" autocomplete="off" placeholder="-0.50" /></td>
+                        <td><input type="text" asp-for="LeftAxis" data-rx="la" inputmode="numeric" autocomplete="off" placeholder="85" /></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">القريب</th>
+                        <td><input type="text" asp-for="LeftNearSphere" data-rx="lns" tabindex="-1" autocomplete="off" /></td>
+                        <td><input type="text" asp-for="LeftNearCylinder" data-rx="lnc" tabindex="-1" autocomplete="off" /></td>
+                        <td><input type="text" asp-for="LeftNearAxis" data-rx="lna" tabindex="-1" inputmode="numeric" autocomplete="off" /></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="field-error rx-msg" data-rx-message></div>
+
+    <div class="form-row rx-extra mt-2">
+        <div class="form-group">
+            <label>ADD</label>
+            <input type="text" asp-for="AddPower" data-rx="add" inputmode="decimal" autocomplete="off" placeholder="+2.00" />
+        </div>
+        <div class="form-group">
+            <label>PD البعيد</label>
+            <input type="text" asp-for="Pd" data-rx="pd" inputmode="decimal" autocomplete="off" placeholder="64" />
+        </div>
+        <div class="form-group">
+            <label>PD القريب</label>
+            <input type="text" asp-for="NearPd" data-rx="npd" inputmode="decimal" autocomplete="off" placeholder="62" />
+        </div>
+    </div>
+    <div class="form-hint">ابدأ SPH و CYL بإشارة + أو -. القريب بيتحسب لوحده من البعيد + ADD، ولو الكشف قراءة بس اكتب فيه مباشرة.</div>
+</div>

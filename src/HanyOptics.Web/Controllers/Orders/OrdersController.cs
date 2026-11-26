@@ -11,6 +11,7 @@ public class OrdersController : Controller
 {
     private readonly IOrderService _orderService;
     private readonly INewOrderService _newOrderService;
+    private readonly ILensOrderService _lensOrders;
     private readonly IOrderDraftStore _drafts;
     private readonly IPendingOrderEditsStore _pendingEdits;
     private readonly ILogger<OrdersController> _logger;
@@ -18,12 +19,14 @@ public class OrdersController : Controller
     public OrdersController(
         IOrderService orderService,
         INewOrderService newOrderService,
+        ILensOrderService lensOrders,
         IOrderDraftStore drafts,
         IPendingOrderEditsStore pendingEdits,
         ILogger<OrdersController> logger)
     {
         _orderService = orderService;
         _newOrderService = newOrderService;
+        _lensOrders = lensOrders;
         _drafts = drafts;
         _pendingEdits = pendingEdits;
         _logger = logger;
@@ -121,7 +124,7 @@ public class OrdersController : Controller
 
         await PrepareItemStepAsync(draft);
 
-        return View(new NewOrderItemRequest
+        var request = new NewOrderItemRequest
         {
             DoctorId = draft.DoctorId,
             // Defaults to the customer's own name the first time step 2 is reached, but
@@ -131,7 +134,16 @@ public class OrdersController : Controller
             // invoice, and a box left empty is still saved as زبون عابر (CreateOrderAsync).
             CustomerNameOnInvoice = draft.CustomerNameOnInvoice
         ?? (draft.IsWalkIn || WalkInCustomer.IsWalkInPhone(draft.Phone) ? null : draft.CustomerName)
-        });
+        };
+
+        // A new item takes the invoice's prescription (the form shows it as figures, locked).
+        if (ViewBag.OrderRx is PrescriptionInput invoiceRx)
+        {
+            request.CopyFrom(invoiceRx);
+            request.UseOrderPrescription = true;
+        }
+
+        return View(request);
     }
 
     [HttpGet]
@@ -152,6 +164,13 @@ public class OrdersController : Controller
     public async Task<IActionResult> SearchLenses(string? term) =>
         Json(await _newOrderService.GetLensSuggestionsAsync(term));
 
+    // The company this lens was ordered from last time, so picking a lens type on the item
+    // form also picks the company (the user can still change it). {supplierId: null} when
+    // there is nothing to suggest.
+    [HttpGet]
+    public async Task<IActionResult> SuggestLensSupplier(string? description) =>
+        Json(new { supplierId = await _lensOrders.SuggestSupplierAsync(description) });
+
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -166,6 +185,19 @@ public class OrdersController : Controller
         // record (see OrderDraft), and this step must never overwrite it.
         draft.CustomerNameOnInvoice = model.CustomerNameOnInvoice;
 
+        // «نفس كشف الفاتورة»: the figures come from the draft, never from what was posted.
+        if (!ApplyInvoicePrescription(model, PrescriptionInput.OfInvoice(draft.Items)))
+        {
+            await PrepareItemStepAsync(draft);
+            return View(model);
+        }
+
+        if (HasUnreadableValues())
+        {
+            await PrepareItemStepAsync(draft);
+            return View(model);
+        }
+
         var outcome = await SafeAsync(() => _newOrderService.ValidateItemAsync(model), "إضافة البند");
         if (outcome is null)
         {
@@ -178,8 +210,31 @@ public class OrdersController : Controller
             foreach (var (field, message) in outcome.FieldErrors)
                 ModelState.AddModelError(field, message);
 
+            // An old prescription the item took from the invoice can fail the checks too; its
+            // boxes are hidden here, so say where it can be corrected.
+            if (model.UseOrderPrescription && model.ItemType != OrderItemType.FrameOnly)
+                ExplainInheritedRxErrors(outcome.FieldErrors, "صلّحه الأول من البند اللي فيه الكشف (زرار «تعديل»).");
+
             await PrepareItemStepAsync(draft);
             return View(model);
+        }
+
+        // The invoice has ONE prescription. The first one typed - here, while the lens items
+        // already in the draft have none - goes to all of them, or the earlier items would stay
+        // empty. Checked first, so a refusal leaves the draft as it was.
+        if (outcome.Item is { } added && added.ItemType != OrderItemType.FrameOnly && !added.IsEmpty
+            && PrescriptionInput.OfInvoice(draft.Items) is null)
+        {
+            var earlierLens = DraftOtherLensIndexes(draft, -1);
+            var refusal = OthersCannotCarry(draft, earlierLens, added, "وبعدين اكتب البند ده تاني.");
+            if (refusal is not null)
+            {
+                ModelState.AddModelError(string.Empty, refusal);
+                await PrepareItemStepAsync(draft);
+                return View(model);
+            }
+
+            GiveToOthers(draft, earlierLens, added);
         }
 
         if (outcome.Item is not null)
@@ -208,23 +263,69 @@ public class OrdersController : Controller
     // when step 3 is submitted, so a correction made here is indistinguishable from having
     // typed the item correctly the first time.
     [HttpGet]
-    public IActionResult EditDraftItem(int index)
+    public async Task<IActionResult> EditDraftItem(int index)
     {
         var draft = _drafts.Get();
         if (draft is null || index < 0 || index >= draft.Items.Count)
             return NotFound();
 
         ViewBag.ItemIndex = index;
+        ViewBag.ItemKey = draft.Items[index].Key;
+        ViewBag.OtherLensCount = DraftOtherLensIndexes(draft, index).Count;
+        ViewBag.LensCompanies = await _lensOrders.GetCompaniesAsync();
         return PartialView("_EditDraftItem", _newOrderService.ToRequest(draft.Items[index]));
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> EditDraftItem(int index, NewOrderItemRequest model)
+    public async Task<IActionResult> EditDraftItem(int index, Guid key, NewOrderItemRequest model)
     {
         var draft = _drafts.Get();
-        if (draft is null || index < 0 || index >= draft.Items.Count)
+        if (draft is null)
             return NotFound();
+
+        // The popup was drawn for a specific item. If another tab changed the list since, the
+        // item at this position (or no item at all) is not the one the user was editing:
+        // change nothing and show the list as it is now - the page reloads on this redirect.
+        if (index < 0 || index >= draft.Items.Count || draft.Items[index].Key != key)
+            return RedirectToAction(nameof(NewItem));
+
+        ViewBag.ItemKey = key;
+
+        // The invoice has ONE prescription: when this item's prescription is changed, every
+        // other lens item in the draft gets the same one (see below).
+        var otherLens = DraftOtherLensIndexes(draft, index);
+
+        if (HasUnreadableValues())
+        {
+            ViewBag.ItemIndex = index;
+            ViewBag.OtherLensCount = otherLens.Count;
+            ViewBag.LensCompanies = await _lensOrders.GetCompaniesAsync();
+            return PartialView("_EditDraftItem", model);
+        }
+
+        // An item that was إطار فقط has no prescription of its own. Turned into a lens item with
+        // the boxes left empty, it takes the invoice's one instead of staying empty. (A lens item
+        // whose boxes were emptied is different: that is the prescription being deleted, and the
+        // empty one goes to all.)
+        var inherited = false;
+        var typeSuggested = false;
+        if (draft.Items[index].ItemType == OrderItemType.FrameOnly && model.ItemType != OrderItemType.FrameOnly && model.IsEmpty)
+        {
+            var invoiceRx = PrescriptionInput.OfInvoice(draft.Items.Where((_, i) => i != index).ToList());
+            if (invoiceRx is not null)
+            {
+                model.CopyFrom(invoiceRx);
+                // The boxes were empty, so the form's script had no figures to pick a type from.
+                if (string.IsNullOrEmpty(model.LensUse))
+                {
+                    model.LensUse = invoiceRx.SuggestedLensUse();
+                    typeSuggested = model.LensUse is not null;
+                }
+                ResetPrescriptionState();
+                inherited = true;
+            }
+        }
 
         var outcome = await SafeAsync(() => _newOrderService.ValidateItemAsync(model), "تعديل البند");
 
@@ -233,20 +334,73 @@ public class OrdersController : Controller
             if (outcome is not null && !outcome.Blank)
             {
                 foreach (var (field, message) in outcome.FieldErrors)
+                {
+                    // The figures in the boxes were copied from the invoice, not typed (see above):
+                    // an error in them is explained once on top, below.
+                    if (inherited && RxFieldKeys.Contains(field))
+                        continue;
                     ModelState.AddModelError(field, message);
+                }
             }
             else if (outcome is { Blank: true })
             {
                 ModelState.AddModelError(string.Empty, "بيانات البند ناقصة");
             }
 
+            // The copied figures must not stay in the redrawn boxes: posted again they would look
+            // typed by hand ('inherited' would be false) and be handed to every lens item - putting
+            // back an old prescription if the invoice's was corrected in another tab meanwhile.
+            // Emptied, the next save inherits the invoice's CURRENT prescription again.
+            if (inherited)
+            {
+                if (outcome is not null)
+                    ExplainInheritedRxErrors(outcome.FieldErrors, "صلّحه الأول من البند اللي فيه الكشف (زرار «تعديل»).");
+                model.Clear();
+                ResetPrescriptionState();
+                // A type the SERVER filled in from those figures goes with them: the retry suggests
+                // it again from the invoice's prescription as it is then (it may have changed to
+                // near-only meanwhile). A type the user picked stays.
+                if (typeSuggested)
+                    model.LensUse = null;
+                ViewBag.RxInheritHint = true;
+            }
+
             ViewBag.ItemIndex = index;
+            ViewBag.OtherLensCount = otherLens.Count;
+            ViewBag.LensCompanies = await _lensOrders.GetCompaniesAsync();
             return PartialView("_EditDraftItem", model);
+        }
+
+        // Only a change of the prescription itself is handed on: editing the price of an item
+        // must never overwrite the others.
+        var prescriptionChanged = !draft.Items[index].SameAs(outcome.Item!);
+        var handOn = prescriptionChanged && !inherited && outcome.Item!.ItemType != OrderItemType.FrameOnly;
+
+        // The other lens items must be able to carry the new prescription: an item that is to
+        // be ordered from a company needs its type and company once it has a prescription.
+        // Checked before anything is changed, so a refusal leaves the whole draft as it was.
+        if (handOn)
+        {
+            var refusal = OthersCannotCarry(draft, otherLens, outcome.Item!, "وبعدين رجّع الكشف.");
+            if (refusal is not null)
+            {
+                ModelState.AddModelError(string.Empty, refusal);
+                ViewBag.ItemIndex = index;
+                ViewBag.OtherLensCount = otherLens.Count;
+                ViewBag.LensCompanies = await _lensOrders.GetCompaniesAsync();
+                return PartialView("_EditDraftItem", model);
+            }
         }
 
         // Replaced in place so the item keeps its position in the list - staff read these
         // in the order they entered them.
         draft.Items[index] = outcome.Item!;
+
+        // The invoice has one prescription: the other lens items get the corrected one too.
+        // Not when this item has turned into إطار فقط - that has no prescription to hand on.
+        if (handOn)
+            GiveToOthers(draft, otherLens, outcome.Item!);
+
         _drafts.Save(draft);
 
         return RedirectToAction(nameof(NewItem));
@@ -254,11 +408,16 @@ public class OrdersController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult RemoveDraftItem(int index)
+    public IActionResult RemoveDraftItem(int index, Guid key)
     {
         var draft = _drafts.Get();
-        if (draft is null || index < 0 || index >= draft.Items.Count)
+        if (draft is null)
             return NotFound();
+
+        // Stale page (the list changed in another tab): remove nothing, just show the list as
+        // it is now so the user can see it and press again on the right item.
+        if (index < 0 || index >= draft.Items.Count || draft.Items[index].Key != key)
+            return RedirectToAction(nameof(NewItem));
 
         draft.Items.RemoveAt(index);
         _drafts.Save(draft);
@@ -326,12 +485,148 @@ public class OrdersController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // The other draft items that have lenses (everything but إطار فقط). They share the invoice's
+    // one prescription. Whether this item itself has lenses is checked by the caller, because
+    // an item can be turned from إطار فقط into a lens item by the very edit being saved.
+    private static List<int> DraftOtherLensIndexes(OrderDraft draft, int index)
+    {
+        var others = new List<int>();
+        for (var i = 0; i < draft.Items.Count; i++)
+        {
+            if (i != index && draft.Items[i].ItemType != OrderItemType.FrameOnly)
+                others.Add(i);
+        }
+        return others;
+    }
+
+    // Whether every one of these draft lens items can carry `source`'s prescription: an item to
+    // be ordered from a company needs its type of glasses and its company once it has one.
+    // Returns the sentence to show when one cannot (null when all can), so the caller can refuse
+    // before it changes anything.
+    private static string? OthersCannotCarry(OrderDraft draft, List<int> others, PrescriptionInput source, string thenDo)
+    {
+        foreach (var other in others)
+        {
+            if (LensOrderRules.Validate(draft.Items[other], !source.IsEmpty).Count > 0)
+                return $"البند رقم {other + 1} محتاج نوع النظارة والشركة قبل ما يتحط عليه كشف — عدّله الأول {thenDo}";
+        }
+        return null;
+    }
+
+    // Gives `source`'s prescription to these draft lens items. Each gets a new key, so a popup
+    // drawn for it before this cannot save its old figures back (its page is stale).
+    private static void GiveToOthers(OrderDraft draft, List<int> others, PrescriptionInput source)
+    {
+        foreach (var other in others)
+        {
+            draft.Items[other].CopyFrom(source);
+            draft.Items[other].Key = Guid.NewGuid();
+        }
+    }
+
+    // The item took the invoice's prescription and that prescription fails the checks (an old one
+    // - a cylinder with no axis, say). Its boxes are hidden, so the messages beside them are not
+    // seen: one sentence on top says what is wrong and where to correct it.
+    private void ExplainInheritedRxErrors(IReadOnlyDictionary<string, string> fieldErrors, string whereToFix)
+    {
+        foreach (var key in RxFieldKeys)
+        {
+            if (fieldErrors.TryGetValue(key, out var message))
+            {
+                // The box's own message ends with an instruction to type into the (hidden) box.
+                var what = message.Split(" — ")[0];
+                ModelState.AddModelError(string.Empty, $"كشف الفاتورة نفسه فيه غلطة: {what} — {whereToFix}");
+                return;
+            }
+        }
+    }
+
+    // The saved order has lens items but none with a prescription yet: the first prescription is
+    // written once for the whole invoice from «كشف الفاتورة» in the order popup, which gives it to
+    // every lens item together. Typed on the new item here it would reach that item only.
+    private static bool PrescriptionComesFromInvoiceCard(IEnumerable<HanyOptics.Domain.Entities.OrderItem> items, PrescriptionInput? invoiceRx) =>
+        invoiceRx is null
+        && items.Any(i => i.Status == OrderItemStatus.Active && i.ItemType != OrderItemType.FrameOnly);
+
+    // "item id : 16 hex characters" - one entry of the popup's list of items sharing a prescription.
+    private static readonly System.Text.RegularExpressions.Regex SameItemPattern =
+        new(@"^([0-9]{1,9}):([0-9A-F]{16})\z", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    // Puts the invoice's prescription into a new item that asked for it («نفس كشف الفاتورة»).
+    // Returns false - and the item must NOT be saved - when the invoice's prescription is no
+    // longer the one the page showed (another tab edited or removed the item that carried it).
+    // The form is then shown again with the current figures, so the user sees what changed
+    // before saving anything.
+    private bool ApplyInvoicePrescription(NewOrderItemRequest model, PrescriptionInput? invoiceRx, string? deletedMessage = null)
+    {
+        // إطار فقط has no prescription at all.
+        if (model.ItemType == OrderItemType.FrameOnly)
+            return true;
+
+        // Same wording as the other «page is old» refusals.
+        const string changed = "كشف الفاتورة اتغيّر من شاشة تانية — راجع الأرقام واحفظ تاني.";
+
+        // The invoice has ONE prescription and no item may carry another: once the invoice has
+        // one, a new lens item takes it. A page drawn before that (no prescription yet, boxes
+        // typed by hand) is refused and shown again with the invoice's figures.
+        if (invoiceRx is not null && !(model.UseOrderPrescription && invoiceRx.SameAs(model)))
+        {
+            model.CopyFrom(invoiceRx);
+            model.UseOrderPrescription = true;
+            ResetPrescriptionState();
+            ModelState.AddModelError(string.Empty, changed);
+            return false;
+        }
+
+        if (!model.UseOrderPrescription)
+            return true;
+
+        if (invoiceRx is null)
+        {
+            // The prescription was deleted elsewhere: untick and empty the figures, so a
+            // second press cannot save the deleted prescription into the new item.
+            model.Clear();
+            model.UseOrderPrescription = false;
+            ResetPrescriptionState();
+            ModelState.AddModelError(string.Empty,
+                deletedMessage ?? "كشف الفاتورة اتمسح من شاشة تانية — اكتب كشف البند ده لو محتاج واحفظ تاني.");
+            return false;
+        }
+
+        model.CopyFrom(invoiceRx);
+        return true;
+    }
+
+    // Forgets what was posted for the prescription boxes (and the «نفس كشف الفاتورة» tick), so
+    // the redrawn form shows the model's figures. Everything else the user typed - and its
+    // errors - is left alone.
+    private void ResetPrescriptionState()
+    {
+        foreach (var key in RxFieldKeys)
+            ModelState.Remove(key);
+        ModelState.Remove(nameof(NewOrderItemRequest.UseOrderPrescription));
+    }
+
+    // The fifteen prescription values, as the form posts them and as errors are keyed.
+    private static readonly string[] RxFieldKeys =
+    [
+        nameof(PrescriptionInput.RightSphere), nameof(PrescriptionInput.RightCylinder), nameof(PrescriptionInput.RightAxis),
+        nameof(PrescriptionInput.LeftSphere), nameof(PrescriptionInput.LeftCylinder), nameof(PrescriptionInput.LeftAxis),
+        nameof(PrescriptionInput.RightNearSphere), nameof(PrescriptionInput.RightNearCylinder), nameof(PrescriptionInput.RightNearAxis),
+        nameof(PrescriptionInput.LeftNearSphere), nameof(PrescriptionInput.LeftNearCylinder), nameof(PrescriptionInput.LeftNearAxis),
+        nameof(PrescriptionInput.AddPower), nameof(PrescriptionInput.Pd), nameof(PrescriptionInput.NearPd)
+    ];
+
     private async Task PrepareItemStepAsync(OrderDraft draft)
     {
         ViewBag.Draft = draft;
         ViewData["OrderInProgress"] = true;
+        // The invoice has one prescription: when an item already carries it, the form offers
+        // «نفس كشف الفاتورة» (see _ItemFormFields).
+        ViewBag.OrderRx = PrescriptionInput.OfInvoice(draft.Items);
         await PopulateDoctorsAsync(draft.DoctorId);
         ViewBag.LensSuggestions = await _newOrderService.GetLensSuggestionsAsync();
+        ViewBag.LensCompanies = await _lensOrders.GetCompaniesAsync();
     }
 
     private void PreparePaymentStep(OrderDraft draft)
@@ -497,14 +792,53 @@ public class OrdersController : Controller
 
         ViewBag.Order = order;
         ViewBag.LensSuggestions = await _newOrderService.GetLensSuggestionsAsync();
-        return View(new NewOrderItemRequest { DoctorId = order.DoctorId, CustomerNameOnInvoice = order.CustomerName });
+        ViewBag.LensCompanies = await _lensOrders.GetCompaniesAsync();
+
+        var request = new NewOrderItemRequest { DoctorId = order.DoctorId, CustomerNameOnInvoice = order.CustomerName };
+        var invoiceRx = PrescriptionInput.OfInvoice(order.OrderItems);
+        ViewBag.OrderRx = invoiceRx;
+        ViewBag.RxFromInvoiceCard = PrescriptionComesFromInvoiceCard(order.OrderItems, invoiceRx);
+        if (invoiceRx is not null)
+        {
+            request.CopyFrom(invoiceRx);
+            request.UseOrderPrescription = true;
+        }
+        return View(request);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddItem(int id, NewOrderItemRequest model)
     {
-        var outcome = await SafeAsync(() => _newOrderService.AddItemToExistingOrderAsync(id, model), "إضافة البند");
+        // One read of the order serves the check below and the redraw, so the form is never
+        // drawn from a different state than the one it was checked against.
+        var order = await _orderService.GetByIdAsync(id);
+        if (order is null)
+            return NotFound();
+
+        // The invoice has one prescription: the figures come from the order in the database,
+        // never from what was posted.
+        var invoiceRx = PrescriptionInput.OfInvoice(order.OrderItems);
+
+        // No prescription on the invoice yet but lens items waiting for one: the form has no
+        // boxes then (see _ItemFormFields), so a prescription arriving here is an old or altered
+        // page. Refused rather than saved on this item alone - the other lens items would stay
+        // without it.
+        var fromCard = PrescriptionComesFromInvoiceCard(order.OrderItems, invoiceRx);
+
+        // When the invoice's prescription was deleted in another tab, the redrawn form has no
+        // boxes either - so the message must not tell the user to type one here.
+        var invoiceChanged = !ApplyInvoicePrescription(model, invoiceRx, fromCard
+            ? "كشف الفاتورة اتمسح من شاشة تانية — احفظ البند تاني، واكتب الكشف من «كشف الفاتورة» في نافذة الطلب."
+            : null);
+        var rxRefused = !invoiceChanged && fromCard && model.ItemType != OrderItemType.FrameOnly && !model.IsEmpty;
+        if (rxRefused)
+            ModelState.AddModelError(string.Empty,
+                "الكشف بيتكتب مرة واحدة للفاتورة كلها — ضيف البند من غير كشف، وبعدين اكتبه من «كشف الفاتورة» في نافذة الطلب.");
+
+        var outcome = invoiceChanged || rxRefused || HasUnreadableValues()
+            ? null
+            : await SafeAsync(() => _newOrderService.AddItemToExistingOrderAsync(id, model), "إضافة البند");
 
         if (outcome is { Succeeded: true })
         {
@@ -517,16 +851,20 @@ public class OrdersController : Controller
             foreach (var (field, message) in outcome.FieldErrors)
                 ModelState.AddModelError(field, message);
 
+            // An old prescription taken from the invoice can fail the checks; its boxes are
+            // hidden here, so say where it can be corrected.
+            if (model.UseOrderPrescription && model.ItemType != OrderItemType.FrameOnly)
+                ExplainInheritedRxErrors(outcome.FieldErrors, "صلّحه من «كشف الفاتورة» في نافذة الطلب.");
+
             if (!string.IsNullOrWhiteSpace(outcome.ErrorMessage))
                 ModelState.AddModelError(string.Empty, outcome.ErrorMessage);
         }
 
-        var order = await _orderService.GetByIdAsync(id);
-        if (order is null)
-            return NotFound();
-
         ViewBag.Order = order;
         ViewBag.LensSuggestions = await _newOrderService.GetLensSuggestionsAsync();
+        ViewBag.LensCompanies = await _lensOrders.GetCompaniesAsync();
+        ViewBag.OrderRx = invoiceRx;
+        ViewBag.RxFromInvoiceCard = fromCard;
         return View(model);
     }
 
@@ -557,6 +895,75 @@ public class OrdersController : Controller
             StageEdit(orderId, outcome.Edit!);
 
         return await RenderOrderDetailAsync(orderId, outcome is { Succeeded: true } ? null : outcome?.ErrorMessage ?? "تعذر تسجيل الاسترداد.");
+    }
+
+    // Saves the invoice's prescription (كشف الفاتورة) from the popup to every lens item of the
+    // order. Unlike the other popup forms this is NOT staged for the outer تأكيد: the
+    // prescription is data the lab works from, and it is saved the moment the user presses حفظ,
+    // in one transaction that first checks no item has changed since this popup was drawn
+    // (versions). The reply is the popup again, redrawn from the database - with the error on
+    // top when the save was refused.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SavePrescription(int orderId, int itemId, string? version, PrescriptionInput prescription,
+        bool applyToSame, string? sameItems)
+    {
+        if (HasUnreadableValues())
+            return await RenderOrderDetailAsync(orderId, PrescriptionRules.UnreadableNumberMessage);
+
+        // The other lens items of the invoice: "itemId:version,itemId:version" from the page.
+        // Anything that does not parse is treated as an old page - never guessed at.
+        var same = new List<(int ItemId, string Version)>();
+        if (applyToSame)
+        {
+            // Ticked but the list is missing or has an empty/odd entry: the page is old, so
+            // nothing is saved - saving only this item would silently skip the others.
+            if (string.IsNullOrWhiteSpace(sameItems))
+                return await RenderOrderDetailAsync(orderId, "بيانات الصفحة قديمة. أغلق الطلب وافتحه من جديد ثم حاول مرة أخرى.");
+
+            foreach (var part in sameItems.Split(','))
+            {
+                var m = SameItemPattern.Match(part.Trim());
+                if (!m.Success)
+                    return await RenderOrderDetailAsync(orderId, "بيانات الصفحة قديمة. أغلق الطلب وافتحه من جديد ثم حاول مرة أخرى.");
+                same.Add((int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), m.Groups[2].Value));
+            }
+        }
+
+        var outcome = await SafeAsync(() => _orderService.SavePrescriptionAsync(orderId, itemId, version, prescription, same), "حفظ الكشف");
+        return await RenderOrderDetailAsync(orderId, outcome is { Succeeded: true } ? null : outcome?.ErrorMessage ?? "تعذر حفظ الكشف.");
+    }
+
+    // «طلب العدسات» of one item, from the popup: type of glasses, status, eye and company.
+    // Saved at once like the prescription - the lab works from it - with the same check that
+    // the item has not changed since this popup was drawn.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveLensOrder(int orderId, int itemId, string? version,
+        string? lensUse, string? lensOrderStatus, string? lensEyes, int? lensSupplierId)
+    {
+        var input = new LensOrderInput
+        {
+            LensUse = CleanText(lensUse),
+            LensOrderStatus = CleanText(lensOrderStatus),
+            LensEyes = CleanText(lensEyes),
+            LensSupplierId = lensSupplierId
+        };
+
+        var outcome = await SafeAsync(() => _lensOrders.SaveItemAsync(orderId, itemId, version, input), "حفظ طلب العدسات");
+        return await RenderOrderDetailAsync(orderId, outcome is { Succeeded: true } ? null : outcome?.ErrorMessage ?? "تعذر حفظ طلب العدسات.");
+    }
+
+    // إعادة طلب (kind = reorder) or تغيير الشركة بعد الإرسال (kind = switch).
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddLensOrderLine(int orderId, int itemId, string? version, string kind,
+        string? lensUse, string? lensEyes, int? lensSupplierId, string? reason)
+    {
+        var outcome = await SafeAsync(
+            () => _lensOrders.AddLineAsync(orderId, itemId, version, kind, CleanText(lensUse), CleanText(lensEyes), lensSupplierId, reason),
+            "إضافة سطر لطلبية العدسات");
+        return await RenderOrderDetailAsync(orderId, outcome is { Succeeded: true } ? null : outcome?.ErrorMessage ?? "تعذر تسجيل طلب العدسات.");
     }
 
     // New lenses on an item that already has some. No barcode and no stock check - lenses
@@ -650,11 +1057,25 @@ public class OrdersController : Controller
         return RedirectToAction(nameof(Index), new { openOrder = orderId });
     }
 
+    private static string? CleanText(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
     private async Task<IActionResult> RenderOrderDetailAsync(int orderId, string? error = null)
     {
+        // The popup is always drawn from the database. Whatever a refused form left in
+        // ModelState (the values the user typed) must not leak into the boxes of every
+        // item's الكشف dialog, which all share the same field names.
+        ModelState.Clear();
+
+        // Versions first, order second: if something changes in between, the page ends up
+        // holding an older version than its data, and a save from it is refused rather than
+        // quietly overwriting that change.
+        var itemVersions = await _orderService.GetItemVersionsAsync(orderId);
         var order = await _orderService.GetByIdAsync(orderId);
         if (order is null)
             return NotFound();
+
+        var lensItems = await _lensOrders.GetItemInfosAsync(orderId);
+        var lensCompanies = await _lensOrders.GetCompaniesAsync();
 
         var customer = await _newOrderService.GetCustomerAsync(order.CustomerId);
         var doctor = order.DoctorId.HasValue ? await _orderService.GetDoctorByIdAsync(order.DoctorId.Value) : null;
@@ -671,7 +1092,7 @@ public class OrdersController : Controller
         // The lens box in تغيير العدسات picks from the same list as the order form.
         ViewBag.LensSuggestions = await _newOrderService.GetLensSuggestionsAsync();
         ViewBag.PendingEditError = error;
-        return PartialView("_OrderDetail", new OrderDetailViewModel(order, customer, doctor, pendingEdits, frameBarcodes));
+        return PartialView("_OrderDetail", new OrderDetailViewModel(order, customer, doctor, pendingEdits, frameBarcodes, itemVersions, lensItems, lensCompanies));
     }
 
     // Staging a status change replaces any previously-staged status change (only one
@@ -745,6 +1166,27 @@ public class OrdersController : Controller
 
     private static string Isolate(string text) => LeftToRightIsolate + text + PopDirectionalIsolate;
 
+    // A number the form could not read (letters typed in a number box, say) reaches the
+    // action as null - which every service would then take for "nothing typed" and save as
+    // blank. So a posted value that failed to bind refuses the whole post instead; the form
+    // is shown again with the message next to the box. Missing-field errors (nothing was
+    // posted) are not this - only values the user actually typed.
+    private bool HasUnreadableValues()
+    {
+        var unreadable = ModelState
+            .Where(e => e.Value is { Errors.Count: > 0 } && !string.IsNullOrEmpty(e.Value.AttemptedValue))
+            .Select(e => e.Key)
+            .ToList();
+
+        foreach (var key in unreadable)
+        {
+            ModelState[key]!.Errors.Clear();
+            ModelState.AddModelError(key, PrescriptionRules.UnreadableNumberMessage);
+        }
+
+        return unreadable.Count > 0;
+    }
+
     // Last line of defense: nothing this controller does should ever let a raw
     // exception (SQL errors, timeouts, etc.) reach the user as the framework's
     // developer/500 error page. Every wizard-writing call goes through this.
@@ -772,4 +1214,7 @@ public record OrderDetailViewModel(
     HanyOptics.Domain.Entities.Customer? Customer,
     HanyOptics.Domain.Entities.Doctor? Doctor,
     IReadOnlyList<PendingOrderEdit> PendingEdits,
-    IReadOnlyDictionary<int, string> FrameBarcodes);
+    IReadOnlyDictionary<int, string> FrameBarcodes,
+    IReadOnlyDictionary<int, string> ItemVersions,
+    IReadOnlyDictionary<int, LensItemInfo> LensItems,
+    IReadOnlyList<LensCompany> LensCompanies);

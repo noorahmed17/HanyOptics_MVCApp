@@ -1,7 +1,12 @@
 {
   "ExpandedNodes": [
-    ""
+    "",
+    "\\src",
+    "\\src\\HanyOptics.BusinessLogic",
+    "\\src\\HanyOptics.DataAccess",
+    "\\src\\HanyOptics.Web",
+    "\\src\\HanyOptics.Web\\Properties"
   ],
-  "SelectedNode": "\\.gitignore",
+  "SelectedNode": "\\HanyOptics.sln",
   "PreviewInSolutionExplorer": false
 }

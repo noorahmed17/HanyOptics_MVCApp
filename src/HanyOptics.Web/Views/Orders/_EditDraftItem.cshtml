@@ -34,6 +34,7 @@
 
     <form id="editDraftItemForm" asp-action="EditDraftItem" asp-route-index="@index" method="post" onsubmit="submitEditItem(event)">
         @Html.AntiForgeryToken()
+        <input type="hidden" name="key" value="@ViewBag.ItemKey" />
         <partial name="_ItemFormFields" model="Model" />
     </form>
 </div>

@@ -34,6 +34,115 @@ public class OrderService : IOrderService
             .AsNoTracking()
             .FirstOrDefaultAsync(o => o.OrderId == orderId);
 
+    public Task<IReadOnlyDictionary<int, string>> GetItemVersionsAsync(int orderId) =>
+        SqlReader.WithConnectionAsync<IReadOnlyDictionary<int, string>>(_dbContext, async connection =>
+        {
+            var rows = await SqlReader.QueryAsync(
+                connection,
+                "SELECT item_id, dbo.fn_item_version(item_id) AS version FROM dbo.order_items WHERE order_id = @order_id",
+                reader => (ItemId: reader.GetInt32(0), Version: reader.IsDBNull(1) ? null : reader.GetString(1)),
+                new SqlParameter("@order_id", orderId));
+
+            return rows
+                .Where(r => r.Version is not null)
+                .ToDictionary(r => r.ItemId, r => r.Version!);
+        });
+
+    public async Task<OperationResult> SavePrescriptionAsync(int orderId, int itemId, string? seenVersion, PrescriptionInput prescription,
+        IReadOnlyList<(int ItemId, string Version)>? sameItems = null)
+    {
+        // No version means the page was drawn without one - treated like an old page, never
+        // as permission to write without the check.
+        if (string.IsNullOrWhiteSpace(seenVersion))
+            return OperationResult.Failure("بيانات الصفحة قديمة. أغلق الطلب وافتحه من جديد ثم حاول مرة أخرى.");
+
+        var others = sameItems ?? [];
+        if (others.Any(o => string.IsNullOrWhiteSpace(o.Version) || o.ItemId == itemId)
+            || others.Select(o => o.ItemId).Distinct().Count() != others.Count)
+            return OperationResult.Failure("بيانات الصفحة قديمة. أغلق الطلب وافتحه من جديد ثم حاول مرة أخرى.");
+
+        var problems = PrescriptionRules.Validate(prescription);
+        if (problems.Count > 0)
+            return OperationResult.Failure(string.Join(" — ", problems.Values.Distinct()));
+
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+
+        try
+        {
+            // Every item is locked first, lowest id first so two people saving the same
+            // invoice cannot wait on each other. The lock also refuses a page that is out of
+            // date, and an item that is not of this order.
+            var toLock = others.Select(o => (o.ItemId, o.Version))
+                .Append((itemId, seenVersion))
+                .OrderBy(x => x.Item1)
+                .ToList();
+            foreach (var (lockId, lockVersion) in toLock)
+                await PrescriptionProcedures.LockForEditAsync(_dbContext, lockId, orderId, lockVersion);
+
+            // The invoice has ONE prescription: this save writes it to every lens item of the
+            // order, so the items posted must be exactly the order's active lens items. A lens
+            // item added (or cancelled) after the popup was drawn is not in the list - refuse,
+            // rather than leave it with another prescription. The posted items are locked, so
+            // they cannot change under us; an item added at this very moment is caught by the
+            // next save, which lists it. The items may differ from each other before the
+            // save (older orders): making them one is what the save is for.
+            var lensIds = await _dbContext.OrderItems.AsNoTracking()
+                .Where(i => i.OrderId == orderId && i.Status == OrderItemStatus.Active && i.ItemType != OrderItemType.FrameOnly)
+                .Select(i => i.ItemId)
+                .ToListAsync();
+            var postedIds = others.Select(o => o.ItemId).Append(itemId).ToHashSet();
+            if (!postedIds.SetEquals(lensIds))
+            {
+                await StoredProcedureErrors.SafeRollbackAsync(transaction, _logger);
+                return OperationResult.Failure("بيانات الصفحة قديمة. أغلق الطلب وافتحه من جديد ثم حاول مرة أخرى.");
+            }
+
+            foreach (var (saveId, _) in toLock)
+                await PrescriptionProcedures.SetAsync(_dbContext, saveId, prescription);
+
+            // The figures say which glasses these are (only far -> distance, only near -> reading;
+            // both rows or multifocal is the user's choice). Only items that have NO type yet get
+            // it: a type chosen by hand is never changed. A plain UPDATE, not
+            // sp_set_item_lens_order: that procedure needs a lens-order status, and an item with
+            // none yet would be given one as a side effect. Safe here because the column has no
+            // trigger, lens-order lines do not store the type, and the only items touched are
+            // ones without a type - which the lens page lists as incomplete and cannot send. The
+            // items are already locked above; CK_order_items_lens_use guards the value.
+            var suggestedUse = prescription.SuggestedLensUse();
+            if (suggestedUse is not null)
+            {
+                foreach (var (useId, _) in toLock)
+                    await _dbContext.Database.ExecuteSqlRawAsync(
+                        """
+                        UPDATE dbo.order_items SET lens_use = @p_use
+                        WHERE item_id = @p_item_id AND lens_use IS NULL
+                          AND item_type <> N'frame_only' AND status = N'active'
+                        """,
+                        new SqlParameter("@p_use", SqlDbType.NVarChar, 10) { Value = suggestedUse },
+                        new SqlParameter("@p_item_id", useId));
+            }
+
+            await transaction.CommitAsync();
+            return OperationResult.Success();
+        }
+        catch (SqlException ex)
+        {
+            _logger.LogError(ex,
+                "SQL error saving a prescription. OrderId={OrderId} ItemId={ItemId} SqlErrors={SqlErrors}",
+                orderId, itemId, StoredProcedureErrors.Describe(ex));
+
+            await StoredProcedureErrors.SafeRollbackAsync(transaction, _logger);
+            return OperationResult.Failure(StoredProcedureErrors.ToUserMessage(ex, DuplicateDataMessage));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error saving a prescription. OrderId={OrderId} ItemId={ItemId}", orderId, itemId);
+
+            await StoredProcedureErrors.SafeRollbackAsync(transaction, _logger);
+            return OperationResult.Failure(StoredProcedureErrors.GenericMessage);
+        }
+    }
+
     public Task<Doctor?> GetDoctorByIdAsync(int doctorId) =>
         _dbContext.Doctors.AsNoTracking().FirstOrDefaultAsync(d => d.DoctorId == doctorId);
 

@@ -41,6 +41,7 @@
             }
             <div class="sb-section">الإدارة</div>
             <a class="@NavClassFor("Orders", "Index")" asp-controller="Orders" asp-action="Index"><span class="nav-icon">📋</span> الطلبات</a>
+            <a class="@NavClass("LensOrders")" asp-controller="LensOrders" asp-action="Index"><span class="nav-icon">🧪</span> طلبية العدسات</a>
             <a class="@NavClass("Customers")" asp-controller="Customers" asp-action="Index"><span class="nav-icon">👥</span> العملاء</a>
             <a class="@NavClass("Inventory")" asp-controller="Inventory" asp-action="Index"><span class="nav-icon">📦</span> المخزون</a>
             @* قفلة اليوم stays open to everyone: whoever is closing up needs it, and that is

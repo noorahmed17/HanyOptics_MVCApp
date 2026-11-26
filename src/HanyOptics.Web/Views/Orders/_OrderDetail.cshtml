@@ -1,4 +1,5 @@
 @using System.Globalization
+@using HanyOptics.BusinessLogic.Models
 @using HanyOptics.Domain.Enums
 @model HanyOptics.Web.Controllers.Orders.OrderDetailViewModel
 @{
@@ -122,6 +123,32 @@
     // back, and a cancelled order is precisely the case that needs it - sp_add_payment
     // accepts nothing but a refund once an order is cancelled.
     var canRefund = order.PaidAmount > 0;
+
+    // The الكشف button follows the same rule sp_set_item_prescription enforces: an active
+    // item with lenses on an order that is not yet delivered or cancelled. The procedure is
+    // still the authority - this only decides whether to offer it.
+    static bool CanEditPrescription(HanyOptics.Domain.Entities.OrderItem i) =>
+        i.Status == OrderItemStatus.Active && i.ItemType != OrderItemType.FrameOnly;
+    var hasRxItem = !orderIsTerminal && order.OrderItems.Any(CanEditPrescription);
+
+    // The lens order of an item (what the glasses are for, which company, which eye). Offered
+    // on every active item that has lenses. The procedures are the authority on what is
+    // allowed: a delivered order takes a re-order but no edit, a cancelled one nothing.
+    static bool HasLensLine(HanyOptics.Domain.Entities.OrderItem i) =>
+        i.Status == OrderItemStatus.Active && i.ItemType != OrderItemType.FrameOnly;
+    var orderIsCancelled = order.Status == OrderStatus.Cancelled;
+    var hasLensOrderItem = !orderIsCancelled && order.OrderItems.Any(HasLensLine);
+    static string ShortDate(DateTime? d) => d?.ToString("dd/MM HH:mm", CultureInfo.InvariantCulture) ?? "";
+
+    // A prescription value as it is written on paper: signed, two decimals, zero bare.
+    static string RxNum(decimal? v) => v switch
+    {
+        null => "—",
+        0m => "0.00",
+        _ => (v > 0 ? "+" : "-") + Math.Abs(v.Value).ToString("0.00", CultureInfo.InvariantCulture)
+    };
+    static string RxAxis(int? a) => a?.ToString(CultureInfo.InvariantCulture) ?? "—";
+    static string RxPd(decimal? v) => v?.ToString("0.#", CultureInfo.InvariantCulture) ?? "—";
 }
 
 <div class="modal-header">
@@ -205,11 +232,50 @@
             </span>
         </h4>
 
+        @* The invoice has ONE prescription: typed once here and saved to every lens item. Each
+           item below only shows the part its type of glasses uses. *@
+        @{
+            var invoiceRx = HanyOptics.BusinessLogic.Models.PrescriptionInput.OfInvoice(order.OrderItems);
+            // Older orders can carry a different prescription on each item; the first save from
+            // this card makes them one.
+            var lensRxItems = order.OrderItems.Where(CanEditPrescription).OrderBy(i => i.ItemId).ToList();
+            var rxDiffer = false;
+            if (lensRxItems.Count > 1)
+            {
+                var firstRx = HanyOptics.BusinessLogic.Models.PrescriptionInput.From(lensRxItems[0].Prescription);
+                rxDiffer = lensRxItems.Skip(1).Any(i => !HanyOptics.BusinessLogic.Models.PrescriptionInput.From(i.Prescription).SameAs(firstRx));
+            }
+        }
+        @if (invoiceRx is not null || hasRxItem)
+        {
+            <div class="lo-card lo-invoice">
+                <div class="lo-card-head">
+                    <span class="lo-card-title">كشف الفاتورة</span>
+                    @if (hasRxItem)
+                    {
+                        <button type="button" class="btn btn-outline btn-sm lo-card-btn" onclick="openRxModal('invoice')">@(invoiceRx is null ? "إضافة كشف" : "تعديل الكشف")</button>
+                    }
+                </div>
+                @if (invoiceRx is null)
+                {
+                    <div class="lo-empty">مفيش كشف مسجّل للفاتورة</div>
+                }
+                else
+                {
+                    <partial name="_RxSummary" model="invoiceRx" />
+                }
+                @if (rxDiffer && hasRxItem)
+                {
+                    <div class="lo-note">بنود الفاتورة دي عليها كشوف مختلفة — الحفظ هيخلّيهم كشف واحد.</div>
+                }
+            </div>
+        }
+
         @foreach (var it in order.OrderItems)
         {
             var frameInfo = it.CompensationFrameId.HasValue
-                ? "🔁 إطار تعويضي من المخزون"
-                : (!string.IsNullOrWhiteSpace(it.ExternalFrameNotes) ? $"📦 {it.ExternalFrameNotes}" : (it.FrameId.HasValue ? "🗃️ إطار من المخزون" : null));
+                ? "إطار تعويضي من المخزون"
+                : (!string.IsNullOrWhiteSpace(it.ExternalFrameNotes) ? $"{it.ExternalFrameNotes}" : (it.FrameId.HasValue ? "إطار من المخزون" : null));
             var itemCancelled = it.Status != OrderItemStatus.Active;
             <div style="background:@(itemCancelled ? "#f9fafb" : "#f8fafc");border-radius:8px;padding:12px;margin-bottom:10px;border:1px solid #e2e8f0;@(itemCancelled ? "opacity:.65" : "")">
                 <div class="flex items-center gap-2 flex-wrap mb-2">
@@ -263,12 +329,12 @@
                                     data-price-item-label="@TypeLabel(it.ItemType)"
                                     data-price-frame="@it.FrameAgreedPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                                     data-price-lens="@(hasLensLine ? it.LensSellPrice.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")"
-                                    onclick="openPriceModal(this)">💰 تعديل سعر الإطار</button>
+                                    onclick="openPriceModal(this)">تعديل سعر الإطار</button>
                         }
                         @if (CanReplaceFrame(it))
                         {
                             var replaceMode = it.FrameId.HasValue ? "swap" : "compensate";
-                            <button type="button" class="btn btn-outline btn-sm" onclick="openSwapModal(@it.ItemId, '@TypeLabel(it.ItemType)', @it.FrameAgreedPrice.ToString(System.Globalization.CultureInfo.InvariantCulture), '@replaceMode')">🔄 تغيير الإطار</button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="openSwapModal(@it.ItemId, '@TypeLabel(it.ItemType)', @it.FrameAgreedPrice.ToString(System.Globalization.CultureInfo.InvariantCulture), '@replaceMode')">تغيير الإطار</button>
                         }
                         @* Offered wherever the item actually has a lens line. Nothing to look
                            up - lenses hold no stock - so it asks only for type and price.
@@ -285,11 +351,11 @@
                                     data-lens-item-label="@TypeLabel(it.ItemType)"
                                     data-lens-description="@it.LensDescription"
                                     data-lens-price="@it.LensSellPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                                    onclick="openLensModal(this)">👁️ تغيير العدسات</button>
+                                    onclick="openLensModal(this)">تغيير العدسات</button>
                         }
                         @if (canCancelItems)
                         {
-                        <button type="button" class="btn btn-outline btn-sm" onclick="openCancelItemModal(@it.ItemId, '@TypeLabel(it.ItemType)', @it.ItemTotal.ToString(System.Globalization.CultureInfo.InvariantCulture), @(activeItemCount == 1 ? "true" : "false"), @(it.FrameId.HasValue || it.CompensationFrameId.HasValue ? "true" : "false"))" style="color:#dc2626">🗑️ إلغاء البند</button>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="openCancelItemModal(@it.ItemId, '@TypeLabel(it.ItemType)', @it.ItemTotal.ToString(System.Globalization.CultureInfo.InvariantCulture), @(activeItemCount == 1 ? "true" : "false"), @(it.FrameId.HasValue || it.CompensationFrameId.HasValue ? "true" : "false"))" style="color:#dc2626">إلغاء البند</button>
                         }
                     </div>
                 }
@@ -300,17 +366,145 @@
                 }
                 @if (!string.IsNullOrWhiteSpace(it.DiscountReason))
                 {
-                    <div class="detail-row"><span class="detail-label">ملاحظة</span><span class="detail-val text-sm" style="color:#b45309">⚠️ @it.DiscountReason</span></div>
+                    <div class="detail-row"><span class="detail-label">ملاحظة</span><span class="detail-val text-sm" style="color:#b45309">@it.DiscountReason</span></div>
                 }
-                @if (it.Prescription is not null)
+                @* The prescription and the lens order of the item, one calm block. The prescription
+                   shows only the figures the glasses use (distance for مسافات, reading for قراءة,
+                   distance + ADD for ملتي فوكال); with no type chosen it shows whatever is filled in.
+                   Both are saved at once, not staged for تأكيد: the dialogs check the item has not
+                   changed since this popup was drawn. *@
+                @if (it.ItemType != OrderItemType.FrameOnly)
                 {
                     var rx = it.Prescription;
-                    <div style="margin-top:8px;background:#fff;border-radius:6px;padding:8px 10px;font-size:12px;color:#374151">
-                        👁️ <b>الروشتة:</b>
-                        يمين: @(rx.RightSphere?.ToString() ?? "—") / @(rx.RightCylinder?.ToString() ?? "—") × @(rx.RightAxis?.ToString() ?? "—")
-                        &nbsp;|&nbsp; يسار: @(rx.LeftSphere?.ToString() ?? "—") / @(rx.LeftCylinder?.ToString() ?? "—") × @(rx.LeftAxis?.ToString() ?? "—")
-                        @(rx.Pd.HasValue ? $" | PD: {rx.Pd}" : "") @(rx.AddPower.HasValue ? $" | ADD: {rx.AddPower}" : "")
-                    </div>
+                    Model.LensItems.TryGetValue(it.ItemId, out var lensInfo);
+                    var use = lensInfo?.LensUse;
+                    var showLensLine = HasLensLine(it) && lensInfo is not null;
+                    if (rx is not null || showLensLine)
+                    {
+                        var hasNear = rx is not null && (rx.RightNearSphere.HasValue || rx.RightNearCylinder.HasValue || rx.RightNearAxis.HasValue
+                            || rx.LeftNearSphere.HasValue || rx.LeftNearCylinder.HasValue || rx.LeftNearAxis.HasValue);
+                        var hasFar = rx is not null && (rx.RightSphere.HasValue || rx.RightCylinder.HasValue || rx.RightAxis.HasValue
+                            || rx.LeftSphere.HasValue || rx.LeftCylinder.HasValue || rx.LeftAxis.HasValue);
+                        var showFar = use is LensUses.Distance or LensUses.Multifocal || (use is null && (hasFar || !hasNear));
+                        var showNear = use == LensUses.Reading || (use is null && hasNear);
+                        var rxRows = new List<(string Label, decimal? Rs, decimal? Rc, int? Ra, decimal? Ls, decimal? Lc, int? La)>();
+                        if (rx is not null && showFar)
+                            rxRows.Add(("البعيد", rx.RightSphere, rx.RightCylinder, rx.RightAxis, rx.LeftSphere, rx.LeftCylinder, rx.LeftAxis));
+                        if (rx is not null && showNear)
+                            rxRows.Add((use == LensUses.Reading ? "القراءة" : "القريب", rx.RightNearSphere, rx.RightNearCylinder, rx.RightNearAxis, rx.LeftNearSphere, rx.LeftNearCylinder, rx.LeftNearAxis));
+                        var showAdd = rx is not null && rx.AddPower.HasValue && (use == LensUses.Multifocal || use is null);
+                        var showPdFar = rx is not null && rx.Pd.HasValue && showFar;
+                        var showPdNear = rx is not null && rx.NearPd.HasValue && (showNear || use == LensUses.Multifocal || use is null);
+                        <div class="lo-block">
+                            <div class="lo-card">
+                                <div class="lo-card-head">
+                                    <span class="lo-card-title">الكشف</span>
+                                    @if (use is not null)
+                                    {
+                                        <span class="lo-use">@LensUses.Label(use)</span>
+                                    }
+                                </div>
+                                @if (rx is null)
+                                {
+                                    <div class="lo-empty">@(invoiceRx is null ? "لسه مفيش كشف للفاتورة" : "البند ده لسه من غير كشف — احفظ كشف الفاتورة")</div>
+                                }
+                                else
+                                {
+                                    <table class="rx-view" dir="ltr">
+                                        <thead>
+                                            <tr><th></th><th colspan="3">R يمين</th><th colspan="3" class="rx-split">L يسار</th></tr>
+                                            <tr><th></th><th>SPH</th><th>CYL</th><th>AXIS</th><th class="rx-split">SPH</th><th>CYL</th><th>AXIS</th></tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var row in rxRows)
+                                            {
+                                                <tr>
+                                                    <th scope="row">@row.Label</th>
+                                                    <td>@RxNum(row.Rs)</td><td>@RxNum(row.Rc)</td><td>@RxAxis(row.Ra)</td>
+                                                    <td class="rx-split">@RxNum(row.Ls)</td><td>@RxNum(row.Lc)</td><td>@RxAxis(row.La)</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                    @if (showAdd || showPdFar || showPdNear)
+                                    {
+                                        <div class="lo-extra">
+                                            @if (showAdd) { <span>ADD <bdi>@RxNum(rx.AddPower)</bdi></span> }
+                                            @if (showPdFar) { <span>PD بعيد <bdi>@RxPd(rx.Pd)</bdi></span> }
+                                            @if (showPdNear) { <span>PD قريب <bdi>@RxPd(rx.NearPd)</bdi></span> }
+                                        </div>
+                                    }
+                                }
+                            </div>
+
+                            @if (showLensLine && lensInfo is not null)
+                            {
+                                var live = lensInfo.Live;
+                                var version = Model.ItemVersions.GetValueOrDefault(it.ItemId);
+                                var canEditLensOrder = !orderIsTerminal && !lensInfo.IsSettled;
+                                // A re-order needs something that was ordered before (or an order already
+                                // delivered, where the lens may break after the customer left). A change of
+                                // company is only for lenses that were already sent.
+                                var canReorder = !orderIsCancelled && lensInfo.Pending is null
+                                    && (lensInfo.Lines.Any(l => l.IsSent) || order.Status == OrderStatus.Delivered);
+                                var canSwitch = !orderIsCancelled && lensInfo.IsSettled;
+                                var history = lensInfo.Lines.Where(l => l.Kind != LensLineKinds.Order || l.CancelledAt is not null).ToList();
+                                <div class="lo-line">
+                                    <span class="lo-label">العدسات</span>
+                                    @if (live is not null)
+                                    {
+                                        <span class="lo-company">@live.SupplierName — @LensEyes.Label(live.Eyes)</span>
+                                        @if (live.IsPending)
+                                        {
+                                            <span class="lo-pill lo-wait">لسه ما اتبعتتش</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="lo-pill lo-sent">اتبعتت @ShortDate(live.SentAt)@(live.SentVia == "phone" ? " (بالتليفون)" : "")</span>
+                                        }
+                                    }
+                                    else if (lensInfo.Status == LensOrderStatuses.Stock)
+                                    {
+                                        <span class="lo-pill lo-stock">من المخزن</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="lo-company lo-muted">@(lensInfo.Status is null ? "لسه ما اتحددش" : LensOrderStatuses.Label(lensInfo.Status))</span>
+                                    }
+                                    @if (canEditLensOrder)
+                                    {
+                                        <button type="button" class="btn btn-outline btn-sm lo-card-btn"
+                                                data-lo-item-id="@it.ItemId" data-lo-version="@version"
+                                                data-lo-use="@lensInfo.LensUse" data-lo-status="@lensInfo.Status"
+                                                data-lo-eyes="@live?.Eyes" data-lo-supplier="@live?.SupplierId"
+                                                onclick="openLensOrderModal(this)">تعديل</button>
+                                    }
+                                    else if (canReorder || canSwitch)
+                                    {
+                                        <button type="button" class="btn btn-outline btn-sm lo-card-btn"
+                                                data-lo-item-id="@it.ItemId" data-lo-version="@version" data-lo-use="@lensInfo.LensUse"
+                                                data-lo-supplier="@live?.SupplierId"
+                                                data-lo-can-reorder="@(canReorder ? "1" : "0")" data-lo-can-switch="@(canSwitch ? "1" : "0")"
+                                                onclick="openLensLineModal(this)">اطلب تاني</button>
+                                    }
+                                </div>
+                                @if (history.Count > 0)
+                                {
+                                    <details class="lo-history">
+                                        <summary>السجل (@history.Count)</summary>
+                                        @foreach (var line in history)
+                                        {
+                                            <div class="lo-history-row" style="@(line.CancelledAt is not null ? "text-decoration:line-through" : "")">
+                                                @LensLineKinds.Label(line.Kind) — @line.SupplierName — @LensEyes.Label(line.Eyes) — @ShortDate(line.CreatedAt)
+                                                @if (!string.IsNullOrWhiteSpace(line.Reason)) { <span>(@line.Reason)</span> }
+                                                @if (line.CancelledAt is not null) { <span>— اتشال: @line.CancelReason</span> }
+                                            </div>
+                                        }
+                                    </details>
+                                }
+                            }
+                        </div>
+                    }
                 }
             </div>
         }
@@ -629,7 +823,7 @@
     <div class="overlay" id="lensModalOverlay" style="z-index:110" onclick="closeLensModal()"></div>
     <div class="modal modal-sm" id="lensModal" style="z-index:111" onclick="event.stopPropagation()">
         <div class="modal-header">
-            <span class="modal-title">👁️ تغيير العدسات</span>
+            <span class="modal-title">تغيير العدسات</span>
             <button type="button" class="modal-close" onclick="closeLensModal()">✕</button>
         </div>
         <div class="modal-body">
@@ -642,7 +836,7 @@
                 @* No barcode and no availability check: lenses are not stocked, so the type
                    is free text and the price is whatever was agreed. *@
                 <div class="form-group">
-                    <label>👁️ نوع العدسات *</label>
+                    <label>نوع العدسات *</label>
                     <input type="text" name="lensDescription" id="lensDescriptionInput" maxlength="200" autocomplete="off"
                            class="combo" list="lens-suggestions" placeholder="اختر من الأكثر استخدامًا أو اكتب" required />
                 </div>
@@ -651,7 +845,7 @@
                    always cost something different, and asking for the type in one dialog
                    and the price in another is how the two end up disagreeing. *@
                 <div class="form-group">
-                    <label>💰 سعر العدسات الجديد (ج) *</label>
+                    <label>سعر العدسات الجديد (ج) *</label>
                     <input type="number" name="lensSellPrice" id="lensSellPriceInput"
                            min="0" step="0.01" required />
                     <div class="form-hint" id="lensOldPriceHint"></div>
@@ -669,6 +863,169 @@
         </div>
     </div>
     <partial name="_LensSuggestions" />
+}
+
+@if (hasRxItem)
+{
+    @* One dialog for the whole invoice: its prescription is saved to every lens item at once, in
+       one transaction. The form carries the lowest lens item as «itemId» and the others as
+       «sameItems» (id:version each, read before the figures), so the save refuses if any of them
+       changed - or if a lens item was added - since this popup was drawn. *@
+    var rxLens = order.OrderItems.Where(CanEditPrescription).OrderBy(i => i.ItemId).ToList();
+    var rxMain = rxLens[0];
+    var rxOthers = rxLens.Skip(1).ToList();
+    var rxInput = HanyOptics.BusinessLogic.Models.PrescriptionInput.OfInvoice(order.OrderItems) ?? new HanyOptics.BusinessLogic.Models.PrescriptionInput();
+    var rxSameValue = string.Join(",", rxOthers.Select(o => o.ItemId + ":" + Model.ItemVersions.GetValueOrDefault(o.ItemId)));
+    <div class="overlay" id="rxModalOverlay" style="z-index:110" onclick="closeRxModal()"></div>
+    <div class="modal" data-rx-modal="invoice" style="z-index:111" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <span class="modal-title">كشف الفاتورة</span>
+            <button type="button" class="modal-close" onclick="closeRxModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <form id="rxForm-invoice" asp-action="SavePrescription" method="post" onsubmit="stageEdit(event)">
+                <input type="hidden" name="orderId" value="@order.OrderId" />
+                <input type="hidden" name="itemId" value="@rxMain.ItemId" />
+                @* What this item looked like when the popup was drawn. The server refuses
+                   the save if anyone has changed it since. *@
+                <input type="hidden" name="version" value="@Model.ItemVersions.GetValueOrDefault(rxMain.ItemId)" />
+                @if (rxOthers.Count > 0)
+                {
+                    <input type="hidden" name="sameItems" value="@rxSameValue" />
+                    <input type="hidden" name="applyToSame" value="true" />
+                }
+                <partial name="_PrescriptionFields" model="rxInput" />
+                <div class="form-hint mt-2">بيتحفظ فورًا@(rxOthers.Count > 0 ? $" لكل بنود العدسات في الفاتورة ({rxLens.Count})" : "") — مش بيستنى «تأكيد». سيب كل الخانات فاضية لو عايز تمسح الكشف.</div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline" onclick="closeRxModal()">إلغاء</button>
+            <button type="submit" form="rxForm-invoice" class="btn btn-primary">حفظ الكشف</button>
+        </div>
+    </div>
+}
+
+@if (hasLensOrderItem)
+{
+    @* One dialog for all items, filled from the clicked button's data-lo-* values (the same way
+       تغيير العدسات is), and two actions: «طلب العدسات» saves the item's choice, the other adds a
+       line (re-order, or a change of company after the lenses were sent). Both are saved at once
+       and carry the item's version. *@
+    <div class="overlay" id="lensOrderModalOverlay" style="z-index:110" onclick="closeLensOrderModals()"></div>
+
+    <div class="modal modal-sm" id="lensOrderModal" style="z-index:111" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <span class="modal-title">طلب العدسات</span>
+            <button type="button" class="modal-close" onclick="closeLensOrderModals()">✕</button>
+        </div>
+        <div class="modal-body">
+            <form id="lensOrderForm" asp-action="SaveLensOrder" method="post" onsubmit="stageEdit(event)">
+                <input type="hidden" name="orderId" value="@order.OrderId" />
+                <input type="hidden" name="itemId" id="loItemId" />
+                <input type="hidden" name="version" id="loVersion" />
+                <div class="form-group">
+                    <label>نوع النظارة</label>
+                    <select name="lensUse" id="loUse">
+                        <option value="">— اختار —</option>
+                        <option value="distance">مسافات</option>
+                        <option value="reading">قراءة</option>
+                        <option value="multifocal">ملتي فوكال</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>حالة العدسات</label>
+                    <select name="lensOrderStatus" id="loStatus" onchange="syncLensOrderForm()">
+                        <option value="order">تُطلب من شركة</option>
+                        <option value="stock">من المخزن</option>
+                        <option value="phone">طُلبت بالتليفون</option>
+                    </select>
+                </div>
+                <div id="loDetails">
+                    <div class="form-group">
+                        <label>شركة العدسات</label>
+                        <select name="lensSupplierId" id="loSupplier">
+                            <option value="">— اختار الشركة —</option>
+                            @foreach (var company in Model.LensCompanies)
+                            {
+                                <option value="@company.SupplierId">@company.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>العين المطلوبة</label>
+                        <select name="lensEyes" id="loEyes">
+                            <option value="both">العينين</option>
+                            <option value="right">اليمين بس (اليسار من المخزن)</option>
+                            <option value="left">اليسار بس (اليمين من المخزن)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-hint">بيتحفظ فورًا — مش بيستنى «تأكيد».</div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline" onclick="closeLensOrderModals()">إلغاء</button>
+            <button type="submit" form="lensOrderForm" class="btn btn-primary">حفظ</button>
+        </div>
+    </div>
+
+    <div class="modal modal-sm" id="lensLineModal" style="z-index:111" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <span class="modal-title" id="llTitle">اطلب تاني</span>
+            <button type="button" class="modal-close" onclick="closeLensOrderModals()">✕</button>
+        </div>
+        <div class="modal-body">
+            <form id="lensLineForm" asp-action="AddLensOrderLine" method="post" onsubmit="stageEdit(event)">
+                <input type="hidden" name="orderId" value="@order.OrderId" />
+                <input type="hidden" name="itemId" id="llItemId" />
+                <input type="hidden" name="version" id="llVersion" />
+                <input type="hidden" name="kind" id="llKind" />
+                <div class="form-group" id="llKindGroup" style="display:none">
+                    <label>إيه اللي حصل؟</label>
+                    <select id="llKindPick" onchange="syncLensLineKind()">
+                        <option value="reorder">إعادة طلب (العدسة اتكسرت أو اتغيرت)</option>
+                        <option value="switch">تغيير الشركة</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>نوع النظارة</label>
+                    <select name="lensUse" id="llUse">
+                        <option value="">زي ما هو</option>
+                        <option value="distance">مسافات</option>
+                        <option value="reading">قراءة</option>
+                        <option value="multifocal">ملتي فوكال</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>الشركة</label>
+                    <select name="lensSupplierId" id="llSupplier" required>
+                        <option value="">— اختار الشركة —</option>
+                        @foreach (var company in Model.LensCompanies)
+                        {
+                            <option value="@company.SupplierId">@company.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group" id="llEyesGroup">
+                    <label>العين</label>
+                    <select name="lensEyes" id="llEyes">
+                        <option value="both">العينين</option>
+                        <option value="right">اليمين</option>
+                        <option value="left">اليسار</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>السبب *</label>
+                    <input type="text" name="reason" id="llReason" maxlength="200" required placeholder="مثال: العدسة اتكسرت عند الشركة" />
+                </div>
+                <div class="form-hint" id="llHint"></div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline" onclick="closeLensOrderModals()">إلغاء</button>
+            <button type="submit" form="lensLineForm" class="btn btn-primary">تسجيل</button>
+        </div>
+    </div>
 }
 
 @if (canRefund)
