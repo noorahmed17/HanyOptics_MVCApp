@@ -9,6 +9,9 @@ public class OrderItem
     public decimal FrameAgreedPrice { get; set; }
     public string? ExternalFrameNotes { get; set; }
     public string? LensDescription { get; set; }
+
+    // Only when the left eye's lenses differ from LensDescription (then that is the right eye's).
+    public string? LensDescriptionLeft { get; set; }
     public int? RightLensStockId { get; set; }
     public int? LeftLensStockId { get; set; }
     public decimal LensSellPrice { get; set; }

@@ -85,10 +85,10 @@
                 <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px">
                     <div class="clickable" style="flex:1" onclick="openEditItemModal(@index)" title="اضغط للتعديل">
                         <span class="badge @TypeBadgeClass(item.ItemType)" style="margin-left:6px">@TypeLabel(item.ItemType)</span>
-                        <span style="font-size:13px;font-weight:600">@(item.FrameLabel ?? item.ExternalFrameNotes ?? item.LensDescription ?? "—")</span>
+                        <span style="font-size:13px;font-weight:600">@(item.FrameLabel ?? item.ExternalFrameNotes ?? (item.LensDescription is null ? null : HanyOptics.BusinessLogic.Models.LensDescriptions.Format(item.LensDescription, item.LensDescriptionLeft)) ?? "—")</span>
                         @if (HanyOptics.BusinessLogic.Models.LensOrderRules.ShouldWrite(item, !item.IsEmpty))
                         {
-                            <div class="text-sm text-muted" style="margin-top:4px">@HanyOptics.BusinessLogic.Models.LensOrderStatuses.Label(item.LensOrderStatus)@(item.LensSupplierName is null ? "" : " — " + item.LensSupplierName)</div>
+                            <div class="text-sm text-muted" style="margin-top:4px">@HanyOptics.BusinessLogic.Models.LensOrderStatuses.Label(item.LensOrderStatus)@(item.LensSupplierName is null ? "" : " — " + item.LensSupplierName)@(item.LensOrderStatus != HanyOptics.BusinessLogic.Models.LensOrderStatuses.Stock && item.LensEyes is not null ? " — " + HanyOptics.BusinessLogic.Models.LensEyes.Label(item.LensEyes) : "")@(HanyOptics.BusinessLogic.Models.LensEyes.OtherFromStock(item.LensEyes, item) is { } otherEye && item.LensOrderStatus != HanyOptics.BusinessLogic.Models.LensOrderStatuses.Stock ? " · " + otherEye + " من المخزن" : "")</div>
                         }
                     </div>
                     <span style="font-size:15px;font-weight:800;color:#1a56db">@Money(item.ItemTotal)</span>
@@ -164,9 +164,14 @@
                 return el ? el.value.trim() : '';
             };
 
+            // «كل عين نوع مختلف»: the left box counts only while it is switched on (it is disabled otherwise).
+            const leftBox = root.querySelector('[data-role="lensDescLeftInput"]');
+            const leftTyped = !!leftBox && !leftBox.disabled && leftBox.value.trim() !== '';
+
             const nothingTyped = !value('barcodeInput')
                 && !value('extFrameInput')
                 && !value('lensDescInput')
+                && !leftTyped
                 && !value('framePriceInput')
                 && !value('lensSellInput');
 

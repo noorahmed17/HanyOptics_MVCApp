@@ -519,8 +519,16 @@ public class OrdersController : Controller
     {
         foreach (var other in others)
         {
-            draft.Items[other].CopyFrom(source);
-            draft.Items[other].Key = Guid.NewGuid();
+            var item = draft.Items[other];
+            item.CopyFrom(source);
+            item.Key = Guid.NewGuid();
+
+            // Same rule as ValidateItemAsync: a one-sided prescription means that eye (a lens cannot
+            // be ordered for a side with no figures); with both sides the item's own eye is left
+            // alone - one eye from the company and the other from the shelf is an everyday case.
+            if (item.LensOrderStatus is not null && item.LensOrderStatus != LensOrderStatuses.Stock
+                && source.WrittenEyes() is var written && (written == LensEyes.Right || written == LensEyes.Left))
+                item.LensEyes = written;
         }
     }
 
@@ -971,9 +979,9 @@ public class OrdersController : Controller
     // price only ever moves from one place.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> StageLensChange(int orderId, int itemId, string? lensDescription, decimal? lensSellPrice, string? notes)
+    public async Task<IActionResult> StageLensChange(int orderId, int itemId, string? lensDescription, bool lensPerEye, string? lensDescriptionLeft, decimal? lensSellPrice, string? notes)
     {
-        var outcome = await SafeAsync(() => _orderService.BuildLensChangeEditAsync(itemId, lensDescription, lensSellPrice, notes), "تغيير العدسات");
+        var outcome = await SafeAsync(() => _orderService.BuildLensChangeEditAsync(itemId, lensDescription, lensPerEye, lensDescriptionLeft, lensSellPrice, notes), "تغيير العدسات");
         if (outcome is { Succeeded: true })
             StageEdit(orderId, outcome.Edit!);
 

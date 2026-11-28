@@ -30,6 +30,7 @@ public class OrderItemConfiguration : IEntityTypeConfiguration<OrderItem>
         builder.Property(oi => oi.ExternalFrameNotes).HasColumnName("external_frame_notes").HasMaxLength(200);
 
         builder.Property(oi => oi.LensDescription).HasColumnName("lens_description").HasMaxLength(200);
+        builder.Property(oi => oi.LensDescriptionLeft).HasColumnName("lens_description_left").HasMaxLength(200);
         builder.Property(oi => oi.RightLensStockId).HasColumnName("right_lens_stock_id");
         builder.Property(oi => oi.LeftLensStockId).HasColumnName("left_lens_stock_id");
         builder.Property(oi => oi.LensSellPrice).HasColumnName("lens_sell_price").HasColumnType("decimal(10,2)");

@@ -97,25 +97,30 @@ public class NewOrderService : INewOrderService
     public async Task<IReadOnlyList<Doctor>> GetDoctorsAsync() =>
         await _dbContext.Doctors.AsNoTracking().OrderBy(d => d.Name).ToListAsync();
 
-    public async Task<IReadOnlyList<string>> GetLensSuggestionsAsync(string? term = null)
+    // The names in dbo.lens_types (kept by SQL), the 30 most used first (items whose type - either
+    // eye's - is that name; a type never ordered yet comes after, by name). With a term, the ones
+    // containing it, in the same order. CHARINDEX rather than LIKE so a typed % or _ is just a
+    // character.
+    public Task<IReadOnlyList<string>> GetLensSuggestionsAsync(string? term = null)
     {
-        var query = _dbContext.OrderItems
-            .AsNoTracking()
-            .Where(i => i.LensDescription != null && i.LensDescription != "");
+        var t = string.IsNullOrWhiteSpace(term) ? null : term.Trim();
+        if (t is { Length: > 200 })
+            return Task.FromResult<IReadOnlyList<string>>([]);
 
-        if (!string.IsNullOrWhiteSpace(term))
-        {
-            var t = term.Trim();
-            query = query.Where(i => i.LensDescription!.Contains(t));
-        }
-
-        return await query
-            .GroupBy(i => i.LensDescription!)
-            .OrderByDescending(g => g.Count())
-            .ThenBy(g => g.Key)
-            .Take(30)
-            .Select(g => g.Key)
-            .ToListAsync();
+        return SqlReader.WithConnectionAsync<IReadOnlyList<string>>(_dbContext, async connection =>
+            await SqlReader.QueryAsync(
+                connection,
+                """
+                SELECT TOP (30) t.name
+                FROM dbo.lens_types t
+                OUTER APPLY (SELECT COUNT(*) AS uses
+                             FROM dbo.order_items i
+                             WHERE i.lens_description = t.name OR i.lens_description_left = t.name) u
+                WHERE @term IS NULL OR CHARINDEX(@term, t.name) > 0
+                ORDER BY u.uses DESC, t.name;
+                """,
+                r => r.GetString(0),
+                new SqlParameter("@term", SqlDbType.NVarChar, 200) { Value = (object?)t ?? DBNull.Value }));
     }
 
     public Task<bool> IsInvoiceNumberTakenAsync(string invoiceNumber) =>
@@ -139,6 +144,9 @@ public class NewOrderService : INewOrderService
         var isBlank = !barcodeProvided
             && string.IsNullOrWhiteSpace(request.ExternalFrameNotes)
             && string.IsNullOrWhiteSpace(request.LensDescription)
+            // «كل عين نوع مختلف» with only the left box typed is not a blank form: it must be
+            // refused (the right type is missing), not silently dropped.
+            && !(needsLens && request.LensPerEye && !string.IsNullOrWhiteSpace(request.LensDescriptionLeft))
             && !request.FrameAgreedPrice.HasValue
             && !request.LensSellPrice.HasValue;
 
@@ -171,6 +179,8 @@ public class NewOrderService : INewOrderService
         {
             if (string.IsNullOrWhiteSpace(request.LensDescription))
                 errors[nameof(request.LensDescription)] = "أدخل وصف العدسات";
+            else if (request.LensDescription.Trim().Length > 200)
+                errors[nameof(request.LensDescription)] = "وصف العدسات أطول من 200 حرف";
             if (!request.LensSellPrice.HasValue)
                 errors[nameof(request.LensSellPrice)] = "أدخل سعر بيع العدسات";
         }
@@ -183,6 +193,30 @@ public class NewOrderService : INewOrderService
             prescription.CopyFrom(request);
             foreach (var (field, message) in PrescriptionRules.Validate(prescription))
                 errors[field] = message;
+        }
+
+        // «كل عين نوع مختلف»: the box then holds the RIGHT eye's type and a second one the left's.
+        // A left type equal to the right one is no difference, so it is stored as nothing.
+        string? lensDescriptionLeft = null;
+        if (needsLens && request.LensPerEye)
+        {
+            var left = request.LensDescriptionLeft?.Trim();
+            if (string.IsNullOrEmpty(left))
+                errors[nameof(request.LensDescriptionLeft)] = "اكتب نوع العين الشمال";
+            else if (left.Length > 200)
+                errors[nameof(request.LensDescriptionLeft)] = "نوع العين الشمال أطول من 200 حرف";
+            else if (!string.Equals(left, request.LensDescription?.Trim(), StringComparison.OrdinalIgnoreCase))
+                lensDescriptionLeft = left;
+        }
+
+        // Two types on one item are ordered from one company: refuse a pair whose list companies differ.
+        if (lensDescriptionLeft is not null && !string.IsNullOrWhiteSpace(request.LensDescription)
+            && !errors.ContainsKey(nameof(request.LensDescription)))
+        {
+            var differentCompanies = await LensTypeRules.DifferentCompaniesErrorAsync(
+                _dbContext, request.LensDescription.Trim(), lensDescriptionLeft);
+            if (differentCompanies is not null)
+                errors[nameof(request.LensDescriptionLeft)] = differentCompanies;
         }
 
         // The lenses' own choice - what the glasses are for, whether they are ordered from a
@@ -214,6 +248,7 @@ public class NewOrderService : INewOrderService
             FrameAgreedPrice = needsFrame ? request.FrameAgreedPrice ?? 0 : 0,
             ExternalFrameNotes = usesExternalFrame ? request.ExternalFrameNotes : null,
             LensDescription = needsLens ? request.LensDescription?.Trim() : null,
+            LensDescriptionLeft = needsLens ? lensDescriptionLeft : null,
             LensSellPrice = needsLens ? request.LensSellPrice ?? 0 : 0,
             // Always zero. The counter does not know the lab's price when the order is
             // taken, so there is nothing truthful to record here - and a guessed figure
@@ -234,6 +269,15 @@ public class NewOrderService : INewOrderService
             {
                 item.LensSupplierId = null;
                 item.LensEyes = null;
+            }
+            else if (item.LensOrderStatus is not null && prescription.WrittenEyes() is var written
+                     && (written == LensEyes.Right || written == LensEyes.Left))
+            {
+                // One side written: the order can only be for that eye. With both sides (or none)
+                // the box stands and the program never changes it - one eye from the company and
+                // the other from the shelf is an everyday case. The eye is shown in the items list
+                // and in the order details, so a wrong one is seen before it is sent.
+                item.LensEyes = written;
             }
             item.LensSupplierName = lensSupplierName;
         }
@@ -345,6 +389,8 @@ public class NewOrderService : INewOrderService
             FrameAgreedPrice = item.FrameAgreedPrice,
             ExternalFrameNotes = item.ExternalFrameNotes,
             LensDescription = item.LensDescription,
+            LensPerEye = item.LensDescriptionLeft is not null,
+            LensDescriptionLeft = item.LensDescriptionLeft,
             LensSellPrice = item.LensSellPrice,
             Notes = item.Notes
         };
@@ -464,6 +510,17 @@ public class NewOrderService : INewOrderService
             itemIdParam);
 
         var itemId = (int)itemIdParam.Value!;
+
+        // The left eye's own type, when it differs. sp_add_order_item is not given it (it
+        // stays as it was); a parameterised UPDATE in the same transaction writes it, the same
+        // way the type of glasses is written below.
+        if (item.ItemType != OrderItemType.FrameOnly && item.LensDescriptionLeft is not null)
+        {
+            await _dbContext.Database.ExecuteSqlRawAsync(
+                "UPDATE dbo.order_items SET lens_description_left = @p_left WHERE item_id = @p_item_id",
+                new SqlParameter("@p_left", SqlDbType.NVarChar, 200) { Value = item.LensDescriptionLeft },
+                new SqlParameter("@p_item_id", itemId));
+        }
 
         // The prescription goes through its own procedure, the one place that checks its
         // limits - sp_add_order_item is no longer given the values. Same transaction as the

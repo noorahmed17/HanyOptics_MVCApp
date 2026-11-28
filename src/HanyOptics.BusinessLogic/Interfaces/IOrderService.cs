@@ -100,7 +100,11 @@ public interface IOrderService
     // always cost something different, so the type and the price are one decision. Splitting
     // them across two dialogs is how an item ends up described as one thing and priced as
     // another.
-    Task<StagedEditOutcome> BuildLensChangeEditAsync(int itemId, string? lensDescription, decimal? lensSellPrice, string? notes);
+    //
+    // lensPerEye = «كل عين نوع مختلف»: lensDescription is then the right eye's type and
+    // lensDescriptionLeft the left's. Either way the change replaces both, so an item that
+    // had two types can go back to one.
+    Task<StagedEditOutcome> BuildLensChangeEditAsync(int itemId, string? lensDescription, bool lensPerEye, string? lensDescriptionLeft, decimal? lensSellPrice, string? notes);
 
     // Corrects the frame price without changing what was sold - a mistyped figure, an
     // agreed discount applied after the fact. Frame only, even on an إطار + عدسات item: the

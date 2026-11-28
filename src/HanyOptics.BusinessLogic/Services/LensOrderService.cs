@@ -45,6 +45,21 @@ public class LensOrderService : ILensOrderService
 
         return SqlReader.WithConnectionAsync<int?>(_dbContext, async connection =>
         {
+            // A type from the list has its own company: that is the answer. A name that is not in
+            // the list, or a listed one with no company yet, falls back to where it was last ordered.
+            var listed = await SqlReader.QueryAsync(
+                connection,
+                """
+                SELECT t.supplier_id
+                FROM dbo.lens_types t
+                JOIN dbo.suppliers s ON s.supplier_id = t.supplier_id
+                WHERE t.name = @description AND s.supplier_type = N'lenses';
+                """,
+                r => r.GetInt32(0),
+                new SqlParameter("@description", System.Data.SqlDbType.NVarChar, 200) { Value = description });
+            if (listed.Count > 0)
+                return listed[0];
+
             var found = await SqlReader.QueryAsync(
                 connection,
                 """
@@ -128,7 +143,7 @@ public class LensOrderService : ILensOrderService
                 connection,
                 """
                 SELECT line_id, item_id, order_id, invoice_number, order_status, supplier_id, supplier_name, supplier_phone,
-                       lens_description, lens_use, eyes, kind, reason, created_at, has_prescription,
+                       lens_description, lens_description_left, lens_use, eyes, kind, reason, created_at, has_prescription,
                        right_sphere, right_cylinder, right_axis, left_sphere, left_cylinder, left_axis,
                        add_power, is_ready, line_version
                 FROM dbo.vw_lens_order_pending
@@ -162,6 +177,7 @@ public class LensOrderService : ILensOrderService
             SupplierName = r.GetString(r.GetOrdinal("supplier_name")),
             SupplierPhone = r.NullableString("supplier_phone"),
             LensDescription = r.NullableString("lens_description"),
+            LensDescriptionLeft = r.NullableString("lens_description_left"),
             LensUse = r.NullableString("lens_use"),
             Eyes = r.GetString(r.GetOrdinal("eyes")),
             Kind = r.GetString(r.GetOrdinal("kind")),
@@ -202,9 +218,17 @@ public class LensOrderService : ILensOrderService
         if (problems.Count > 0)
             return OperationResult.Failure(string.Join(" — ", problems.Values.Distinct()));
 
+        // A one-sided saved prescription decides the eye, whatever the box says. A null eye means
+        // "leave as it is" for the procedure, so only an eye the form actually sent is replaced,
+        // and never for lenses from the shelf.
+        var eyes = input.LensEyes;
+        if (eyes is not null && input.LensOrderStatus != LensOrderStatuses.Stock
+            && await OnlyEyeAsync(itemId) is { } onlyEye)
+            eyes = onlyEye;
+
         return await RunOnItemAsync("saving the lens order of an item", orderId, itemId, seenVersion,
             userId => LensOrderProcedures.SetAsync(_dbContext, itemId, input.LensUse, input.LensOrderStatus!,
-                input.LensEyes, input.LensSupplierId, userId));
+                eyes, input.LensSupplierId, userId));
     }
 
     public async Task<OperationResult> AddLineAsync(int orderId, int itemId, string? seenVersion, string kind,
@@ -227,8 +251,11 @@ public class LensOrderService : ILensOrderService
         var cleanReason = reason.Trim();
         if (cleanReason.Length > 200)
             return OperationResult.Failure("السبب أطول من 200 حرف.");
+
+        // A one-sided saved prescription decides the eye of the new line too.
+        var lineEyes = await OnlyEyeAsync(itemId) ?? eyes ?? LensEyes.Both;
         return await RunOnItemAsync("adding a lens order line", orderId, itemId, seenVersion,
-            userId => LensOrderProcedures.AddLineAsync(_dbContext, itemId, lensUse, kind, eyes ?? LensEyes.Both,
+            userId => LensOrderProcedures.AddLineAsync(_dbContext, itemId, lensUse, kind, lineEyes,
                 supplierId.Value, cleanReason, userId));
     }
 
@@ -298,6 +325,28 @@ public class LensOrderService : ILensOrderService
                 r => r.GetInt32(0) == 1,
                 new SqlParameter("@item_id", itemId));
             return rows.FirstOrDefault();
+        });
+
+    // The eye a one-sided saved prescription is for (the one-sided case of PrescriptionInput.WrittenEyes): only the right
+    // side written -> right, only the left -> left, both sides or no prescription -> null.
+    // ADD and PD belong to both eyes, so they do not count. The same rule is in SQL in
+    // sp_set_item_prescription and sp_add_lens_order_line (P3h_OneEye.sql).
+    private Task<string?> OnlyEyeAsync(int itemId) =>
+        SqlReader.WithConnectionAsync<string?>(_dbContext, async connection =>
+        {
+            var rows = await SqlReader.QueryAsync(
+                connection,
+                @"SELECT CASE WHEN COALESCE(right_sphere, right_cylinder, right_near_sphere, right_near_cylinder) IS NOT NULL
+                                OR right_axis IS NOT NULL OR right_near_axis IS NOT NULL THEN 1 ELSE 0 END,
+                         CASE WHEN COALESCE(left_sphere, left_cylinder, left_near_sphere, left_near_cylinder) IS NOT NULL
+                                OR left_axis IS NOT NULL OR left_near_axis IS NOT NULL THEN 1 ELSE 0 END
+                  FROM dbo.prescriptions WHERE item_id = @item_id;",
+                r => (Right: r.GetInt32(0) == 1, Left: r.GetInt32(1) == 1),
+                new SqlParameter("@item_id", itemId));
+            if (rows.Count == 0)
+                return null;
+            var (right, left) = rows[0];
+            return right && !left ? LensEyes.Right : left && !right ? LensEyes.Left : null;
         });
 
     // ── The file and «تم الإرسال» ─────────────────────────────────────────

@@ -111,6 +111,25 @@ public class PrescriptionInput
         return null;
     }
 
+    // Which eyes the prescription has figures for: right side only -> right, left only -> left,
+    // both sides -> both, no side at all (empty, or only ADD / PD) -> null. A side is written when
+    // any of its six values is filled (sphere, cylinder, axis, near sphere, near cylinder, near
+    // axis); ADD and PD belong to both eyes, so they do not count. The same rule is written in SQL
+    // in LensOrderService.OnlyEyeAsync (one side or null, for the lens box), sp_set_item_prescription and sp_add_lens_order_line
+    // (P3h_OneEye.sql) - change them together.
+    public string? WrittenEyes()
+    {
+        var right = RightSphere is not null || RightCylinder is not null || RightAxis is not null
+                 || RightNearSphere is not null || RightNearCylinder is not null || RightNearAxis is not null;
+        var left = LeftSphere is not null || LeftCylinder is not null || LeftAxis is not null
+                || LeftNearSphere is not null || LeftNearCylinder is not null || LeftNearAxis is not null;
+
+        if (right && left) return LensEyes.Both;
+        if (right) return LensEyes.Right;
+        if (left) return LensEyes.Left;
+        return null;
+    }
+
     // True when every one of the 15 values is the same (an empty prescription equals another
     // empty one). Decimals compare by value, so 1.5 and 1.50 are the same figure.
     public bool SameAs(PrescriptionInput other) =>

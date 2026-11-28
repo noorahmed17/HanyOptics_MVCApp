@@ -56,6 +56,11 @@ public class OrderDraftItem : LensOrderInput
     public string? ExternalFrameNotes { get; set; }
 
     public string? LensDescription { get; set; }
+
+    // The left eye's type, only when it differs from LensDescription (then that one is the
+    // right eye's). Null = both eyes use LensDescription.
+    public string? LensDescriptionLeft { get; set; }
+
     public decimal LensSellPrice { get; set; }
     public decimal LensCostPrice { get; set; }
 

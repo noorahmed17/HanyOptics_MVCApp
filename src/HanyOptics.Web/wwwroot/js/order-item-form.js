@@ -31,8 +31,26 @@
         const previewFrame = pick('previewFrame');
         const previewLens = pick('previewLens');
         const previewTotal = pick('previewTotal');
+        // «كل عين نوع مختلف»: the second (left) box exists only while the box is ticked and the
+        // item has lenses. Disabled it posts nothing, so the server never sees a stale left type.
+        const lensPerEye = pick('lensPerEye');
+        const lensLeftBox = pick('lensLeftBox');
+        const lensDescLeftInput = pick('lensDescLeftInput');
+        const lensDescLabel = pick('lensDescLabel');
 
         if (!itemType) return;
+
+        function syncPerEye() {
+            if (!lensPerEye || !lensLeftBox || !lensDescLeftInput) return;
+            const hasLens = itemType.value !== 'FrameOnly';
+            const on = hasLens && lensPerEye.checked;
+            lensPerEye.disabled = !hasLens;
+            lensLeftBox.style.display = on ? '' : 'none';
+            lensDescLeftInput.disabled = !on;
+            lensDescLeftInput.required = on;
+            if (lensDescLabel) lensDescLabel.textContent = on ? 'اليمين *' : 'وصف العدسات *';
+        }
+        if (lensPerEye) lensPerEye.addEventListener('change', syncPerEye);
 
         function fmt(n) {
             return Number(n || 0).toLocaleString('ar-EG') + ' ج';
@@ -68,6 +86,7 @@
             extFrameInput.required = false;
             lensDescInput.required = showLens;
             lensSellInput.required = showLens;
+            syncPerEye();
 
             updateTotal();
         }
@@ -264,21 +283,46 @@
 
         // Choosing a lens type picks the company it was last ordered from. Only a company the
         // user has not chosen themselves is filled in: one that is already there when the form
-        // opens (editing, or a refused post) or one picked by hand is left alone.
+        // opens (editing, or a refused post) or one picked by hand is left alone. A company the
+        // script filled in is marked (autoPicked) so it can be taken back when the type changes
+        // to one that has no company - otherwise the old type's company would stay on the new one.
         if (supplier && lensDescInput && lensDescInput.dataset.suggestUrl) {
             if (supplier.value) supplier.dataset.userPicked = '1';
-            supplier.addEventListener('change', e => { if (e.isTrusted) supplier.dataset.userPicked = '1'; });
+            supplier.addEventListener('change', e => {
+                if (!e.isTrusted) return;
+                supplier.dataset.userPicked = '1';
+                delete supplier.dataset.autoPicked;
+            });
+            const clearAutoPicked = () => {
+                if (!supplier.dataset.autoPicked) return;
+                supplier.value = '';
+                delete supplier.dataset.autoPicked;
+                delete supplier.dataset.autoFor;
+            };
             let asked = 0;
             lensDescInput.addEventListener('change', function () {
+                if (supplier.dataset.userPicked) return;
                 const text = lensDescInput.value.trim();
-                if (!text || supplier.dataset.userPicked) return;
-                const mine = ++asked;
+                // The company was filled in for exactly this type (a stray space, or the same text
+                // typed again): nothing changed, so leave it - and do not ask again.
+                if (supplier.dataset.autoPicked && text === supplier.dataset.autoFor) return;
+                const mine = ++asked;      // also cancels an answer still on its way
+                // The company the script filled in belongs to the OLD type: take it back at once,
+                // before asking. If the answer is slow or the request fails, the box stays empty
+                // (the server then asks for a company) instead of saving the old type's company.
+                clearAutoPicked();
+                if (!text) return;
                 fetch(lensDescInput.dataset.suggestUrl + '?description=' + encodeURIComponent(text))
                     .then(r => r.ok ? r.json() : null)
                     .then(data => {
-                        if (mine !== asked || !data || !data.supplierId || supplier.dataset.userPicked) return;
-                        const id = String(data.supplierId);
-                        if (Array.from(supplier.options).some(o => o.value === id)) supplier.value = id;
+                        // Only the latest question, and only while the box still holds the text asked.
+                        if (mine !== asked || lensDescInput.value.trim() !== text || supplier.dataset.userPicked) return;
+                        const id = data && data.supplierId ? String(data.supplierId) : '';
+                        if (id && Array.from(supplier.options).some(o => o.value === id)) {
+                            supplier.value = id;
+                            supplier.dataset.autoPicked = '1';
+                            supplier.dataset.autoFor = text;
+                        }
                     })
                     .catch(() => { /* a missing suggestion is not an error */ });
             });

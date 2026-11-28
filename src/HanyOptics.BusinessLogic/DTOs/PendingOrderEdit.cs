@@ -67,6 +67,10 @@ public class PendingOrderEdit
     // their own (lens_stock is empty and nothing references it), so unlike a frame there is
     // nothing to look up or reserve: the type and the price are the whole of it.
     public string? LensDescription { get; set; }
+
+    // The left eye's type when it differs (LensDescription is then the right eye's); null =
+    // both eyes use LensDescription. A LensChange always replaces it, so it can clear it.
+    public string? LensDescriptionLeft { get; set; }
     public decimal? LensSellPrice { get; set; }
 
     // FrameSwap: set when the replacement is the customer's own frame rather than one from

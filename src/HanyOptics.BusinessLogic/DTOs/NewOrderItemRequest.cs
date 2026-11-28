@@ -22,6 +22,14 @@ public class NewOrderItemRequest : LensOrderInput
     public string? ExternalFrameNotes { get; set; }
 
     public string? LensDescription { get; set; }
+
+    // «كل عين نوع مختلف»: the form posts the flag with the left eye's type. With the flag off
+    // the left type is ignored (the box is disabled and posts nothing anyway); with it on the
+    // left type is required, and one equal to the right one is stored as nothing at all (see
+    // NewOrderService.ValidateItemAsync). LensDescription is then the RIGHT eye's type.
+    public bool LensPerEye { get; set; }
+    public string? LensDescriptionLeft { get; set; }
+
     public decimal? LensSellPrice { get; set; }
 
     public string? Notes { get; set; }

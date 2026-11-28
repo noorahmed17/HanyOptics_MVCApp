@@ -21,11 +21,11 @@ public interface INewOrderService
     Task<FrameLookupResult> LookupFrameByBarcodeAsync(string barcode);
     Task<IReadOnlyList<Doctor>> GetDoctorsAsync();
 
-    // The lens descriptions typed most often, most-used first - offered as the drop-down on
-    // the lens box so the counter picks a common one instead of retyping it (and spelling it
-    // a slightly different way each time).
-    // With a search term it narrows to descriptions containing it, still most-used first -
-    // asked again as the user types (Orders/SearchLenses), so one used only once is found too.
+    // The lens types of dbo.lens_types, the 30 most used first - offered as the drop-down on the lens box so
+    // the counter picks one instead of retyping it (and spelling it a slightly different way
+    // each time). Free text is still accepted; this is only what is suggested.
+    // With a search term it narrows to the names containing it - asked again as the user
+    // types (Orders/SearchLenses).
     Task<IReadOnlyList<string>> GetLensSuggestionsAsync(string? term = null);
     Task<Customer?> GetCustomerAsync(int customerId);
 

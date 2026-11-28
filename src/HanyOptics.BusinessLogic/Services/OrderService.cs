@@ -509,7 +509,7 @@ public class OrderService : IOrderService
         });
     }
 
-    public async Task<StagedEditOutcome> BuildLensChangeEditAsync(int itemId, string? lensDescription, decimal? lensSellPrice, string? notes)
+    public async Task<StagedEditOutcome> BuildLensChangeEditAsync(int itemId, string? lensDescription, bool lensPerEye, string? lensDescriptionLeft, decimal? lensSellPrice, string? notes)
     {
         var item = await _dbContext.OrderItems.AsNoTracking().FirstOrDefaultAsync(i => i.ItemId == itemId);
         if (item is null)
@@ -526,6 +526,30 @@ public class OrderService : IOrderService
         if (string.IsNullOrWhiteSpace(lensDescription))
             return StagedEditOutcome.Failure("أدخل نوع العدسات");
 
+        if (lensDescription.Trim().Length > 200)
+            return StagedEditOutcome.Failure("وصف العدسات أطول من 200 حرف");
+
+        // The left eye's own type, only when it really differs from the right one's.
+        string? left = null;
+        if (lensPerEye)
+        {
+            var typed = lensDescriptionLeft?.Trim();
+            if (string.IsNullOrEmpty(typed))
+                return StagedEditOutcome.Failure("اكتب نوع العين الشمال");
+            if (typed.Length > 200)
+                return StagedEditOutcome.Failure("نوع العين الشمال أطول من 200 حرف");
+            if (!string.Equals(typed, lensDescription.Trim(), StringComparison.OrdinalIgnoreCase))
+                left = typed;
+        }
+
+        // Two types on one item are ordered from one company: refuse a pair whose list companies differ.
+        if (left is not null)
+        {
+            var differentCompanies = await LensTypeRules.DifferentCompaniesErrorAsync(_dbContext, lensDescription.Trim(), left);
+            if (differentCompanies is not null)
+                return StagedEditOutcome.Failure(differentCompanies);
+        }
+
         if (lensSellPrice is null)
             return StagedEditOutcome.Failure("أدخل سعر العدسات الجديد");
 
@@ -536,7 +560,8 @@ public class OrderService : IOrderService
         if (order.Status is OrderStatus.Delivered or OrderStatus.Cancelled)
             return StagedEditOutcome.Failure("لا يمكن تعديل بند في طلب تم تسليمه أو إلغاؤه");
 
-        var summary = $"تغيير العدسات إلى: {lensDescription.Trim()} (كانت: {item.LensDescription})";
+        var summary = $"تغيير العدسات إلى: {LensDescriptions.Format(lensDescription.Trim(), left)} "
+            + $"(كانت: {LensDescriptions.Format(item.LensDescription, item.LensDescriptionLeft)})";
 
         // Only mentioned when it actually moved - listing an unchanged price as a change
         // makes the pending list harder to read, not more complete.
@@ -551,6 +576,7 @@ public class OrderService : IOrderService
             Kind = PendingEditKind.LensChange,
             ItemId = itemId,
             LensDescription = lensDescription.Trim(),
+            LensDescriptionLeft = left,
             LensSellPrice = lensSellPrice.Value,
             Notes = notes,
             Summary = summary
@@ -727,7 +753,7 @@ public class OrderService : IOrderService
                         await ExecAddRefundAsync(orderId, edit.PaymentAmount!.Value, edit.PaymentMethod!.Value, edit.Notes);
                         break;
                     case PendingEditKind.LensChange:
-                        await ExecUpdateLensesAsync(edit.ItemId!.Value, edit.LensDescription, edit.LensSellPrice);
+                        await ExecUpdateLensesAsync(edit.ItemId!.Value, edit.LensDescription, edit.LensDescriptionLeft, edit.LensSellPrice);
                         break;
                     case PendingEditKind.PriceChange:
                         await ExecUpdateItemPricesAsync(edit.ItemId!.Value, edit.NewFrameAgreedPriceOnly);
@@ -849,14 +875,16 @@ public class OrderService : IOrderService
     // reporting success for a write that did not happen - which also routes the message
     // through the same path as every SP rejection, so it reaches the user in Arabic.
     //
-    // Description and price together - they are one change. Nothing recomputes item_total
+    // Description (both eyes' types: the left one is cleared when the change has only one) and
+    // price together - they are one change. Nothing recomputes item_total
     // or the order total here; the computed column and trigger T2 do that, exactly as they
     // do for the stored procedures.
-    private Task ExecUpdateLensesAsync(int itemId, string? lensDescription, decimal? lensSellPrice) =>
+    private Task ExecUpdateLensesAsync(int itemId, string? lensDescription, string? lensDescriptionLeft, decimal? lensSellPrice) =>
         _dbContext.Database.ExecuteSqlRawAsync(
             """
             UPDATE oi
             SET oi.lens_description = @p_lens_description,
+                oi.lens_description_left = @p_lens_description_left,
                 oi.lens_sell_price  = COALESCE(@p_lens_price, oi.lens_sell_price)
             FROM order_items oi
             INNER JOIN orders o ON o.order_id = oi.order_id
@@ -869,6 +897,7 @@ public class OrderService : IOrderService
             """,
             new SqlParameter("@p_item_id", itemId),
             new SqlParameter("@p_lens_description", SqlDbType.NVarChar, 200) { Value = (object?)lensDescription ?? DBNull.Value },
+            new SqlParameter("@p_lens_description_left", SqlDbType.NVarChar, 200) { Value = (object?)lensDescriptionLeft ?? DBNull.Value },
             new SqlParameter("@p_lens_price", SqlDbType.Decimal) { Precision = 10, Scale = 2, Value = (object?)lensSellPrice ?? DBNull.Value });
 
     // Like ExecUpdateLensesAsync, this has no stored procedure behind it, so the statement

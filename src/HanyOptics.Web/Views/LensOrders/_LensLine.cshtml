@@ -39,7 +39,7 @@
 <tr class="@(line.IsReady ? null : "lop-row-missing")">
     <td data-label="الفاتورة"><a class="lop-inv" asp-controller="Orders" asp-action="Index" asp-route-openOrder="@line.OrderId"><bdi>@line.InvoiceNumber</bdi></a></td>
     <td data-label="العدسات">
-        <div class="lop-desc">@(line.LensDescription ?? "—")</div>
+        <div class="lop-desc">@(line.LensDescription is null ? "—" : LensDescriptions.Format(line.LensDescription, line.LensDescriptionLeft))</div>
         @if (line.Kind != LensLineKinds.Order)
         {
             <div class="lop-kind">@LensLineKinds.Label(line.Kind)@(string.IsNullOrWhiteSpace(line.Reason) ? "" : $": {line.Reason}")</div>

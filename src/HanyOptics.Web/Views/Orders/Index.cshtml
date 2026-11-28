@@ -443,6 +443,9 @@
             document.getElementById('lensItemLabel').textContent = 'تغيير عدسات البند: ' + d.lensItemLabel;
             document.getElementById('lensItemId').value = d.lensItemId;
             document.getElementById('lensDescriptionInput').value = d.lensDescription || '';
+            document.getElementById('lensDescriptionLeftInput').value = d.lensDescriptionLeft || '';
+            document.getElementById('lensPerEyeInput').checked = !!d.lensDescriptionLeft;
+            syncLensPerEye();
 
             // Pre-filled with the current price rather than left blank: most changes keep
             // it, and an empty required box would make "no change" the hardest option.
@@ -454,6 +457,16 @@
             document.getElementById('lensModalOverlay').classList.add('show');
             document.getElementById('lensModal').classList.add('show');
             document.getElementById('lensDescriptionInput').focus();
+        }
+
+        // «كل عين نوع مختلف»: the second box exists (and posts) only while the box is ticked.
+        function syncLensPerEye() {
+            const on = document.getElementById('lensPerEyeInput').checked;
+            const left = document.getElementById('lensDescriptionLeftInput');
+            document.getElementById('lensLeftGroup').style.display = on ? '' : 'none';
+            left.disabled = !on;
+            left.required = on;
+            document.getElementById('lensDescriptionLabel').textContent = on ? 'اليمين *' : 'نوع العدسات *';
         }
 
         function closeLensModal() {
@@ -528,10 +541,10 @@
             document.getElementById('llTitle').textContent = isSwitch ? 'تغيير الشركة' : 'إعادة طلب';
             const supplier = document.getElementById('llSupplier');
             supplier.value = isSwitch ? '' : (supplier.dataset.current || '');
-            // A change of company moves the whole item: both eyes go to the new company.
+            // A change of company keeps the eye of the line that was sent (one side only in the prescription: that eye).
             document.getElementById('llEyesGroup').style.display = isSwitch ? 'none' : 'block';
             document.getElementById('llHint').textContent = isSwitch
-                ? 'السطر اللي اتبعت بيتقفل بالسبب ده، وبيتفتح سطر جديد للشركة الجديدة بالعينين.'
+                ? 'السطر اللي اتبعت بيتقفل بالسبب ده، وبيتفتح سطر جديد للشركة الجديدة لنفس العين اللي كانت مطلوبة (أو للناحية اللي في الكشف لو مكتوب ناحية واحدة بس).'
                 : 'بيتفتح سطر جديد في طلبية الشركة. فاتورة الزبون ما بتتغيّرش.';
         }
 

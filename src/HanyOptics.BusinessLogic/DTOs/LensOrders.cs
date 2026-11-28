@@ -36,6 +36,14 @@ public static class LensOrderStatuses
     };
 }
 
+// How an item's lens type reads wherever it is shown: one name for both eyes, or the right
+// and the left one when «كل عين نوع مختلف» was used.
+public static class LensDescriptions
+{
+    public static string Format(string? right, string? left) =>
+        string.IsNullOrWhiteSpace(left) ? right ?? string.Empty : $"يمين: {right} — شمال: {left}";
+}
+
 public static class LensEyes
 {
     public const string Both = "both";
@@ -47,10 +55,18 @@ public static class LensEyes
     public static string Label(string? value) => value switch
     {
         Both => "العينين",
-        Right => "اليمين",
-        Left => "اليسار",
+        Right => "اليمين بس",
+        Left => "اليسار بس",
         _ => "—"
     };
+
+    // The eye taken from the shelf: the prescription has both sides but the company line is for
+    // one eye (owner: the other lens comes from stock). Just a label - nothing is saved or ordered
+    // for it. Null when there is nothing to say.
+    public static string? OtherFromStock(string? lineEyes, PrescriptionInput? rx) =>
+        rx?.WrittenEyes() == Both && (lineEyes == Right || lineEyes == Left)
+            ? (lineEyes == Right ? "اليسار" : "اليمين")
+            : null;
 }
 
 public static class LensLineKinds
@@ -195,6 +211,7 @@ public class LensPendingLine
     public string SupplierName { get; init; } = string.Empty;
     public string? SupplierPhone { get; init; }
     public string? LensDescription { get; init; }
+    public string? LensDescriptionLeft { get; init; }
     public string? LensUse { get; init; }
     public string Eyes { get; init; } = LensEyes.Both;
     public string Kind { get; init; } = LensLineKinds.Order;

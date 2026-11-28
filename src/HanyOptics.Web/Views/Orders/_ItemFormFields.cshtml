@@ -75,12 +75,28 @@
        glasses or no company - and the same rule is checked here first. *@
     <div data-role="lensSection">
         <div class="section-divider"><span>العدسات</span></div>
+            @{ var perEye = Model.LensPerEye || !string.IsNullOrWhiteSpace(Model.LensDescriptionLeft); }
             <div class="form-group">
-                <label>وصف العدسات *</label>
-                <input asp-for="LensDescription" data-role="lensDescInput" class="combo" list="lens-suggestions" autocomplete="off"
+                <label data-role="lensDescLabel">@(perEye ? "اليمين *" : "وصف العدسات *")</label>
+                <input asp-for="LensDescription" data-role="lensDescInput" class="combo" list="lens-suggestions" maxlength="200" autocomplete="off"
                        data-suggest-url="@Url.Action("SuggestLensSupplier", "Orders")"
-                       placeholder="اختر من الأكثر استخدامًا أو اكتب" />
+                       placeholder="اختر من القايمة أو اكتب" />
                 <span asp-validation-for="LensDescription" class="field-error"></span>
+            </div>
+            @* «كل عين نوع مختلف»: the box above becomes the right eye's and a second one appears for
+               the left. One price and one company for the item either way. Unticked, the second box
+               is disabled (order-item-form.js) so it posts nothing. *@
+            <div class="form-group">
+                <label class="flex items-center gap-2" style="cursor:pointer">
+                    <input type="checkbox" name="LensPerEye" value="true" data-role="lensPerEye" checked="@perEye" style="width:auto" />
+                    <span>كل عين نوع مختلف</span>
+                </label>
+            </div>
+            <div class="form-group" data-role="lensLeftBox" style="@(perEye ? "" : "display:none")">
+                <label>الشمال *</label>
+                <input asp-for="LensDescriptionLeft" data-role="lensDescLeftInput" class="combo" list="lens-suggestions" maxlength="200"
+                       autocomplete="off" placeholder="اختر من القايمة أو اكتب" disabled="@(!perEye)" />
+                <span asp-validation-for="LensDescriptionLeft" class="field-error"></span>
             </div>
             <div class="form-group">
                 <label>سعر البيع (ج) *</label>
@@ -190,10 +206,11 @@
             <label>العين المطلوبة</label>
             <select name="LensEyes" data-role="lensEyes">
                 <option value="both" selected="@(Model.LensEyes is null or "both")">العينين</option>
-                <option value="right" selected="@(Model.LensEyes == "right")">اليمين بس (اليسار من المخزن)</option>
-                <option value="left" selected="@(Model.LensEyes == "left")">اليسار بس (اليمين من المخزن)</option>
+                <option value="right" selected="@(Model.LensEyes == "right")">اليمين بس</option>
+                <option value="left" selected="@(Model.LensEyes == "left")">اليسار بس</option>
             </select>
             <span asp-validation-for="LensEyes" class="field-error"></span>
+            <div class="form-hint">لو الكشف ناحية واحدة، العين بتتحدد منه. لو الكشف للعينين، اختار العين اللي هتتطلب من الشركة — التانية هتظهر إنها من المخزن.</div>
         </div>
         @* No supplier cost box. Nobody at the counter knows what the lab will charge at the
            moment the order is taken, so it was being left blank or guessed - and a guessed
