@@ -203,6 +203,8 @@
                         el.classList.remove('input-error');
                     });
                     rxContainer.classList.add('rx-locked');
+                    // The boxes were filled without events: rx-form.js forgets its notes and kept rows.
+                    rxContainer.dispatchEvent(new Event('rx-reset'));
                     const message = rxContainer.querySelector('[data-rx-message]');
                     if (message) message.textContent = '';
                 } else {
