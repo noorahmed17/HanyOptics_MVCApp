@@ -19,8 +19,8 @@
     @if (Model.Count > 0)
     {
         <div class="lop-sub">
-            <span>@Words(Model.Count, "شركة واحدة", "شركتين", "{0} شركات", "{0} شركة")</span>
-            <span>@Words(waiting, "نظارة واحدة مستنية", "نظارتين مستنيين", "{0} نظارات مستنية", "{0} نظارة مستنية")</span>
+            <span>@Words(Model.Count, "شركة واحدة", "شركتان", "{0} شركات", "{0} شركة")</span>
+            <span>@Words(waiting, "نظارة واحدة بانتظار الإرسال", "نظارتان بانتظار الإرسال", "{0} نظارات بانتظار الإرسال", "{0} نظارة بانتظار الإرسال")</span>
         </div>
     }
 </div>
@@ -38,8 +38,8 @@
 @if (Model.Count == 0)
 {
     <div class="card lop-empty">
-        <div class="lop-empty-title">مفيش عدسات مستنية تتبعت</div>
-        <div class="lop-empty-text">العدسات اللي بتتطلب من شركة بتظهر هنا لحد ما تدوس «اتبعت».</div>
+        <div class="lop-empty-title">لا توجد عدسات بانتظار الإرسال</div>
+        <div class="lop-empty-text">تظهر هنا العدسات المطلوبة من الشركات إلى أن تضغط «تم الإرسال».</div>
     </div>
 }
 
@@ -56,13 +56,13 @@
                     <bdi class="lop-company-phone" dir="ltr">@group.Phone</bdi>
                 }
             </div>
-            <span class="lop-count @(ready.Count == 0 ? "lop-count-none" : "")">@(ready.Count == 0 ? "مفيش نظارات جاهزة" : Words(ready.Count, "نظارة واحدة جاهزة", "نظارتين جاهزين", "{0} نظارات جاهزة", "{0} نظارة جاهزة"))</span>
+            <span class="lop-count @(ready.Count == 0 ? "lop-count-none" : "")">@(ready.Count == 0 ? "لا توجد نظارات جاهزة" : Words(ready.Count, "نظارة واحدة جاهزة", "نظارتان جاهزتان", "{0} نظارات جاهزة", "{0} نظارة جاهزة"))</span>
         </div>
         @if (ready.Count > 0)
         {
             @* The tokens the file is made from: every complete line of this company, as shown
                now. The server refuses the download if any of them has changed since. *@
-            <form data-download-form asp-action="Download" method="post" style="display:none">
+            <form data-download-form asp-action="Download" method="post" hidden>
                 <input type="hidden" name="supplierId" value="@group.SupplierId" />
                 @foreach (var line in ready)
                 {
@@ -72,26 +72,26 @@
             <div class="lop-steps">
                 <div class="lop-step is-current" data-step="1">
                     <span class="lop-num">1</span>
-                    <button type="button" class="btn btn-primary" data-download>نزّل الملف</button>
+                    <button type="button" class="btn btn-primary" data-download><partial name="_Icon" model='"download"' /> نزّل الملف</button>
                 </div>
                 <div class="lop-step" data-step="2">
                     <span class="lop-num">2</span>
                     <div>
-                        <div class="lop-step-title">ابعته للشركة</div>
-                        <div class="lop-step-hint">واتساب أو إيميل</div>
+                        <div class="lop-step-title">أرسله إلى الشركة</div>
+                        <div class="lop-step-hint">عبر واتساب أو البريد الإلكتروني</div>
                     </div>
                 </div>
                 <div class="lop-step" data-step="3">
                     <span class="lop-num">3</span>
                     <form asp-action="MarkSent" method="post" data-sent-form>
                         <input type="hidden" name="receipt" value="" data-receipt />
-                        <button type="submit" class="btn btn-outline" data-sent disabled title="نزّل الملف الأول">اتبعت</button>
+                        <button type="submit" class="btn btn-outline" data-sent disabled title="نزّل الملف أولًا"><partial name="_Icon" model='"send"' /> تم الإرسال</button>
                     </form>
                     <span class="lop-step-hint" data-sent-hint>بعد التنزيل</span>
                 </div>
             </div>
             <div class="lop-table-wrap">
-                <table class="lop-table">
+                <table class="lop-table table-cards">
                     <thead>
                         <tr>
                             <th>الفاتورة</th>
@@ -99,7 +99,7 @@
                             <th>النوع</th>
                             <th>العين</th>
                             <th>الكشف</th>
-                            <th>مستنية من</th>
+                            <th>تنتظر منذ</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -115,9 +115,9 @@
         @if (missing.Count > 0)
         {
             <div class="lop-missing">
-                <div class="lop-missing-title">ناقصها بيانات (@missing.Count) — مش هتدخل الملف</div>
+                <div class="lop-missing-title">بيانات ناقصة (@missing.Count) — لن تدخل في الملف</div>
                 <div class="lop-table-wrap">
-                    <table class="lop-table">
+                    <table class="lop-table table-cards">
                         <thead>
                             <tr>
                                 <th>الفاتورة</th>
@@ -125,7 +125,7 @@
                                 <th>النوع</th>
                                 <th>العين</th>
                                 <th>الناقص</th>
-                                <th>مستنية من</th>
+                                <th>تنتظر منذ</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -149,7 +149,7 @@
 <div class="modal modal-sm" id="loChangeModal" onclick="event.stopPropagation()">
     <div class="modal-header">
         <span class="modal-title" id="loChangeTitle">تغيير</span>
-        <button type="button" class="modal-close" onclick="closeLensChange()">✕</button>
+        <button type="button" class="modal-close" onclick="closeLensChange()" aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
     </div>
     <div class="modal-body">
         <form asp-action="ChangeCompany" method="post" id="loMoveForm">
@@ -157,10 +157,10 @@
             <input type="hidden" name="itemId" data-f="itemId" />
             <input type="hidden" name="version" data-f="version" />
             <div class="form-group">
-                <label>انقلها لشركة تانية</label>
+                <label>انقل السطر إلى شركة أخرى</label>
                 <div class="input-group">
                     <select name="supplierId" id="loMoveSupplier" required>
-                        <option value="">اختار الشركة</option>
+                        <option value="">اختر الشركة</option>
                         @foreach (var company in companies)
                         {
                             <option value="@company.SupplierId">@company.Name</option>
@@ -177,10 +177,10 @@
             <input type="hidden" name="version" data-f="version" />
             <input type="hidden" name="lineId" data-f="lineId" />
             <div class="form-group">
-                <label>شيلها من الطلبية</label>
+                <label>أزل السطر من الطلبية</label>
                 <div class="input-group">
                     <input type="text" name="reason" maxlength="200" required placeholder="السبب" />
-                    <button type="submit" class="btn btn-outline" style="color:#dc2626">شيل</button>
+                    <button type="submit" class="btn btn-outline btn-outline-danger">إزالة</button>
                 </div>
             </div>
         </form>
@@ -189,7 +189,7 @@
 
 @section Scripts {
     <script>
-        // «تنزيل Excel» posts the company's lines, gets the file back together with a receipt
+        // «نزّل الملف» posts the company's lines, gets the file back together with a receipt
         // in a header, and only then lets «تم الإرسال» through - which posts that receipt and
         // nothing else. Any change to the page's lines after the download makes the next
         // download (and the receipt's check at the database) fail instead of recording
@@ -208,7 +208,7 @@
                 downloadButton.disabled = true;
                 sentButton.disabled = true;
                 receiptInput.value = '';
-                sentButton.title = 'نزّل الملف الأول';
+                sentButton.title = 'نزّل الملف أولًا';
                 downloadButton.classList.remove('btn-outline');
                 downloadButton.classList.add('btn-primary');
                 sentButton.classList.remove('btn-primary');
@@ -224,7 +224,7 @@
                         // A login that expired redirects to the sign-in page, which answers 200
                         // with HTML - never save that as a file.
                         if (response.redirected || !response.headers.get('X-Lens-Receipt') && response.ok) {
-                            throw new Error('انتهت الجلسة أو الملف مش جاهز — حدّث الصفحة وجرّب تاني');
+                            throw new Error('انتهت الجلسة أو أن الملف غير جاهز — حدّث الصفحة وحاول مرة أخرى');
                         }
                         if (!response.ok) {
                             return response.text().then(function (text) { throw new Error(text || 'تعذر تنزيل الملف'); });
@@ -253,7 +253,7 @@
                             card.querySelector('[data-step="3"]').classList.add('is-current');
                             sentButton.classList.remove('btn-outline');
                             sentButton.classList.add('btn-primary');
-                            // Only «اتبعت» stays blue: the file is done.
+                            // Only «تم الإرسال» stays blue: the file is done.
                             downloadButton.classList.remove('btn-primary');
                             downloadButton.classList.add('btn-outline');
                             const hint = card.querySelector('[data-sent-hint]');

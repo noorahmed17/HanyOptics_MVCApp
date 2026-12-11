@@ -145,7 +145,7 @@ public class FrameInventoryService : IFrameInventoryService
         // to generate without one. Left blank is not the same as zero, but neither can be
         // saved: zero would produce a code meaning "free".
         if (request.SellPrice is null or <= 0)
-            return AddFrameOutcome.Failure("أدخل سعر البيع — الباركود بيتولّد منه");
+            return AddFrameOutcome.Failure("أدخل سعر البيع — يُولَّد الباركود منه");
 
         // Cost is genuinely optional - stock sometimes arrives before the invoice does -
         // so a blank box means "not known yet" and stores as 0 rather than blocking a save.
@@ -198,7 +198,7 @@ public class FrameInventoryService : IFrameInventoryService
                 END
 
                 IF @done = 0
-                    THROW 50000, N'تعذّر توليد باركود فريد للإطار — حاول تاني', 1;
+                    THROW 50000, N'تعذّر توليد باركود فريد للإطار — حاول مرة أخرى', 1;
                 """,
                 new SqlParameter("@p_tracking", SqlDbType.NVarChar, 10) { Value = request.TrackingType == FrameTrackingType.Bulk ? "bulk" : "individual" },
                 new SqlParameter("@p_category", SqlDbType.NVarChar, 10) { Value = request.Category == FrameCategory.Sun ? "sun" : "optical" },
@@ -223,7 +223,7 @@ public class FrameInventoryService : IFrameInventoryService
         {
             _logger.LogError(ex, "SQL error adding frame {Brand}. SqlErrors={SqlErrors}",
                 request.Brand, StoredProcedureErrors.Describe(ex));
-            return AddFrameOutcome.Failure(StoredProcedureErrors.ToUserMessage(ex, "الباركود ده مسجّل بالفعل"));
+            return AddFrameOutcome.Failure(StoredProcedureErrors.ToUserMessage(ex, "هذا الباركود مسجَّل بالفعل"));
         }
         catch (Exception ex)
         {

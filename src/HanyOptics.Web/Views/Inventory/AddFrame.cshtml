@@ -6,8 +6,8 @@
 }
 
 <div class="page-header">
-    <h2>➕ إضافة إطار للمخزون</h2>
-    <a class="btn btn-outline" asp-action="Index">→ رجوع للمخزون</a>
+    <h2>إضافة إطار للمخزون</h2>
+    <a class="btn btn-outline" asp-action="Index"><partial name="_Icon" model='"arrow-right"' /> رجوع للمخزون</a>
 </div>
 
 @* The generated barcode is the whole output of saving - it is what goes into BarTender to
@@ -15,11 +15,11 @@
 @if (!string.IsNullOrEmpty(addedBarcode))
 {
     <div class="barcode-result">
-        <div class="barcode-result-head">✅ تم إضافة @addedName للمخزون</div>
+        <div class="barcode-result-head"><partial name="_Icon" model='"check-circle"' /> تمت إضافة @addedName للمخزون</div>
         <div class="barcode-result-label">الباركود المتولّد — اطبعه على الإطار</div>
         <div class="barcode-result-code" id="generatedBarcode">@addedBarcode</div>
-        <button type="button" class="btn btn-outline btn-sm" onclick="copyBarcode()">📋 نسخ الباركود</button>
-        <span class="barcode-copied" id="barcodeCopied">اتنسخ ✔️</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="copyBarcode()"><partial name="_Icon" model='"copy"' /> نسخ الباركود</button>
+        <span class="barcode-copied" id="barcodeCopied">تم النسخ</span>
     </div>
 }
 
@@ -54,20 +54,20 @@
             <div class="form-group">
                 <label>النوع</label>
                 <select asp-for="Category">
-                    <option value="Optical">👓 طبي</option>
-                    <option value="Sun">☀️ شمس</option>
+                    <option value="Optical">طبي</option>
+                    <option value="Sun">شمس</option>
                 </select>
             </div>
             <div class="form-group">
                 <label>طريقة التتبع</label>
                 <select asp-for="TrackingType" id="frameTrackingInput" onchange="updateTrackingMode()">
-                    <option value="Individual">🏷️ قطعة واحدة</option>
-                    <option value="Bulk">📦 بالكمية</option>
+                    <option value="Individual">قطعة واحدة</option>
+                    <option value="Bulk">بالكمية</option>
                 </select>
             </div>
         </div>
 
-        <div class="section-divider"><span>💰 الأسعار</span></div>
+        <div class="section-divider"><span>الأسعار</span></div>
 
         <div class="form-row">
             <div class="form-group">
@@ -81,7 +81,7 @@
                 <span asp-validation-for="SellPrice" class="field-error"></span>
                 @* Not a nicety: the price is encoded inside the barcode, so getting it wrong
                    here means reprinting the label, not just editing a field. *@
-                <div class="form-hint">الباركود بيتولّد من السعر ده — تأكد منه قبل الحفظ.</div>
+                <div class="form-hint">يُولَّد الباركود من هذا السعر، فراجعه قبل الحفظ.</div>
             </div>
         </div>
 
@@ -100,7 +100,7 @@
 
         <div class="wizard-footer">
             <a class="btn btn-outline" asp-action="Index">إلغاء</a>
-            <button type="submit" class="btn btn-primary btn-lg">✔️ إدخال وتوليد الباركود</button>
+            <button type="submit" class="btn btn-primary btn-lg"><partial name="_Icon" model='"check"' /> إدخال وتوليد الباركود</button>
         </div>
     </div>
 </form>

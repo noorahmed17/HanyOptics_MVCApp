@@ -17,22 +17,19 @@
 }
 
 <div class="page-header">
-    <h2>🚚 @ViewData["Title"]</h2>
+    <div>
+        <h2>@ViewData["Title"]</h2>
+        <p class="page-subtitle">@(isAdmin ? "تابع حساب كل مورد: ما اشتريته، وما أرجعته، وما دفعته، والمبلغ المستحق عليك." : "سجّل فواتير شركات العدسات ومرتجعاتها والمبالغ المدفوعة لها، وتابع المستحق لكل شركة.")</p>
+    </div>
 </div>
-
-<p class="text-muted mb-3" style="font-size:13px">
-    @(isAdmin
-        ? "تابع حساب كل مورد: ما اشتريته، وما أرجعته، وما دفعته، والمبلغ المستحق عليك."
-        : "سجّل فواتير شركات العدسات ومرتجعاتها والمبالغ المدفوعة لها، وتابع المستحق لكل شركة.")
-</p>
 
 @if (TempData["SupplierMessage"] is string message)
 {
-    <div class="alert alert-success">✅ @message</div>
+    <div class="alert alert-success"><partial name="_Icon" model='"check-circle"' /><span>@message</span></div>
 }
 @if (TempData["SupplierError"] is string error)
 {
-    <div class="alert alert-danger">⚠️ @error</div>
+    <div class="alert alert-danger"><partial name="_Icon" model='"alert"' /><span>@error</span></div>
 }
 
 <div class="master-detail">
@@ -40,8 +37,9 @@
         @if (isAdmin)
         {
             <div class="card card-pad">
-                <button type="button" class="collapsible-btn" onclick="this.nextElementSibling.classList.toggle('open')">
-                    <span>➕ إضافة مورد</span><span>▾</span>
+                <button type="button" class="collapsible-btn" aria-expanded="@(formOpen ? "true" : "false")"
+                        onclick="var o = this.nextElementSibling.classList.toggle('open'); this.setAttribute('aria-expanded', o ? 'true' : 'false')">
+                    <span class="with-icon"><partial name="_Icon" model='"plus"' />إضافة مورد</span><span class="chevron"><partial name="_Icon" model='"chevron-down"' /></span>
                 </button>
                 <div class="collapsible-content @(formOpen ? "open" : "")">
                     <form asp-action="Create" method="post">
@@ -65,9 +63,7 @@
                             <label for="nsNotes">ملاحظات (اختياري)</label>
                             <input id="nsNotes" name="Notes" maxlength="500" placeholder="مثال: الدفع شهريًا" autocomplete="off" />
                         </div>
-                        <div class="alert alert-info" style="font-size:12px">
-                            ℹ️ لا تحتاج لإدخال المبلغ المستحق هنا؛ يُحسب تلقائيًا من الفواتير والدفعات. إذا كان عليك مبلغ سابق للمورد، سجّله فاتورة شراء بملاحظة «رصيد افتتاحي».
-                        </div>
+                        <div class="alert alert-info alert-compact"><partial name="_Icon" model='"info"' /><span>لا تحتاج لإدخال المبلغ المستحق هنا؛ يُحسب تلقائيًا من الفواتير والدفعات. إذا كان عليك مبلغ سابق للمورد، سجّله فاتورة شراء بملاحظة «رصيد افتتاحي».</span></div>
                         <button type="submit" class="btn btn-primary btn-block">حفظ المورد</button>
                     </form>
                 </div>
@@ -82,7 +78,7 @@
                     @s.Name
                     @if (isAdmin)
                     {
-                        <span class="badge @(s.SupplierType == SupplierTypes.Lenses ? "badge-exp" : "badge-user")" style="margin-inline-start:6px">@(s.SupplierType == SupplierTypes.Lenses ? "عدسات" : "إطارات")</span>
+                        <span class="badge s-type @(s.SupplierType == SupplierTypes.Lenses ? "badge-exp" : "badge-user")">@(s.SupplierType == SupplierTypes.Lenses ? "عدسات" : "إطارات")</span>
                     }
                 </span>
                 @if (s.BalanceDue > 0)
@@ -113,7 +109,7 @@
             <div class="card card-pad">
                 <div class="flex justify-between items-center mb-3">
                     <div>
-                        <div style="font-size:17px;font-weight:700">@b.Name</div>
+                        <div class="sup-name">@b.Name</div>
                         <div class="text-muted text-sm num"><bdi>@(b.Phone ?? "بدون رقم")</bdi>@(detail.Notes is null ? "" : " · " + detail.Notes)</div>
                     </div>
                 </div>
@@ -137,38 +133,36 @@
                     var when = ExpenseDisplay.DateShort(check.PurchaseDate.ToDateTime(TimeOnly.MinValue));
                     if (gap == 0)
                     {
-                        <div class="alert alert-success mt-3" style="font-size:12.5px">✅ آخر فاتورة مكتوب فيها رصيد (@when): رصيد المورد مطابق للنظام.</div>
+                        <div class="alert alert-success alert-compact mt-3"><partial name="_Icon" model='"check-circle"' /><span>آخر فاتورة مكتوب فيها رصيد (@when): رصيد المورد مطابق للنظام.</span></div>
                     }
                     else
                     {
-                        <div class="alert alert-warning mt-3" style="font-size:12.5px">
-                            ⚠️ آخر فاتورة مكتوب فيها رصيد (@when): رصيد المورد <b class="num">@ExpenseDisplay.Signed(check.StatedBalance.Value)</b>،
+                        <div class="alert alert-warning alert-compact mt-3"><partial name="_Icon" model='"alert"' /><span>آخر فاتورة مكتوب فيها رصيد (@when): رصيد المورد <b class="num">@ExpenseDisplay.Signed(check.StatedBalance.Value)</b>،
                             والنظام <b class="num">@ExpenseDisplay.Signed(check.SystemBalanceAtEntry.Value)</b>.
                             الفرق <b class="num">@ExpenseDisplay.Money(Math.Abs(gap))</b>:
-                            @(gap > 0 ? "غالبًا مرتجع أو دفعة لم تُسجَّل." : "غالبًا فاتورة لم تُسجَّل كاملة.")
-                        </div>
+                            @(gap > 0 ? "غالبًا مرتجع أو دفعة لم تُسجَّل." : "غالبًا فاتورة لم تُسجَّل كاملة.")</span></div>
                     }
                 }
 
-                <div class="mini-title mt-3" style="border-top:1px solid #f1f5f9;padding-top:16px">ماذا تريد أن تسجّل؟</div>
+                <div class="mini-title mini-title-rule mt-3">ماذا تريد أن تسجّل؟</div>
                 <div class="supplier-actions">
                     <button type="button" class="supplier-action tone-invoice" data-modal-open="invoiceModal">
-                        <span class="sa-icon">🧾</span>
+                        <span class="sa-icon"><partial name="_Icon" model='"receipt"' /></span>
                         <span class="sa-title">فاتورة شراء</span>
                         <span class="sa-desc">بضاعة استلمتها من المورد</span>
-                        <span class="sa-effect">المستحق يزيد ▲</span>
+                        <span class="sa-effect"><partial name="_Icon" model='"arrow-up"' />المستحق يزيد</span>
                     </button>
                     <button type="button" class="supplier-action tone-return" data-modal-open="returnModal">
-                        <span class="sa-icon">↩️</span>
+                        <span class="sa-icon"><partial name="_Icon" model='"undo"' /></span>
                         <span class="sa-title">مرتجع للمورد</span>
                         <span class="sa-desc">بضاعة رجّعتها للمورد</span>
-                        <span class="sa-effect">المستحق يقل ▼</span>
+                        <span class="sa-effect"><partial name="_Icon" model='"arrow-down"' />المستحق يقل</span>
                     </button>
                     <button type="button" class="supplier-action tone-payment" data-modal-open="paymentModal">
-                        <span class="sa-icon">💸</span>
+                        <span class="sa-icon"><partial name="_Icon" model='"banknote"' /></span>
                         <span class="sa-title">دفعة للمورد</span>
                         <span class="sa-desc">مبلغ دفعته للمورد</span>
-                        <span class="sa-effect">المستحق يقل ▼</span>
+                        <span class="sa-effect"><partial name="_Icon" model='"arrow-down"' />المستحق يقل</span>
                     </button>
                 </div>
             </div>
@@ -178,11 +172,11 @@
             <div class="modal modal-sm" id="invoiceModal" role="dialog" aria-modal="true" aria-labelledby="invoiceTitle">
                 <form asp-action="AddInvoice" method="post">
                     <div class="modal-header tone-invoice">
-                        <span class="modal-title" id="invoiceTitle">🧾 فاتورة شراء — @b.Name</span>
-                        <button type="button" class="modal-close" data-modal-close aria-label="إغلاق">✕</button>
+                        <span class="modal-title" id="invoiceTitle"><partial name="_Icon" model='"receipt"' /> فاتورة شراء — @b.Name</span>
+                        <button type="button" class="modal-close" data-modal-close aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
                     </div>
                     <div class="modal-body">
-                        <p class="form-hint mb-3" style="font-size:12.5px">سجّل «صافي الفاتورة» بعد الخصم، سواء دفعت ثمنها أم لا. سجّل الفاتورة قبل تسجيل الدفعة.</p>
+                        <p class="form-hint mb-3">سجّل «صافي الفاتورة» بعد الخصم، سواء دفعت ثمنها أم لا. سجّل الفاتورة قبل تسجيل الدفعة.</p>
                         <input type="hidden" name="SupplierId" value="@b.SupplierId" />
                         <div class="form-group">
                             <label for="invAmt">قيمة الفاتورة (ج) *</label>
@@ -205,7 +199,7 @@
                             <input id="invNote" name="Notes" maxlength="500" placeholder="مثال: رقم فاتورة المورد" data-clear autocomplete="off" />
                         </div>
                         <div class="balance-preview" data-balance-preview data-current="@b.BalanceDue.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-sign="1">
-                            المستحق الآن <b class="num">@Owed(b.BalanceDue)</b> ← بعد التسجيل <b class="num" data-after>@Owed(b.BalanceDue)</b>
+                            المستحق الآن <b class="num">@Owed(b.BalanceDue)</b> <partial name="_Icon" model='"arrow-left"' /> بعد التسجيل <b class="num" data-after>@Owed(b.BalanceDue)</b>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -218,11 +212,11 @@
             <div class="modal modal-sm" id="returnModal" role="dialog" aria-modal="true" aria-labelledby="returnTitle">
                 <form asp-action="AddReturn" method="post">
                     <div class="modal-header tone-return">
-                        <span class="modal-title" id="returnTitle">↩️ مرتجع للمورد — @b.Name</span>
-                        <button type="button" class="modal-close" data-modal-close aria-label="إغلاق">✕</button>
+                        <span class="modal-title" id="returnTitle"><partial name="_Icon" model='"undo"' /> مرتجع للمورد — @b.Name</span>
+                        <button type="button" class="modal-close" data-modal-close aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
                     </div>
                     <div class="modal-body">
-                        <p class="form-hint mb-3" style="font-size:12.5px">سجّل البضاعة التي أعدتها. يقل المستحق دون دفع أي مبلغ.</p>
+                        <p class="form-hint mb-3">سجّل البضاعة التي أعدتها. يقل المستحق دون دفع أي مبلغ.</p>
                         <input type="hidden" name="SupplierId" value="@b.SupplierId" />
                         <div class="form-group">
                             <label for="retAmt">قيمة المرتجع (ج) *</label>
@@ -251,7 +245,7 @@
                             <input id="retNote" name="Notes" maxlength="500" placeholder="مثال: إطارات بها عيوب" data-clear autocomplete="off" />
                         </div>
                         <div class="balance-preview" data-balance-preview data-current="@b.BalanceDue.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-sign="-1">
-                            المستحق الآن <b class="num">@Owed(b.BalanceDue)</b> ← بعد التسجيل <b class="num" data-after>@Owed(b.BalanceDue)</b>
+                            المستحق الآن <b class="num">@Owed(b.BalanceDue)</b> <partial name="_Icon" model='"arrow-left"' /> بعد التسجيل <b class="num" data-after>@Owed(b.BalanceDue)</b>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -266,11 +260,11 @@
             <div class="modal modal-sm" id="paymentModal" role="dialog" aria-modal="true" aria-labelledby="paymentTitle">
                 <form asp-action="AddPayment" method="post" class="js-expense-form">
                     <div class="modal-header tone-payment">
-                        <span class="modal-title" id="paymentTitle">💸 دفعة للمورد — @b.Name</span>
-                        <button type="button" class="modal-close" data-modal-close aria-label="إغلاق">✕</button>
+                        <span class="modal-title" id="paymentTitle"><partial name="_Icon" model='"banknote"' /> دفعة للمورد — @b.Name</span>
+                        <button type="button" class="modal-close" data-modal-close aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
                     </div>
                     <div class="modal-body">
-                        <p class="form-hint mb-3" style="font-size:12.5px">سجّل المبلغ الذي دفعته فعلًا. يُسجَّل مصروفًا باسم المورد ويقل المستحق.</p>
+                        <p class="form-hint mb-3">سجّل المبلغ الذي دفعته فعلًا. يُسجَّل مصروفًا باسم المورد ويقل المستحق.</p>
                         <input type="hidden" name="SupplierId" value="@b.SupplierId" />
                         <div class="form-group">
                             <label for="payAmt">المبلغ المدفوع (ج) *</label>
@@ -305,7 +299,7 @@
                             <input id="payNote" name="Notes" maxlength="500" placeholder="مثال: دفعة مع المندوب" data-clear autocomplete="off" />
                         </div>
                         <div class="balance-preview" data-balance-preview data-current="@b.BalanceDue.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-sign="-1">
-                            المستحق الآن <b class="num">@Owed(b.BalanceDue)</b> ← بعد التسجيل <b class="num" data-after>@Owed(b.BalanceDue)</b>
+                            المستحق الآن <b class="num">@Owed(b.BalanceDue)</b> <partial name="_Icon" model='"arrow-left"' /> بعد التسجيل <b class="num" data-after>@Owed(b.BalanceDue)</b>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -320,8 +314,8 @@
             <div class="modal modal-sm" id="editInvoiceModal" role="dialog" aria-modal="true" aria-labelledby="editInvoiceTitle">
                 <form asp-action="UpdateInvoice" method="post" data-require-reason>
                     <div class="modal-header tone-invoice">
-                        <span class="modal-title" id="editInvoiceTitle">🧾 تعديل فاتورة شراء</span>
-                        <button type="button" class="modal-close" data-modal-close aria-label="إغلاق">✕</button>
+                        <span class="modal-title" id="editInvoiceTitle"><partial name="_Icon" model='"receipt"' /> تعديل فاتورة شراء</span>
+                        <button type="button" class="modal-close" data-modal-close aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
                     </div>
                     <div class="modal-body">
                         <p class="mb-3 text-sm">الفاتورة: <b data-text="label"></b></p>
@@ -373,11 +367,11 @@
                 <form asp-action="DeleteInvoice" method="post" data-require-reason>
                     <div class="modal-header">
                         <span class="modal-title" id="deleteInvoiceTitle">حذف فاتورة شراء</span>
-                        <button type="button" class="modal-close" data-modal-close aria-label="إغلاق">✕</button>
+                        <button type="button" class="modal-close" data-modal-close aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
                     </div>
                     <div class="modal-body">
                         <p class="mb-3 text-sm">الفاتورة: <b data-text="label"></b></p>
-                        <div class="alert alert-warning" style="font-size:12px">
+                        <div class="alert alert-warning alert-compact">
                             احذف الفاتورة فقط إذا سُجّلت بالخطأ أو مكررة. إذا كانت على مورد آخر أو بقيمة خطأ، استخدم «تعديل».
                         </div>
                         <input type="hidden" name="entryId" />
@@ -398,8 +392,8 @@
             <div class="modal modal-sm" id="editReturnModal" role="dialog" aria-modal="true" aria-labelledby="editReturnTitle">
                 <form asp-action="UpdateReturn" method="post" data-require-reason>
                     <div class="modal-header tone-return">
-                        <span class="modal-title" id="editReturnTitle">↩️ تعديل مرتجع</span>
-                        <button type="button" class="modal-close" data-modal-close aria-label="إغلاق">✕</button>
+                        <span class="modal-title" id="editReturnTitle"><partial name="_Icon" model='"undo"' /> تعديل مرتجع</span>
+                        <button type="button" class="modal-close" data-modal-close aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
                     </div>
                     <div class="modal-body">
                         <p class="mb-3 text-sm">المرتجع: <b data-text="label"></b></p>
@@ -448,11 +442,11 @@
                 <form asp-action="DeleteReturn" method="post" data-require-reason>
                     <div class="modal-header">
                         <span class="modal-title" id="deleteReturnTitle">حذف مرتجع</span>
-                        <button type="button" class="modal-close" data-modal-close aria-label="إغلاق">✕</button>
+                        <button type="button" class="modal-close" data-modal-close aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
                     </div>
                     <div class="modal-body">
                         <p class="mb-3 text-sm">المرتجع: <b data-text="label"></b></p>
-                        <div class="alert alert-warning" style="font-size:12px">
+                        <div class="alert alert-warning alert-compact">
                             احذف المرتجع فقط إذا سُجّل بالخطأ أو مكررًا. إذا كانت قيمته خطأ، استخدم «تعديل».
                         </div>
                         <input type="hidden" name="entryId" />
@@ -479,17 +473,17 @@
                     }
                     else
                     {
-                        <table>
+                        <table class="table-cards">
                             <thead><tr><th>التاريخ</th><th>النوع</th><th class="num">المبلغ</th><th>ملاحظات</th><th></th></tr></thead>
                             <tbody>
                             @foreach (var h in detail.History)
                             {
                                 var (css, label) = ExpenseDisplay.LedgerKind(h.Kind);
                                 <tr>
-                                    <td class="num">@ExpenseDisplay.DateShort(h.Date)</td>
-                                    <td><span class="badge @css">@label</span></td>
-                                    <td class="num fw-bold">@ExpenseDisplay.Money(h.Amount)</td>
-                                    <td>
+                                    <td class="num tc-primary" data-label="التاريخ">@ExpenseDisplay.DateShort(h.Date)</td>
+                                    <td class="tc-badge" data-label="النوع"><span class="badge @css">@label</span></td>
+                                    <td class="num fw-bold tc-amount" data-label="المبلغ">@ExpenseDisplay.Money(h.Amount)</td>
+                                    <td class="tc-secondary" data-label="ملاحظات">
                                         @if (h.FromInvoiceDate is DateTime fromDate)
                                         {
                                             <div>من فاتورة @ExpenseDisplay.DateShort(fromDate) — @ExpenseDisplay.Money(h.FromInvoiceAmount ?? 0)@(h.FromInvoiceNote is null ? "" : " — " + h.FromInvoiceNote)</div>
@@ -497,43 +491,43 @@
                                             {
                                                 <div class="text-muted text-sm">@h.Note</div>
                                             }
-                                                }
+                                        }
+                                        else
+                                        {
+                                            @(h.Note ?? "—")
+                                        }
+                                    </td>
+                                    <td class="actions tc-actions">
+                                        @* The admin may fix any invoice or return; the counter only its own, today. *@
+                                        @if (h.Kind != SupplierLedgerKinds.Payment && (isAdmin || (h.Mine && h.EnteredToday)))
+                                        {
+                                            var rowLabel = $"{label} {ExpenseDisplay.DateShort(h.Date)} — {ExpenseDisplay.Money(h.Amount)}";
+                                            var day = h.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                                            if (h.Kind == SupplierLedgerKinds.Invoice)
+                                            {
+                                                <button type="button" class="btn btn-outline btn-sm" data-modal-open="editInvoiceModal"
+                                                        data-fields='@Json.Serialize(new { purchaseId = h.Id, supplierId = b.SupplierId, purchaseDate = day, amount = Invariant(h.Amount), statedBalance = Invariant(h.StatedBalance), notes = h.Note, label = rowLabel })'>
+                                                    تعديل
+                                                </button>
+                                                <button type="button" class="btn btn-outline btn-sm" data-modal-open="deleteInvoiceModal"
+                                                        data-fields='@Json.Serialize(new { entryId = h.Id, label = rowLabel })'>
+                                                    حذف
+                                                </button>
+                                            }
                                             else
                                             {
-                                                @(h.Note ?? "—")
+                                                <button type="button" class="btn btn-outline btn-sm" data-modal-open="editReturnModal"
+                                                        data-fields='@Json.Serialize(new { returnId = h.Id, purchaseId = h.PurchaseId, returnDate = day, amount = Invariant(h.Amount), notes = h.Note, label = rowLabel })'>
+                                                    تعديل
+                                                </button>
+                                                <button type="button" class="btn btn-outline btn-sm" data-modal-open="deleteReturnModal"
+                                                        data-fields='@Json.Serialize(new { entryId = h.Id, label = rowLabel })'>
+                                                    حذف
+                                                </button>
                                             }
-                                        </td>
-                                        <td class="actions">
-                                            @* The admin may fix any invoice or return; the counter only its own, today. *@
-                                            @if (h.Kind != SupplierLedgerKinds.Payment && (isAdmin || (h.Mine && h.EnteredToday)))
-                                            {
-                                                var rowLabel = $"{label} {ExpenseDisplay.DateShort(h.Date)} — {ExpenseDisplay.Money(h.Amount)}";
-                                                var day = h.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-                                                if (h.Kind == SupplierLedgerKinds.Invoice)
-                                                {
-                                                    <button type="button" class="btn btn-outline btn-sm" data-modal-open="editInvoiceModal"
-                                                            data-fields='@Json.Serialize(new { purchaseId = h.Id, supplierId = b.SupplierId, purchaseDate = day, amount = Invariant(h.Amount), statedBalance = Invariant(h.StatedBalance), notes = h.Note, label = rowLabel })'>
-                                                        تعديل
-                                                    </button>
-                                                    <button type="button" class="btn btn-outline btn-sm" data-modal-open="deleteInvoiceModal"
-                                                            data-fields='@Json.Serialize(new { entryId = h.Id, label = rowLabel })'>
-                                                        حذف
-                                                    </button>
-                                                }
-                                                else
-                                                {
-                                                    <button type="button" class="btn btn-outline btn-sm" data-modal-open="editReturnModal"
-                                                            data-fields='@Json.Serialize(new { returnId = h.Id, purchaseId = h.PurchaseId, returnDate = day, amount = Invariant(h.Amount), notes = h.Note, label = rowLabel })'>
-                                                        تعديل
-                                                    </button>
-                                                    <button type="button" class="btn btn-outline btn-sm" data-modal-open="deleteReturnModal"
-                                                            data-fields='@Json.Serialize(new { entryId = h.Id, label = rowLabel })'>
-                                                        حذف
-                                                    </button>
-                                                }
-                                            }
-                                        </td>
-                                    </tr>
+                                        }
+                                    </td>
+                                </tr>
                             }
                             </tbody>
                         </table>

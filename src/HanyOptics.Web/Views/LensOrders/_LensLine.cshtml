@@ -15,21 +15,21 @@
     // Why a line cannot be sent yet, in words.
     static string NotReadyReason(LensPendingLine l)
     {
-        if (l.LensUse is null) return "مفيش نوع نظارة";
-        if (!l.HasPrescription) return "مفيش كشف";
-        if (l.LensUse == LensUses.Multifocal && l.AddPower is null) return "ملتي فوكال من غير ADD";
-        return "العين المطلوبة من غير SPH ولا CYL";
+        if (l.LensUse is null) return "نوع النظارة غير محدد";
+        if (!l.HasPrescription) return "الكشف غير مسجّل";
+        if (l.LensUse == LensUses.Multifocal && l.AddPower is null) return "الإضافة (ADD) غير مسجّلة";
+        return "القوة الكروية أو الأسطوانية غير مسجّلة";
     }
 
     // How long the line has been waiting, in words; older than three days is flagged.
     var days = Math.Max(0, (DateTime.Today - line.CreatedAt.Date).Days);
     var age = days switch
     {
-        0 => "النهارده",
-        1 => "امبارح",
-        2 => "من يومين",
-        <= 10 => $"من {days} أيام",
-        _ => $"من {days} يوم"
+        0 => "اليوم",
+        1 => "أمس",
+        2 => "منذ يومين",
+        <= 10 => $"منذ {days} أيام",
+        _ => $"منذ {days} يومًا"
     };
 }
 @* One line of the lens-orders page, as a table row: invoice, lens, use, eye, the figures (a small
@@ -37,8 +37,8 @@
    the file yet - what is missing, how long it has waited, and the buttons. A delivered order takes
    no move - only removing the line - which the dialog works out from data-can-move. *@
 <tr class="@(line.IsReady ? null : "lop-row-missing")">
-    <td data-label="الفاتورة"><a class="lop-inv" asp-controller="Orders" asp-action="Index" asp-route-openOrder="@line.OrderId"><bdi>@line.InvoiceNumber</bdi></a></td>
-    <td data-label="العدسات">
+    <td class="tc-primary" data-label="الفاتورة"><a class="lop-inv" asp-controller="Orders" asp-action="Index" asp-route-openOrder="@line.OrderId"><bdi>@line.InvoiceNumber</bdi></a></td>
+    <td class="tc-secondary" data-label="العدسات">
         <div class="lop-desc">@(line.LensDescription is null ? "—" : LensDescriptions.Format(line.LensDescription, line.LensDescriptionLeft))</div>
         @if (line.Kind != LensLineKinds.Order)
         {
@@ -77,10 +77,10 @@
     }
     else
     {
-        <td data-label="الناقص"><span class="lop-why">@NotReadyReason(line)</span></td>
+        <td class="tc-badge" data-label="الناقص"><span class="lop-why">@NotReadyReason(line)</span></td>
     }
-    <td data-label="مستنية من"><span class="@(days > 3 ? "lop-age-old" : null)">@age</span></td>
-    <td class="lop-actions">
+    <td class="@(line.IsReady ? "tc-badge" : null)" data-label="تنتظر منذ"><span class="@(days > 3 ? "lop-age-old" : null)">@age</span></td>
+    <td class="lop-actions tc-actions">
         @if (!line.IsReady)
         {
             <a class="btn btn-outline" asp-controller="Orders" asp-action="Index" asp-route-openOrder="@line.OrderId">افتح الفاتورة</a>

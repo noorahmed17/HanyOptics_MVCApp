@@ -32,7 +32,7 @@ public class AddFrameRequest
     [Range(0, 999999, ErrorMessage = "التكلفة غير صحيحة")]
     public decimal? CostPrice { get; set; }
 
-    [Required(ErrorMessage = "أدخل سعر البيع — الباركود بيتولّد منه")]
+    [Required(ErrorMessage = "أدخل سعر البيع — يُولَّد الباركود منه")]
     [Range(0.01, 999999, ErrorMessage = "سعر البيع غير صحيح")]
     public decimal? SellPrice { get; set; }
 
