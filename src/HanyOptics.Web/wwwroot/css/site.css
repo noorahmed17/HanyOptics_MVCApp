@@ -276,6 +276,8 @@ svg { flex-shrink: 0; }
 :root[data-theme="dark"] .btn-danger { color: var(--background); }
 .btn-ghost { background: transparent; color: var(--muted-foreground); }
 .btn-ghost:hover { background: var(--muted); color: var(--foreground); }
+.btn-outline-danger { background: var(--card); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--input)); }
+.btn-outline-danger:hover { background: var(--danger-soft); }
 .btn-sm { min-height: 34px; padding: 5px 12px; font-size: 13px; gap: 6px; }
 .btn-sm .icon { width: 16px; height: 16px; }
 .btn-lg { min-height: 48px; padding: 10px 22px; font-size: 15px; }
@@ -364,7 +366,7 @@ input[type=datetime-local]::-webkit-date-and-time-value {
 
 /* The steps of a new order (one bar across the top) and the row of buttons under a form.
    The same layout as before, in the theme's colours. */
-.wizard-steps { display: flex; margin-bottom: 24px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.wizard-steps { list-style: none; display: flex; margin-bottom: 24px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .wizard-step { flex: 1; padding: 14px 10px; text-align: center; border-left: 1px solid var(--border); }
 .wizard-step:last-child { border-left: none; }
 .wizard-content { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow-sm); }
@@ -391,6 +393,8 @@ input[type=datetime-local]::-webkit-date-and-time-value {
     border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 16px; font-size: 13.5px;
 }
 .validation-summary ul { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+/* The server draws an empty summary when nothing is wrong; it must take no room. */
+.validation-summary-valid { display: none; }
 
 /* ─── 7. CARDS, STAT CARDS ─── */
 .card {
@@ -465,20 +469,23 @@ tr.clickable:hover td, tr.row-link:hover td { background: color-mix(in srgb, var
     table.table-cards td.tc-badge { order: 2; flex: none; }
     table.table-cards td.tc-secondary { order: 4; flex: 1 1 0; font-size: 13.5px; color: var(--muted-foreground); }
     table.table-cards td.tc-amount { order: 5; flex: none; text-align: left; }
+    /* A selection box, if the row has one, leads line 1 and takes no label. */
+    table.table-cards td.tc-select { order: 0; flex: none; }
+    table.table-cards .cell-sub { display: inline; margin-inline-start: 6px; }
     table.table-cards td.tc-primary::before, table.table-cards td.tc-badge::before,
     table.table-cards td.tc-secondary::before, table.table-cards td.tc-amount::before {
         content: attr(data-label); position: absolute; width: 1px; height: 1px; overflow: hidden;
         clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
     }
     /* Line 3: the remaining cells flow together, label before each value. */
-    table.table-cards td:not(.tc-primary):not(.tc-badge):not(.tc-secondary):not(.tc-amount) {
+    table.table-cards td:not(.tc-primary):not(.tc-badge):not(.tc-secondary):not(.tc-amount):not(.tc-select) {
         order: 7; flex: none; font-size: 12.5px; color: var(--muted-foreground);
     }
-    table.table-cards td:not(.tc-primary):not(.tc-badge):not(.tc-secondary):not(.tc-amount)[data-label]::before {
+    table.table-cards td:not(.tc-primary):not(.tc-badge):not(.tc-secondary):not(.tc-amount):not(.tc-select)[data-label]::before {
         content: attr(data-label) " "; font-weight: 600;
     }
-    table.table-cards td:not(.tc-primary):not(.tc-badge):not(.tc-secondary):not(.tc-amount)
-        ~ td:not(.tc-primary):not(.tc-badge):not(.tc-secondary):not(.tc-amount)[data-label]::before {
+    table.table-cards td:not(.tc-primary):not(.tc-badge):not(.tc-secondary):not(.tc-amount):not(.tc-select)
+        ~ td:not(.tc-primary):not(.tc-badge):not(.tc-secondary):not(.tc-amount):not(.tc-select)[data-label]::before {
         content: "· " attr(data-label) " ";
     }
 }
@@ -511,7 +518,10 @@ tr.clickable:hover td, tr.row-link:hover td { background: color-mix(in srgb, var
     border-radius: var(--radius-pill); padding: 3px 10px; font-size: 12.5px;
 }
 /* The remove mark on a selection chip (Orders, Inventory). */
-.chip-remove { cursor: pointer; color: var(--danger); font-weight: 700; display: inline-flex; }
+.chip-remove { border: none; background: transparent; padding: 0; cursor: pointer; color: var(--danger); display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: var(--radius-pill); }
+/* The ✕ is drawn here as a mask, so a script that builds a chip adds no glyph. */
+.chip-remove::before { content: ""; width: 12px; height: 12px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / contain no-repeat; }
+.chip-remove:hover { background: var(--danger-soft); }
 
 /* ─── 10. ALERTS, MODAL, TABS, SEGMENTED CHOICE, COLLAPSIBLE, PAGER ─── */
 .alert {
@@ -790,43 +800,47 @@ td.num .sub {
    A plain price never should, so a minus there stays black and reads as a data problem. */
 .money-negative { color: #dc2626; }
 
-.section-divider { display: flex; align-items: center; gap: 10px; margin: 18px 0 12px; }
-.section-divider span { font-size: 12px; font-weight: 700; color: #374151; white-space: nowrap; padding: 3px 10px; background: #f1f5f9; border-radius: 6px; }
-.section-divider::before, .section-divider::after { content: ''; flex: 1; height: 1px; background: #e2e8f0; }
+/* ─── ORDERS: form pieces shared by the new-order steps, add item and the order window ─── */
 
-.cust-found { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 14px; margin-top: 6px; display: none; align-items: center; justify-content: space-between; }
+/* A heading for a group of fields: a small pill with a rule either side. */
+.section-divider { display: flex; align-items: center; gap: 12px; margin: 22px 0 14px; }
+.section-divider span { font-size: 13px; font-weight: 700; color: var(--secondary-foreground); white-space: nowrap; padding: 3px 12px; background: var(--secondary); border-radius: var(--radius-pill); }
+.section-divider::before, .section-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.cust-found { background: var(--info-soft); border: 1px solid color-mix(in srgb, var(--info) 25%, transparent); border-radius: var(--radius-sm); padding: 10px 14px; margin-top: 6px; display: none; align-items: center; justify-content: space-between; }
 .cust-found.show { display: flex; }
-.cust-name-big { font-size: 14px; font-weight: 700; color: #1e40af; }
-.cust-meta { font-size: 12px; color: #6b7280; }
+.cust-name-big { font-size: 14px; font-weight: 700; color: var(--info-soft-foreground); }
+.cust-meta { font-size: 12px; color: var(--muted-foreground); }
 
-.frame-result { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px 14px; margin-top: 8px; display: none; }
+/* The frame a barcode lookup found (or did not). The lookup script only toggles .show. */
+.frame-result { background: var(--success-soft); border: 1px solid color-mix(in srgb, var(--success) 30%, transparent); border-radius: var(--radius-sm); padding: 12px 14px; margin-top: 8px; display: none; }
 .frame-result.show { display: block; }
-.frame-result-title { font-size: 13px; font-weight: 700; color: #065f46; margin-bottom: 6px; }
-.frame-meta { display: flex; gap: 16px; flex-wrap: wrap; }
-.frame-meta span { font-size: 12px; color: #374151; }
-.frame-meta b { color: #065f46; }
-.frame-error { background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 14px; margin-top: 8px; font-size: 13px; color: #dc2626; display: none; }
+.frame-result-title { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--success-soft-foreground); margin-bottom: 6px; }
+.frame-meta { display: flex; gap: 6px 18px; flex-wrap: wrap; }
+.frame-meta span { font-size: 13px; color: var(--foreground); }
+.frame-meta b { color: var(--success-soft-foreground); }
+.frame-error { background: var(--danger-soft); border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent); border-radius: var(--radius-sm); padding: 10px 14px; margin-top: 8px; font-size: 13px; color: var(--danger-soft-foreground); display: none; }
 .frame-error.show { display: block; }
 
-.rx-grid { border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-top: 8px; }
+/* The prescription boxes. */
+.rx-grid { border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; margin-top: 8px; background: var(--card); }
 .rx-grid table { font-size: 13px; }
-.rx-grid th { background: #f8fafc; font-size: 12px; padding: 8px 10px; text-align: center; }
+.rx-grid th { background: var(--muted); font-size: 12px; padding: 8px 10px; text-align: center; }
 .rx-grid td { padding: 6px 8px; text-align: center; }
-.rx-grid input { padding: 6px 8px; text-align: center; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; width: 72px; }
-.rx-grid .rx-group { background: #f8fafc; font-size: 11.5px; font-weight: 700; color: #475569; text-align: right; padding: 5px 10px; }
-.rx-grid .rx-eye { padding: 6px 10px; font-weight: 600; color: #374151; white-space: nowrap; text-align: right; }
-.rx-grid input:invalid, [data-rx-form] input:invalid { border-color: #dc2626; }
+.rx-grid input { padding: 6px 8px; text-align: center; font-size: 13px; width: 72px; }
+.rx-grid input:invalid, [data-rx-form] input:invalid { border-color: var(--danger); }
 
-.amount-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
-.amount-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; }
-.amount-row.total { border-top: 2px solid #e2e8f0; margin-top: 8px; padding-top: 10px; }
-.amount-row.total .a-label { font-size: 15px; font-weight: 700; }
-.amount-row.total .a-val { font-size: 20px; font-weight: 800; color: #1a56db; }
-.a-label { font-size: 13px; color: #6b7280; }
-.a-val { font-size: 14px; font-weight: 600; color: #1a202c; }
-.remaining-box { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 8px; padding: 12px 16px; text-align: center; margin-top: 10px; }
-.remaining-label { font-size: 12px; color: #92400e; margin-bottom: 2px; }
-.remaining-val { font-size: 22px; font-weight: 800; color: #b45309; }
+/* The sums at the foot of an item and of a new order, and what is still owed. */
+.amount-box { background: var(--muted); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; }
+.amount-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0; }
+.amount-row.total { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 12px; }
+.amount-row.total .a-label { font-size: 15px; font-weight: 700; color: var(--foreground); }
+.amount-row.total .a-val { font-size: 22px; font-weight: 700; color: var(--primary); }
+.a-label { font-size: 13.5px; color: var(--muted-foreground); }
+.a-val { font-size: 14px; font-weight: 600; color: var(--foreground); font-variant-numeric: tabular-nums; }
+.remaining-box { background: var(--warning-soft); border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent); border-radius: var(--radius); padding: 14px 16px; text-align: center; margin-top: 10px; }
+.remaining-label { font-size: 12.5px; font-weight: 600; color: var(--warning-soft-foreground); margin-bottom: 2px; }
+.remaining-val { font-size: 24px; font-weight: 700; color: var(--warning-soft-foreground); font-variant-numeric: tabular-nums; }
 
 /* ─── MASTER-DETAIL (customers list) ─── */
 .master-detail { display: grid; grid-template-columns: 280px 1fr; gap: 18px; align-items: start; }
@@ -834,33 +848,58 @@ td.num .sub {
 .customer-list-item:hover { background: #f8fafc; }
 .customer-list-item.selected { background: #eff6ff; }
 
-/* ─── DETAIL KEY/VALUE GRID (as in the original prototype) ─── */
+/* ─── ORDER WINDOW (details, payments, status timeline) ─── */
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; }
-.detail-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #f8fafc; }
+.detail-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--border); }
 .detail-row:last-child { border-bottom: none; }
-.detail-label { font-size: 12px; color: #718096; font-weight: 500; }
-.detail-val { font-size: 13px; font-weight: 600; color: #1a202c; }
-.detail-section { margin-bottom: 20px; }
-.detail-section h4 { font-size: 13px; font-weight: 700; color: #374151; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; }
+.detail-label { font-size: 12.5px; color: var(--muted-foreground); font-weight: 500; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.detail-val { font-size: 13.5px; font-weight: 600; color: var(--foreground); }
+.detail-section { margin-bottom: 22px; }
+.detail-section h4 { font-size: 14px; font-weight: 700; color: var(--foreground); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+.h-title { display: inline-flex; align-items: center; gap: 8px; }
+.h-title .icon { color: var(--primary); }
+.h-actions { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-/* ─── PAYMENTS LIST (order detail popup) ─── */
-.payment-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
+.payment-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); }
 .payment-row:last-child { border-bottom: none; }
-.payment-amount { font-size: 15px; font-weight: 700; color: #057a55; }
-.payment-amount.refund { color: #dc2626; }
-.payment-info { font-size: 12px; color: #9ca3af; }
+.payment-amount { font-size: 15px; font-weight: 700; color: var(--success); font-variant-numeric: tabular-nums; }
+.payment-amount.refund { color: var(--danger); }
+.payment-info { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px 8px; font-size: 12.5px; color: var(--muted-foreground); }
 
-/* ─── STATUS TIMELINE (order detail popup) ─── */
 .timeline { position: relative; padding-right: 20px; }
-.timeline::before { content: ''; position: absolute; right: 7px; top: 0; bottom: 0; width: 2px; background: #e2e8f0; }
+.timeline::before { content: ''; position: absolute; right: 7px; top: 0; bottom: 0; width: 2px; background: var(--border); }
 .tl-item { position: relative; padding: 0 20px 14px 0; margin-right: -20px; }
 .tl-item:last-child { padding-bottom: 0; }
-.tl-dot { position: absolute; right: -7px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: #1a56db; border: 2px solid #fff; box-shadow: 0 0 0 2px #1a56db; }
-.tl-dot.green { background: #057a55; box-shadow: 0 0 0 2px #057a55; }
-.tl-dot.red { background: #dc2626; box-shadow: 0 0 0 2px #dc2626; }
-.tl-time { font-size: 11px; color: #9ca3af; margin-bottom: 2px; }
-.tl-text { font-size: 13px; font-weight: 500; color: #374151; }
-.tl-note { font-size: 12px; color: #9ca3af; }
+.tl-dot { position: absolute; right: -7px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--primary); border: 2px solid var(--card); box-shadow: 0 0 0 2px var(--primary); }
+.tl-dot.green { background: var(--success); box-shadow: 0 0 0 2px var(--success); }
+.tl-dot.red { background: var(--danger); box-shadow: 0 0 0 2px var(--danger); }
+.tl-time { font-size: 11.5px; color: var(--muted-foreground); margin-bottom: 2px; }
+.tl-text { font-size: 13.5px; font-weight: 500; color: var(--foreground); }
+.tl-note { font-size: 12.5px; color: var(--muted-foreground); }
+
+/* One item of an order inside the window: what it is, its price, the buttons that change it. */
+.order-item { background: var(--muted); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+.order-item.is-cancelled { opacity: .65; }
+.order-item-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.order-item-total { margin-inline-start: auto; font-size: 16px; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
+.order-item.is-cancelled .order-item-total { color: var(--muted-foreground); text-decoration: line-through; }
+.order-item-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.barcode-badge { background: var(--info-soft); color: var(--info-soft-foreground); }
+.pending-box { background: var(--warning-soft); border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent); border-radius: var(--radius-sm); padding: 12px 14px; }
+.pending-box h4 { color: var(--warning-soft-foreground); border-bottom-color: color-mix(in srgb, var(--warning) 30%, transparent); }
+.pending-box h4 .h-title .icon { color: inherit; }
+.pending-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--warning) 25%, transparent); font-size: 13px; color: var(--warning-soft-foreground); }
+.pending-row:last-child { border-bottom: none; }
+.modal-title-edit { cursor: pointer; }
+.modal-title-edit .icon { width: 15px; height: 15px; opacity: .55; }
+.invoice-edit-input { width: 150px; min-height: 36px; padding: 4px 8px; }
+.is-danger-text { color: var(--danger); }
+.note-amber { color: var(--warning-text); }
+
+/* Nested windows (a dialog opened over the order window) sit above it. */
+.overlay.overlay-top { z-index: 110; }
+.modal.modal-top { z-index: 111; }
+
 
 /* ─── EXPENSES MODULE (حركة الدرج · المصروفات · الموردون · التصحيحات) ─── */
 
@@ -1130,18 +1169,18 @@ tr.row-hl td { background: #eff6ff; }
 
 }
 
-/* ---- Prescription card (v24 UI): _PrescriptionFields. Both eyes side by side like the
-   doctor's card; القريب shaded because it fills itself from البعيد + ADD. ---- */
+/* ---- Prescription card: _PrescriptionFields. Both eyes side by side like the doctor's card;
+   القريب shaded because it fills itself from البعيد + ADD. ---- */
 .rx-eyes { display: flex; gap: 10px; margin-top: 8px; }
 .rx-eyes .rx-grid { flex: 1 1 0; margin-top: 0; }
 .rx-eyes .rx-grid + .rx-grid .rx-corner,
 .rx-eyes .rx-grid + .rx-grid th[scope=row] { display: none; }
-.rx-grid th[scope=row] { background: none; font-weight: 600; color: #374151; white-space: nowrap; }
+.rx-grid th[scope=row] { background: none; font-weight: 600; color: var(--foreground); white-space: nowrap; }
 .rx-eyes input { width: 100%; max-width: 84px; min-height: 40px; direction: ltr; }
 .rx-grid input[data-rx="rns"], .rx-grid input[data-rx="rnc"], .rx-grid input[data-rx="rna"],
-.rx-grid input[data-rx="lns"], .rx-grid input[data-rx="lnc"], .rx-grid input[data-rx="lna"] { background: #f8fafc; }
+.rx-grid input[data-rx="lns"], .rx-grid input[data-rx="lnc"], .rx-grid input[data-rx="lna"] { background: var(--muted); }
 [data-rx-form] input[data-rx] { direction: ltr; text-align: center; }
-[data-rx-form] input.input-error { border-color: #dc2626; background: #fef2f2; }
+[data-rx-form] input.input-error { border-color: var(--danger); background: var(--danger-soft); }
 .rx-msg { min-height: 18px; margin-top: 6px; }
 .form-row.rx-extra { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 600px) {
@@ -1151,38 +1190,122 @@ tr.row-hl td { background: #eff6ff; }
     .rx-eyes input { max-width: none; }
 }
 
-/* ---- Order popup, per item (v24 UI): the prescription card and the lens line. ---- */
+/* ---- Order window, per item: the prescription card and the lens line. ---- */
 .lo-block { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
-.lo-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
+.lo-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; }
 .lo-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
-.lo-card-title { font-size: 13px; font-weight: 700; color: #1e3a5f; }
-.lo-use { font-size: 11.5px; font-weight: 600; color: #475569; background: #f1f5f9; border-radius: 10px; padding: 1px 9px; }
+.lo-card-title { font-size: 13px; font-weight: 700; color: var(--primary); }
+.lo-use { font-size: 11.5px; font-weight: 600; color: var(--secondary-foreground); background: var(--secondary); border-radius: var(--radius-pill); padding: 1px 9px; }
 .lo-card-btn { margin-inline-start: auto; min-height: 36px; }
-.lo-empty { font-size: 12.5px; color: #6b7280; padding: 4px 0; }
+.lo-empty { font-size: 12.5px; color: var(--muted-foreground); padding: 4px 0; }
 .rx-view { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-.rx-view th, .rx-view td { padding: 4px 8px; text-align: center; }
-.rx-view thead th { font-size: 11.5px; color: #64748b; font-weight: 600; }
-.rx-view tbody th { text-align: left; color: #374151; font-weight: 600; white-space: nowrap; }
-.rx-view td { font-weight: 600; color: #111827; }
-.rx-view .rx-split { border-left: 1px solid #e2e8f0; }
+.rx-view th, .rx-view td { padding: 4px 8px; text-align: center; border-bottom: none; background: none; }
+.rx-view thead th { font-size: 11.5px; color: var(--muted-foreground); font-weight: 600; }
+.rx-view tbody th { text-align: left; color: var(--foreground); font-weight: 600; white-space: nowrap; }
+.rx-view td { font-weight: 600; color: var(--foreground); }
+.rx-view .rx-split { border-left: 1px solid var(--border); }
 .rx-summary-card { margin-bottom: 10px; }
 .lo-invoice { margin-bottom: 12px; }
-.lo-note { font-size: 12.5px; color: #92400e; margin-top: 6px; }
-.lo-extra { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e2e8f0; font-size: 12.5px; color: #374151; }
-.lo-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; }
-.lo-label { font-size: 13px; font-weight: 700; color: #1e3a5f; }
-.lo-company { font-size: 13px; color: #111827; }
-.lo-muted { color: #6b7280; }
-.lo-pill { font-size: 11.5px; font-weight: 700; padding: 2px 10px; border-radius: 10px; background: #f1f5f9; color: #475569; }
-.lo-pill.lo-wait { background: #fffbeb; color: #92400e; }
-.lo-pill.lo-sent { background: #ecfdf5; color: #065f46; }
-.lo-history { font-size: 12px; color: #6b7280; padding: 0 4px; }
+.lo-note { font-size: 12.5px; color: var(--warning-text); margin-top: 6px; }
+.lo-extra { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); font-size: 12.5px; color: var(--foreground); }
+.lo-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; }
+.lo-label { font-size: 13px; font-weight: 700; color: var(--primary); }
+.lo-company { font-size: 13px; color: var(--foreground); }
+.lo-muted { color: var(--muted-foreground); }
+.lo-pill { font-size: 11.5px; font-weight: 700; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--secondary); color: var(--secondary-foreground); }
+.lo-pill.lo-wait { background: var(--warning-soft); color: var(--warning-soft-foreground); }
+.lo-pill.lo-sent { background: var(--success-soft); color: var(--success-soft-foreground); }
+.lo-history { font-size: 12px; color: var(--muted-foreground); padding: 0 4px; }
 .lo-history summary { cursor: pointer; padding: 2px 0; }
 .lo-history-row { padding: 2px 0; }
+.lo-history-row.is-cancelled { text-decoration: line-through; }
 @media (max-width: 600px) {
     .rx-view th, .rx-view td { padding: 4px 2px; font-size: 11.5px; }
     .lo-card-btn { margin-inline-start: 0; }
 }
+
+/* ---- The pages of an order: the list and the three steps of a new one. ---- */
+
+/* The orders list: search and the delivery filter on one row, the status tabs under it. */
+.list-toolbar { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.list-search { flex: 1 1 260px; max-width: 400px; }
+.list-filter { margin: 0; }
+.list-filter select { width: 190px; }
+.col-check { width: 44px; }
+.cell-sub { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted-foreground); }
+/* An invoice number such as TEST3k-1 must never break at its hyphen when the column is narrow. */
+td.tc-primary > b { white-space: nowrap; }
+.remain-owed { color: var(--warning-text); font-weight: 700; }
+.remain-refund { display: inline-flex; align-items: center; gap: 4px; color: var(--danger); font-weight: 700; }
+.remain-done { display: inline-flex; align-items: center; gap: 4px; color: var(--success); font-weight: 700; }
+.paid-val { color: var(--success); font-weight: 600; }
+.total-val { font-weight: 700; }
+.badge-stack { display: flex; flex-wrap: wrap; gap: 4px; }
+
+/* What is selected for a bulk status change. */
+.bulk-bar { background: var(--accent); border-color: color-mix(in srgb, var(--primary) 30%, var(--border)); margin-bottom: 14px; }
+.bulk-bar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; color: var(--accent-foreground); }
+.bulk-bar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bulk-bar-actions select { width: 150px; }
+.bulk-chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.bulk-chips .info-chip { background: var(--card); color: var(--foreground); border: 1px solid var(--border); }
+
+/* The three steps of a new order. */
+.wizard-step .step-num .icon { width: 14px; height: 14px; }
+.order-chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+.info-chip .icon { width: 15px; height: 15px; color: var(--muted-foreground); }
+.wizard-footer .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+.page-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* The items already in the draft (step 2). */
+.draft-list { margin-bottom: 22px; }
+.draft-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+.draft-title .icon { color: var(--success); }
+.draft-item { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; background: var(--muted); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 8px; }
+.draft-item-main { flex: 1 1 260px; min-width: 0; cursor: pointer; }
+.draft-item-name { font-size: 13.5px; font-weight: 600; margin-inline-start: 6px; }
+.draft-item-total { font-size: 15px; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.draft-item-actions { display: flex; align-items: center; gap: 8px; }
+.draft-item-actions form { display: inline-flex; }
+.total-strip { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--accent); color: var(--accent-foreground); border-radius: var(--radius-sm); padding: 12px 16px; margin-top: 8px; font-size: 13.5px; font-weight: 600; }
+.total-strip strong { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* The item-type picker: three large cards that are real radio buttons, so the form posts the
+   type as it always did and the keyboard works like any radio group. */
+.type-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.type-card { position: relative; display: block; margin: 0; cursor: pointer; }
+.type-card input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.type-card-body {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    height: 100%; min-height: 108px; padding: 16px 12px; text-align: center;
+    background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius);
+    transition: border-color .15s, background-color .15s, box-shadow .15s;
+}
+.type-card-icon {
+    width: 44px; height: 44px; border-radius: var(--radius-sm); flex-shrink: 0;
+    background: var(--muted); color: var(--muted-foreground);
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background-color .15s, color .15s;
+}
+.type-card-icon .icon { width: 24px; height: 24px; }
+.type-card-title { font-size: 14px; font-weight: 600; line-height: 1.45; color: var(--foreground); }
+.type-card:hover .type-card-body { border-color: var(--ring); }
+.type-card input:checked + .type-card-body { border-color: var(--primary); background: var(--accent); box-shadow: 0 0 0 1px var(--primary); }
+.type-card input:checked + .type-card-body .type-card-icon { background: var(--primary); color: var(--primary-foreground); }
+.type-card input:checked + .type-card-body .type-card-title { color: var(--accent-foreground); }
+.type-card input:focus-visible + .type-card-body { outline: 2px solid var(--ring); outline-offset: 2px; }
+@media (max-width: 640px) {
+    .type-cards { grid-template-columns: 1fr; gap: 8px; }
+    .type-card-body { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 0; padding: 12px 14px; text-align: right; }
+}
+
+.check-row { display: flex; align-items: center; gap: 10px; margin: 0; cursor: pointer; font-weight: 600; }
+.collapsible-btn .chevron { display: inline-flex; color: var(--muted-foreground); transition: transform .2s; }
+.collapsible-btn[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+/* A toggle button (زبون عابر) that shows a tick while it is on. */
+.btn .pressed-mark { display: none; }
+.btn[aria-pressed="true"] .pressed-mark { display: inline-flex; }
+
 
 /* ---- طلبية العدسات (v26 UI): header counts, a card per company, the three-step bar, then a
    table whose columns line up from row to row. Page-only classes are lop-*; lo-* belongs to the
@@ -1261,13 +1384,13 @@ tr.row-hl td { background: #eff6ff; }
     .lop-actions .btn + .btn { margin-inline-start: 0; }
 }
 
-/* ---- «نفس كشف الفاتورة» (v25): the invoice's prescription, locked on a new item. ---- */
+/* ---- «نفس كشف الفاتورة»: the invoice's prescription, locked on a new item. ---- */
 .rx-same { margin-bottom: 10px; }
-.rx-same-check { display: flex; align-items: center; gap: 8px; font-weight: 700; color: #1e3a5f; cursor: pointer; min-height: 36px; }
+.rx-same-check { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--primary); cursor: pointer; min-height: 36px; }
 .rx-same-check input { width: 18px; height: 18px; margin: 0; }
-[data-rx-form].rx-locked input[data-rx] { background: #f1f5f9; color: #475569; cursor: default; }
+[data-rx-form].rx-locked input[data-rx] { background: var(--muted); color: var(--muted-foreground); cursor: default; }
 /* A row turned to the + cylinder way (rx-form.js): what happened, and the button to undo it. */
-.rx-note { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; margin-top: 6px; padding: 6px 10px; border: 1px solid #fde68a; border-radius: 8px; background: #fffbeb; color: #92400e; font-size: 12px; }
+.rx-note { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; margin-top: 6px; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent); border-radius: var(--radius-sm); background: var(--warning-soft); color: var(--warning-soft-foreground); font-size: 12.5px; }
 /* The line always keeps its place and height, so the buttons under it never move under a press. */
 .rx-note > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rx-note > button { flex: 0 0 auto; white-space: nowrap; }

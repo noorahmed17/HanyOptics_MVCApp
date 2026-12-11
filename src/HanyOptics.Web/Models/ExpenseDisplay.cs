@@ -82,8 +82,8 @@ public static class ExpenseDisplay
 
     public static (string Css, string Label) OrderStatus(string status) => status switch
     {
-        "sold" => ("badge-sold", "تم البيع"),
-        "ready" => ("badge-ready", "جاهز"),
+        "sold" => ("badge-sold", "قيد التجهيز"),
+        "ready" => ("badge-ready", "جاهز للاستلام"),
         "delivered" => ("badge-delivered", "تم التسليم"),
         "cancelled" => ("badge-cancelled", "ملغي"),
         _ => ("badge-user", status)

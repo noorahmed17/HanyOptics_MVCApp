@@ -419,8 +419,8 @@ public class CorrectionService : ICorrectionService
             "final" => "باقي",
             "full" => "كامل",
             "refund" => "استرجاع",
-            "sold" => "تم البيع",
-            "ready" => "جاهز",
+            "sold" => "قيد التجهيز",
+            "ready" => "جاهز للاستلام",
             "delivered" => "تم التسليم",
             "cancelled" => "ملغي",
             _ => text

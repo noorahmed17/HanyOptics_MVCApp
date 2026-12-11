@@ -151,7 +151,7 @@
         const lineBtn = document.createElement('button');
         lineBtn.type = 'button';
         lineBtn.className = 'btn btn-outline btn-sm';
-        lineBtn.textContent = 'رجّعه زي الدكتور';
+        lineBtn.textContent = 'أعده كما كتبه الطبيب';
         lineBtn.tabIndex = -1;
         line.append(lineText, lineBtn);
         noteHost.appendChild(line);
@@ -165,29 +165,29 @@
                 const cyl = Object.keys(AXIS_OF).find(c => AXIS_OF[c] === key);
                 if (cyl) {
                     const c = parse(box[cyl].value);
-                    if (c.value !== undefined && c.value !== 0) return 'اكتب المحور (AXIS) — فيه أسطواني من غير محور';
+                    if (c.value !== undefined && c.value !== 0) return 'اكتب المحور (AXIS)، فقد كُتبت قيمة للأسطواني بدون محور';
                 }
                 return '';
             }
-            if (p.bad) return 'القيمة المكتوبة غير مفهومة — اكتب رقمًا فقط';
+            if (p.bad) return 'القيمة المكتوبة غير مفهومة، اكتب رقماً فقط';
 
             if (SPH.includes(key)) {
                 if (p.value < -30 || p.value > 30 || !isMultiple(p.value, 4))
-                    return 'الكروي (SPH) لازم يكون بين -30 و+30 ومن مضاعفات 0.25';
-                if (p.value !== 0 && !p.signed) return 'اكتب الإشارة (+ أو -) قبل الرقم، زي +1.50 أو -2.25';
+                    return 'يجب أن يكون الكروي (SPH) بين -30 و+30 ومن مضاعفات 0.25';
+                if (p.value !== 0 && !p.signed) return 'اكتب الإشارة (+ أو -) قبل الرقم، مثل +1.50 أو -2.25';
             } else if (CYL.includes(key)) {
                 if (p.value < -10 || p.value > 10 || !isMultiple(p.value, 4))
-                    return 'الأسطواني (CYL) لازم يكون بين -10 و+10 ومن مضاعفات 0.25';
-                if (p.value !== 0 && !p.signed) return 'اكتب الإشارة (+ أو -) قبل الرقم، زي +0.75 أو -0.50';
+                    return 'يجب أن يكون الأسطواني (CYL) بين -10 و+10 ومن مضاعفات 0.25';
+                if (p.value !== 0 && !p.signed) return 'اكتب الإشارة (+ أو -) قبل الرقم، مثل +0.75 أو -0.50';
             } else if (AXIS.includes(key)) {
                 if (!/^\d+$/.test(clean(box[key].value)) || p.value < 0 || p.value > 180)
-                    return 'المحور (AXIS) لازم يكون رقمًا صحيحًا بين 0 و180';
+                    return 'يجب أن يكون المحور (AXIS) رقماً صحيحاً بين 0 و180';
             } else if (key === 'add') {
                 if (p.value < 0.25 || p.value > 4 || !isMultiple(p.value, 4))
-                    return 'ADD لازم يكون بين 0.25 و4.00 ومن مضاعفات 0.25';
+                    return 'يجب أن تكون قيمة ADD بين 0.25 و4.00 ومن مضاعفات 0.25';
             } else if (PD.includes(key)) {
                 if (p.value < 40 || p.value > 80 || !isMultiple(p.value, 2))
-                    return 'PD لازم يكون بين 40 و80 ومن مضاعفات 0.5، زي 64 أو 62.5';
+                    return 'يجب أن تكون قيمة PD بين 40 و80 ومن مضاعفات 0.5، مثل 64 أو 62.5';
             }
             return '';
         }
@@ -360,11 +360,11 @@
                 const rows = plusRows();
                 if (rows.length > 0) {
                     text = 'مكتوب بالإشارتين + (' + rows.map(rowLabel).join('، ') + ')';
-                    button = 'رجّعه زي الدكتور';
+                    button = 'أعده كما كتبه الطبيب';
                 }
             } else if (anyQualifies()) {
-                text = 'مكتوب زي الدكتور';
-                button = 'حوّله للإشارتين +';
+                text = 'مكتوب كما كتبه الطبيب';
+                button = 'حوِّله إلى الإشارتين +';
             }
             // The line keeps its place and its height whether or not it has anything to say, so
             // the buttons below it never move under a press.

@@ -10,7 +10,7 @@
 
     static string TypeLabel(HanyOptics.Domain.Enums.OrderItemType t) => t switch
     {
-        HanyOptics.Domain.Enums.OrderItemType.FrameLenses => "إطار+عدسات",
+        HanyOptics.Domain.Enums.OrderItemType.FrameLenses => "إطار وعدسات",
         HanyOptics.Domain.Enums.OrderItemType.FrameOnly => "إطار فقط",
         HanyOptics.Domain.Enums.OrderItemType.LensesReplace => "استبدال عدسات",
         _ => t.ToString()
@@ -26,37 +26,27 @@
 }
 
 <div class="page-header">
-    <span class="page-header-title disabled" title="أكمل الطلب الحالي أو ألغه أولاً لبدء طلب جديد">➕ طلب جديد</span>
+    <div>
+        <h2><span class="page-header-title disabled" title="أكمل الطلب الحالي أو ألغه أولاً لبدء طلب جديد">طلب جديد</span></h2>
+        <p class="page-subtitle">الخطوة الثانية: بنود الطلب والكشف.</p>
+    </div>
     <form asp-action="Cancel" method="post" onsubmit="return confirm('سيتم إلغاء هذا الطلب. هل أنت متأكد؟');">
         <button type="submit" class="btn btn-outline">إلغاء</button>
     </form>
 </div>
 
-<div class="wizard-steps">
-    <div class="wizard-step done">
-        <div class="step-num">١</div>
-        <div class="step-label">العميل</div>
-    </div>
-    <div class="wizard-step active">
-        <div class="step-num">٢</div>
-        <div class="step-label">البيانات والروشتة</div>
-    </div>
-    <div class="wizard-step">
-        <div class="step-num">٣</div>
-        <div class="step-label">الدفع والتأكيد</div>
-    </div>
-</div>
+<partial name="_OrderSteps" model="2" />
 
 <div class="wizard-content">
-    <div class="flex gap-2 mb-3 flex-wrap items-center">
-        <span class="info-chip">📄 <bdi>@draft.InvoiceNumber</bdi></span>
+    <div class="order-chips">
+        <span class="info-chip"><partial name="_Icon" model='"file-text"' /> <bdi>@draft.InvoiceNumber</bdi></span>
         @if (!string.IsNullOrWhiteSpace(draft.Phone))
         {
-            <span class="info-chip">📱 @draft.Phone</span>
+            <span class="info-chip"><partial name="_Icon" model='"phone"' /> @draft.Phone</span>
         }
         @if (!string.IsNullOrWhiteSpace(draft.CustomerName))
         {
-            <span class="info-chip">👤 @draft.CustomerName</span>
+            <span class="info-chip"><partial name="_Icon" model='"user"' /> @draft.CustomerName</span>
         }
     </div>
 
@@ -74,38 +64,38 @@
 
     @if (draft.Items.Any())
     {
-        <div id="itemsListSection" style="margin-bottom:20px">
-            <div style="font-size:13px;font-weight:700;color:#374151;margin-bottom:8px">✅ البنود المضافة</div>
+        <div id="itemsListSection" class="draft-list">
+            <div class="draft-title"><partial name="_Icon" model='"check-circle"' /> البنود المضافة</div>
             @* Each row opens for correction. Editing and removing both act on the draft in
                the session only - the order is still written in one piece at step 3. *@
             @for (var i = 0; i < draft.Items.Count; i++)
             {
                 var item = draft.Items[i];
                 var index = i;
-                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px">
-                    <div class="clickable" style="flex:1" onclick="openEditItemModal(@index)" title="اضغط للتعديل">
-                        <span class="badge @TypeBadgeClass(item.ItemType)" style="margin-left:6px">@TypeLabel(item.ItemType)</span>
-                        <span style="font-size:13px;font-weight:600">@(item.FrameLabel ?? item.ExternalFrameNotes ?? (item.LensDescription is null ? null : HanyOptics.BusinessLogic.Models.LensDescriptions.Format(item.LensDescription, item.LensDescriptionLeft)) ?? "—")</span>
+                <div class="draft-item">
+                    <div class="clickable draft-item-main" onclick="openEditItemModal(@index)" title="اضغط للتعديل">
+                        <span class="badge @TypeBadgeClass(item.ItemType)">@TypeLabel(item.ItemType)</span>
+                        <span class="draft-item-name">@(item.FrameLabel ?? item.ExternalFrameNotes ?? (item.LensDescription is null ? null : HanyOptics.BusinessLogic.Models.LensDescriptions.Format(item.LensDescription, item.LensDescriptionLeft)) ?? "—")</span>
                         @if (HanyOptics.BusinessLogic.Models.LensOrderRules.ShouldWrite(item, !item.IsEmpty))
                         {
-                            <div class="text-sm text-muted" style="margin-top:4px">@HanyOptics.BusinessLogic.Models.LensOrderStatuses.Label(item.LensOrderStatus)@(item.LensSupplierName is null ? "" : " — " + item.LensSupplierName)@(item.LensOrderStatus != HanyOptics.BusinessLogic.Models.LensOrderStatuses.Stock && item.LensEyes is not null ? " — " + HanyOptics.BusinessLogic.Models.LensEyes.Label(item.LensEyes) : "")@(HanyOptics.BusinessLogic.Models.LensEyes.OtherFromStock(item.LensEyes, item) is { } otherEye && item.LensOrderStatus != HanyOptics.BusinessLogic.Models.LensOrderStatuses.Stock ? " · " + otherEye + " من المخزن" : "")</div>
+                            <div class="text-sm text-muted mt-1">@HanyOptics.BusinessLogic.Models.LensOrderStatuses.Label(item.LensOrderStatus)@(item.LensSupplierName is null ? "" : " — " + item.LensSupplierName)@(item.LensOrderStatus != HanyOptics.BusinessLogic.Models.LensOrderStatuses.Stock && item.LensEyes is not null ? " — " + HanyOptics.BusinessLogic.Models.LensEyes.Label(item.LensEyes) : "")@(HanyOptics.BusinessLogic.Models.LensEyes.OtherFromStock(item.LensEyes, item) is { } otherEye && item.LensOrderStatus != HanyOptics.BusinessLogic.Models.LensOrderStatuses.Stock ? " · " + otherEye + " من المخزن" : "")</div>
                         }
                     </div>
-                    <span style="font-size:15px;font-weight:800;color:#1a56db">@Money(item.ItemTotal)</span>
-                    <div class="flex items-center gap-2">
-                        <button type="button" class="btn btn-outline btn-sm" onclick="openEditItemModal(@index)">✏️ تعديل</button>
+                    <span class="draft-item-total">@Money(item.ItemTotal)</span>
+                    <div class="draft-item-actions">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="openEditItemModal(@index)"><partial name="_Icon" model='"edit"' /> تعديل</button>
                         <form asp-action="RemoveDraftItem" asp-route-index="@index" method="post"
-                              onsubmit="return confirm('حذف هذا البند من الطلب؟');" style="display:inline">
+                              onsubmit="return confirm('حذف هذا البند من الطلب؟');">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="key" value="@item.Key" />
-                            <button type="submit" class="btn btn-outline btn-sm" style="color:#dc2626" title="حذف البند">🗑️</button>
+                            <button type="submit" class="btn btn-outline-danger btn-sm btn-icon" title="حذف البند" aria-label="حذف البند"><partial name="_Icon" model='"trash"' /></button>
                         </form>
                     </div>
                 </div>
             }
-            <div style="background:#eff6ff;border-radius:8px;padding:10px 14px;margin-top:8px;display:flex;justify-content:space-between;align-items:center">
-                <span style="font-size:13px;color:#1e40af">إجمالي البنود حتى الآن</span>
-                <span style="font-size:18px;font-weight:800;color:#1a56db">@Money(draft.TotalAmount)</span>
+            <div class="total-strip">
+                <span>إجمالي البنود حتى الآن</span>
+                <strong>@Money(draft.TotalAmount)</strong>
             </div>
         </div>
     }
@@ -114,19 +104,18 @@
         <input type="hidden" asp-for="DoctorId" />
 
         <div class="form-group">
-            <label>👤 اسم الزبون على الفاتورة </label>
-            <input asp-for="CustomerNameOnInvoice" placeholder="الاسم اللي هيتطبع على الفاتورة" />
-            @* <div class="form-hint">ممكن يختلف عن اسم السجل — مثال: أحمد ماهر (ابن الزبون المسجّل)</div> *@
+            <label>اسم الزبون على الفاتورة</label>
+            <input asp-for="CustomerNameOnInvoice" placeholder="الاسم الذي سيُطبع على الفاتورة" />
         </div>
 
         <partial name="_ItemFormFields" model="Model" />
 
         <div class="wizard-footer">
-            <a class="btn btn-outline" asp-action="New">→ رجوع</a>
-            <div class="flex gap-2">
-                <button type="submit" name="SubmitAction" value="add" class="btn btn-outline" title="أضف هذا البند وابدأ بند جديد">+ إضافة بند آخر</button>
+            <a class="btn btn-outline" asp-action="New"><partial name="_Icon" model='"arrow-right"' /> رجوع</a>
+            <div class="btn-group">
+                <button type="submit" name="SubmitAction" value="add" class="btn btn-outline" title="أضف هذا البند وابدأ بنداً جديداً"><partial name="_Icon" model='"plus"' /> إضافة بند آخر</button>
                 <button type="submit" name="SubmitAction" value="next" class="btn btn-primary btn-lg"
-                        onclick="allowNextWithoutNewItem(this)">التالي — الدفع ←</button>
+                        onclick="allowNextWithoutNewItem(this)">التالي: الدفع <partial name="_Icon" model='"arrow-left"' /></button>
             </div>
         </div>
     </form>

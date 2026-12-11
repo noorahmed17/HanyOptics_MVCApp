@@ -6,7 +6,10 @@
 }
 
 <div class="page-header">
-    <a class="page-header-title" asp-action="New">➕ طلب جديد</a>
+    <div>
+        <h2><a class="page-header-title" asp-action="New">طلب جديد</a></h2>
+        <p class="page-subtitle">الخطوة الأولى: بيانات الزبون والفاتورة.</p>
+    </div>
     @* Has to POST to Cancel, not just link away. A link leaves the draft sitting in the
        session, so the invoice number and customer details come straight back the next
        time this page is opened - which reads as إلغاء having done nothing. Steps 2 and 3
@@ -16,20 +19,7 @@
     </form>
 </div>
 
-<div class="wizard-steps">
-    <div class="wizard-step active">
-        <div class="step-num">١</div>
-        <div class="step-label">العميل</div>
-    </div>
-    <div class="wizard-step">
-        <div class="step-num">٢</div>
-        <div class="step-label">البيانات والروشتة</div>
-    </div>
-    <div class="wizard-step">
-        <div class="step-num">٣</div>
-        <div class="step-label">الدفع والتأكيد</div>
-    </div>
-</div>
+<partial name="_OrderSteps" model="1" />
 
 <div class="wizard-content">
     @if (!ViewData.ModelState.IsValid)
@@ -49,41 +39,43 @@
 
         <div class="form-row">
             <div class="form-group">
-                <label asp-for="Phone">📱 رقم الهاتف</label>
+                <label asp-for="Phone">رقم الهاتف</label>
                 <input type="tel" asp-for="Phone" id="phoneInput" placeholder="01XXXXXXXXX" maxlength="11" autocomplete="off" />
                 <span asp-validation-for="Phone" class="field-error"></span>
-                <div class="form-hint">يُملأ اسم الزبون تلقائياً إذا كان الرقم مسجلاً من قبل</div>
+                <div class="form-hint">يظهر اسم الزبون تلقائياً إذا كان الرقم مسجلاً من قبل.</div>
             </div>
             <div class="form-group">
-                <label asp-for="CustomerName">👤 اسم الزبون</label>
+                <label asp-for="CustomerName">اسم الزبون</label>
                 <input asp-for="CustomerName" id="customerNameInput" placeholder="اسم الزبون (اختياري)" />
-                <div class="form-hint">اختياري — يمكن تركه فارغاً</div>
+                <div class="form-hint">اختياري، ويمكن تركه فارغاً.</div>
             </div>
         </div>
 
         <div class="form-group">
-            <button type="button" class="btn btn-outline" id="walkInBtn">🚶 زبون عابر</button>
-            <div class="form-hint">لو الزبون مش سايب رقم ولا اسم — هيتسجل باسم "زبون عابر"</div>
+            <button type="button" class="btn btn-outline" id="walkInBtn" aria-pressed="false">
+                <partial name="_Icon" model='"user"' /> <span>زبون عابر</span> <span class="pressed-mark"><partial name="_Icon" model='"check"' /></span>
+            </button>
+            <div class="form-hint">إذا لم يترك الزبون رقماً ولا اسماً، يُسجَّل باسم «زبون عابر».</div>
         </div>
 
         <div class="form-row">
             <div class="form-group">
-                <label asp-for="InvoiceNumber">📄 رقم الفاتورة *</label>
+                <label asp-for="InvoiceNumber">رقم الفاتورة <span class="req">*</span></label>
                 <input asp-for="InvoiceNumber" placeholder="مثال: 2026-150" required />
                 <span asp-validation-for="InvoiceNumber" class="field-error"></span>
-                <div class="form-hint">يُكتب يدوياً من دفتر الفواتير</div>
+                <div class="form-hint">يُكتب يدوياً من دفتر الفواتير.</div>
             </div>
             <div class="form-group">
-                <label asp-for="DeliveryType">🚚 نوع التسليم</label>
+                <label asp-for="DeliveryType">نوع التسليم</label>
                 <select asp-for="DeliveryType">
-                    <option value="Normal">عادي (العدسات تحتاج وقت)</option>
-                    <option value="Immediate">فوري (شمسية / إطار فقط)</option>
+                    <option value="Normal">عادي (العدسات تحتاج وقتاً)</option>
+                    <option value="Immediate">فوري (نظارة شمسية أو إطار فقط)</option>
                 </select>
             </div>
         </div>
 
         <div class="form-group">
-            <label asp-for="DoctorId">🩺 الطبيب المُحوِّل (ينطبق على كل بنود الطلب)</label>
+            <label asp-for="DoctorId">الطبيب المُحوِّل</label>
             <select asp-for="DoctorId">
                 <option value="">— بدون طبيب —</option>
                 @foreach (var d in doctors.Doctors)
@@ -91,12 +83,12 @@
                     <option value="@d.DoctorId">د. @d.Name@(string.IsNullOrEmpty(d.Clinic) ? "" : $" — {d.Clinic}")</option>
                 }
             </select>
-            <div class="form-hint">يُحفظ على كل بند من بنود هذه الفاتورة</div>
+            <div class="form-hint">ينطبق على كل بنود الطلب، ويُحفظ على كل بند من بنود هذه الفاتورة.</div>
         </div>
 
         <div class="wizard-footer">
             <div></div>
-            <button type="submit" class="btn btn-primary btn-lg">التالي — بيانات الطلب ←</button>
+            <button type="submit" class="btn btn-primary btn-lg">التالي: بيانات الطلب <partial name="_Icon" model='"arrow-left"' /></button>
         </div>
     </form>
 </div>
@@ -122,7 +114,8 @@
                 walkInInput.value = on ? 'true' : 'false';
                 walkInBtn.classList.toggle('btn-primary', on);
                 walkInBtn.classList.toggle('btn-outline', !on);
-                walkInBtn.textContent = on ? '✅ زبون عابر' : '🚶 زبون عابر';
+                // The label and its icons are in the markup; the tick shows from aria-pressed.
+                walkInBtn.setAttribute('aria-pressed', on);
 
                 if (on) {
                     // Cancel any in-flight lookup so it can't overwrite the placeholder.

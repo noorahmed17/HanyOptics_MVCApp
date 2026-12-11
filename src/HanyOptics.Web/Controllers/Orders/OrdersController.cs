@@ -213,7 +213,7 @@ public class OrdersController : Controller
             // An old prescription the item took from the invoice can fail the checks too; its
             // boxes are hidden here, so say where it can be corrected.
             if (model.UseOrderPrescription && model.ItemType != OrderItemType.FrameOnly)
-                ExplainInheritedRxErrors(outcome.FieldErrors, "صلّحه الأول من البند اللي فيه الكشف (زرار «تعديل»).");
+                ExplainInheritedRxErrors(outcome.FieldErrors, "صحِّحه أولًا من البند الذي فيه الكشف (زر «تعديل»).");
 
             await PrepareItemStepAsync(draft);
             return View(model);
@@ -226,7 +226,7 @@ public class OrdersController : Controller
             && PrescriptionInput.OfInvoice(draft.Items) is null)
         {
             var earlierLens = DraftOtherLensIndexes(draft, -1);
-            var refusal = OthersCannotCarry(draft, earlierLens, added, "وبعدين اكتب البند ده تاني.");
+            var refusal = OthersCannotCarry(draft, earlierLens, added, "ثم اكتب هذا البند من جديد.");
             if (refusal is not null)
             {
                 ModelState.AddModelError(string.Empty, refusal);
@@ -354,7 +354,7 @@ public class OrdersController : Controller
             if (inherited)
             {
                 if (outcome is not null)
-                    ExplainInheritedRxErrors(outcome.FieldErrors, "صلّحه الأول من البند اللي فيه الكشف (زرار «تعديل»).");
+                    ExplainInheritedRxErrors(outcome.FieldErrors, "صحِّحه أولًا من البند الذي فيه الكشف (زر «تعديل»).");
                 model.Clear();
                 ResetPrescriptionState();
                 // A type the SERVER filled in from those figures goes with them: the retry suggests
@@ -381,7 +381,7 @@ public class OrdersController : Controller
         // Checked before anything is changed, so a refusal leaves the whole draft as it was.
         if (handOn)
         {
-            var refusal = OthersCannotCarry(draft, otherLens, outcome.Item!, "وبعدين رجّع الكشف.");
+            var refusal = OthersCannotCarry(draft, otherLens, outcome.Item!, "ثم أعد الكشف.");
             if (refusal is not null)
             {
                 ModelState.AddModelError(string.Empty, refusal);
@@ -508,7 +508,7 @@ public class OrdersController : Controller
         foreach (var other in others)
         {
             if (LensOrderRules.Validate(draft.Items[other], !source.IsEmpty).Count > 0)
-                return $"البند رقم {other + 1} محتاج نوع النظارة والشركة قبل ما يتحط عليه كشف — عدّله الأول {thenDo}";
+                return $"البند رقم {other + 1} يحتاج إلى نوع النظارة والشركة قبل إضافة الكشف إليه — عدّله أولًا {thenDo}";
         }
         return null;
     }
@@ -543,7 +543,7 @@ public class OrdersController : Controller
             {
                 // The box's own message ends with an instruction to type into the (hidden) box.
                 var what = message.Split(" — ")[0];
-                ModelState.AddModelError(string.Empty, $"كشف الفاتورة نفسه فيه غلطة: {what} — {whereToFix}");
+                ModelState.AddModelError(string.Empty, $"كشف الفاتورة نفسه فيه خطأ: {what} — {whereToFix}");
                 return;
             }
         }
@@ -572,7 +572,7 @@ public class OrdersController : Controller
             return true;
 
         // Same wording as the other «page is old» refusals.
-        const string changed = "كشف الفاتورة اتغيّر من شاشة تانية — راجع الأرقام واحفظ تاني.";
+        const string changed = "تغيّر كشف الفاتورة من شاشة أخرى — راجع الأرقام ثم احفظ من جديد.";
 
         // The invoice has ONE prescription and no item may carry another: once the invoice has
         // one, a new lens item takes it. A page drawn before that (no prescription yet, boxes
@@ -597,7 +597,7 @@ public class OrdersController : Controller
             model.UseOrderPrescription = false;
             ResetPrescriptionState();
             ModelState.AddModelError(string.Empty,
-                deletedMessage ?? "كشف الفاتورة اتمسح من شاشة تانية — اكتب كشف البند ده لو محتاج واحفظ تاني.");
+                deletedMessage ?? "حُذف كشف الفاتورة من شاشة أخرى — اكتب كشف هذا البند إن لزم، ثم احفظ من جديد.");
             return false;
         }
 
@@ -837,12 +837,12 @@ public class OrdersController : Controller
         // When the invoice's prescription was deleted in another tab, the redrawn form has no
         // boxes either - so the message must not tell the user to type one here.
         var invoiceChanged = !ApplyInvoicePrescription(model, invoiceRx, fromCard
-            ? "كشف الفاتورة اتمسح من شاشة تانية — احفظ البند تاني، واكتب الكشف من «كشف الفاتورة» في نافذة الطلب."
+            ? "حُذف كشف الفاتورة من شاشة أخرى — احفظ البند من جديد، ثم اكتب الكشف من «كشف الفاتورة» في نافذة الطلب."
             : null);
         var rxRefused = !invoiceChanged && fromCard && model.ItemType != OrderItemType.FrameOnly && !model.IsEmpty;
         if (rxRefused)
             ModelState.AddModelError(string.Empty,
-                "الكشف بيتكتب مرة واحدة للفاتورة كلها — ضيف البند من غير كشف، وبعدين اكتبه من «كشف الفاتورة» في نافذة الطلب.");
+                "يُكتب الكشف مرة واحدة للفاتورة كلها — أضف البند بلا كشف، ثم اكتبه من «كشف الفاتورة» في نافذة الطلب.");
 
         var outcome = invoiceChanged || rxRefused || HasUnreadableValues()
             ? null
@@ -850,7 +850,7 @@ public class OrdersController : Controller
 
         if (outcome is { Succeeded: true })
         {
-            TempData["BulkStatusMessage"] = "تم إضافة البند للطلب بنجاح";
+            TempData["BulkStatusMessage"] = "تمت إضافة البند إلى الطلب بنجاح";
             return RedirectToAction(nameof(Index), new { openOrder = id });
         }
 
@@ -862,7 +862,7 @@ public class OrdersController : Controller
             // An old prescription taken from the invoice can fail the checks; its boxes are
             // hidden here, so say where it can be corrected.
             if (model.UseOrderPrescription && model.ItemType != OrderItemType.FrameOnly)
-                ExplainInheritedRxErrors(outcome.FieldErrors, "صلّحه من «كشف الفاتورة» في نافذة الطلب.");
+                ExplainInheritedRxErrors(outcome.FieldErrors, "صحِّحه من «كشف الفاتورة» في نافذة الطلب.");
 
             if (!string.IsNullOrWhiteSpace(outcome.ErrorMessage))
                 ModelState.AddModelError(string.Empty, outcome.ErrorMessage);

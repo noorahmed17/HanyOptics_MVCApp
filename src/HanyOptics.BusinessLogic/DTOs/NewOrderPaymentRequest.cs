@@ -10,6 +10,6 @@ public class NewOrderPaymentRequest
 
     // Nullable so "left blank" (invalid) is distinguishable from "typed 0" (valid - means
     // no payment yet, the order still completes with paid_amount = 0).
-    [Required(ErrorMessage = "أدخل المبلغ المدفوع — اكتب ٠ لو لسه معندوش دفعة")]
+    [Required(ErrorMessage = "أدخل المبلغ المدفوع — اكتب ٠ إن لم تُسجَّل دفعة بعد")]
     public decimal? Amount { get; set; }
 }

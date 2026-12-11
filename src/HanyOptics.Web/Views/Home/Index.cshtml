@@ -16,9 +16,9 @@
 
     static string StatusLabel(OrderStatus s) => s switch
     {
-        OrderStatus.Sold => "بيع",
-        OrderStatus.Ready => "جاهز",
-        OrderStatus.Delivered => "تسليم",
+        OrderStatus.Sold => "قيد التجهيز",
+        OrderStatus.Ready => "جاهز للاستلام",
+        OrderStatus.Delivered => "تم التسليم",
         OrderStatus.Cancelled => "ملغي",
         _ => s.ToString()
     };

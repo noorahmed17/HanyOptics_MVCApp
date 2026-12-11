@@ -535,9 +535,9 @@ public class OrderService : IOrderService
         {
             var typed = lensDescriptionLeft?.Trim();
             if (string.IsNullOrEmpty(typed))
-                return StagedEditOutcome.Failure("اكتب نوع العين الشمال");
+                return StagedEditOutcome.Failure("اكتب نوع عدسة العين اليسرى");
             if (typed.Length > 200)
-                return StagedEditOutcome.Failure("نوع العين الشمال أطول من 200 حرف");
+                return StagedEditOutcome.Failure("نوع عدسة العين اليسرى أطول من 200 حرف");
             if (!string.Equals(typed, lensDescription.Trim(), StringComparison.OrdinalIgnoreCase))
                 left = typed;
         }
@@ -651,7 +651,7 @@ public class OrderService : IOrderService
 
         if (orderStatus == OrderStatus.Ready)
             return StagedEditOutcome.Failure(
-                "الطلب جاهز للتسليم — إلغاء بند في الحالة دي قرار إداري ولازم يتعمل يدوياً");
+                "الطلب جاهز للاستلام — إلغاء بند في هذه الحالة قرار إداري ويجب إجراؤه يدويًا");
 
         // Worth saying up front rather than letting it come as a surprise after تأكيد:
         // sp_cancel_order_item cancels the whole order once nothing active is left in it.
@@ -663,7 +663,7 @@ public class OrderService : IOrderService
             + (disposition == CancelledFrameDisposition.Damage ? " (الإطار تالف)" : " (إرجاع الإطار للمخزون)");
 
         if (otherActiveItems == 0)
-            summary += " ⚠️ آخر بند نشط — سيُلغى الطلب بالكامل";
+            summary += " — تنبيه: هذا آخر بند نشط، وسيُلغى الطلب بالكامل";
 
         if (!string.IsNullOrWhiteSpace(notes))
             summary += $" ({notes})";
@@ -997,9 +997,9 @@ public class OrderService : IOrderService
 
     private static string StatusLabel(OrderStatus s) => s switch
     {
-        OrderStatus.Sold => "بيع",
-        OrderStatus.Ready => "جاهز",
-        OrderStatus.Delivered => "تسليم",
+        OrderStatus.Sold => "قيد التجهيز",
+        OrderStatus.Ready => "جاهز للاستلام",
+        OrderStatus.Delivered => "تم التسليم",
         OrderStatus.Cancelled => "ملغي",
         _ => s.ToString()
     };

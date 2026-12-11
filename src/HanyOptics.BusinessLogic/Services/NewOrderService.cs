@@ -202,9 +202,9 @@ public class NewOrderService : INewOrderService
         {
             var left = request.LensDescriptionLeft?.Trim();
             if (string.IsNullOrEmpty(left))
-                errors[nameof(request.LensDescriptionLeft)] = "اكتب نوع العين الشمال";
+                errors[nameof(request.LensDescriptionLeft)] = "اكتب نوع عدسة العين اليسرى";
             else if (left.Length > 200)
-                errors[nameof(request.LensDescriptionLeft)] = "نوع العين الشمال أطول من 200 حرف";
+                errors[nameof(request.LensDescriptionLeft)] = "نوع عدسة العين اليسرى أطول من 200 حرف";
             else if (!string.Equals(left, request.LensDescription?.Trim(), StringComparison.OrdinalIgnoreCase))
                 lensDescriptionLeft = left;
         }
@@ -232,7 +232,7 @@ public class NewOrderService : INewOrderService
             {
                 lensSupplierName = await GetLensCompanyNameAsync(supplierId);
                 if (lensSupplierName is null)
-                    errors[nameof(request.LensSupplierId)] = "شركة العدسات غير موجودة — اختارها من القايمة";
+                    errors[nameof(request.LensSupplierId)] = "شركة العدسات غير موجودة — اخترها من القائمة";
             }
         }
 
