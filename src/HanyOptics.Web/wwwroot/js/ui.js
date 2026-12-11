@@ -91,4 +91,70 @@
             if (e.key === "Escape" && isOpen()) setOpen(false, true);
         });
     });
+
+    // ── Tabs ─────────────────────────────────────────────────────────────
+    // Any block marked data-tabs that holds a [role=tablist] of [role=tab] buttons, each with
+    // aria-controls pointing at a [role=tabpanel]. The server renders the first tab selected
+    // and the other panels hidden; this only switches between them.
+    //   - click, or Left/Right/Home/End on the focused tab (Left is "next" in a right-to-left page)
+    //   - an address ending in #<panel id> opens that panel, also when it changes later
+    //   - the chosen tab is written to the address with replaceState (no history entries)
+    // Printing shows every panel (site.css), so nothing here is needed for it.
+    whenReady(function () {
+        document.querySelectorAll("[data-tabs]").forEach(initTabs);
+    });
+
+    function initTabs(box) {
+        var list = box.querySelector("[role=tablist]");
+        if (!list) return;
+        var tabs = Array.prototype.slice.call(list.querySelectorAll("[role=tab]"));
+        var rtl = getComputedStyle(box).direction === "rtl";
+
+        function panelOf(tab) {
+            return document.getElementById(tab.getAttribute("aria-controls"));
+        }
+
+        function select(tab, focus, remember) {
+            tabs.forEach(function (t) {
+                var on = t === tab;
+                t.classList.toggle("active", on);
+                t.setAttribute("aria-selected", on ? "true" : "false");
+                t.tabIndex = on ? 0 : -1;
+                var panel = panelOf(t);
+                if (panel) panel.hidden = !on;
+            });
+            if (focus) tab.focus();
+            if (remember && window.history && history.replaceState) {
+                history.replaceState(null, "", location.pathname + location.search + "#" + tab.getAttribute("aria-controls"));
+            }
+        }
+
+        function fromHash() {
+            var id = decodeURIComponent(location.hash.replace(/^#/, ""));
+            if (!id) return;
+            var tab = tabs.filter(function (t) { return t.getAttribute("aria-controls") === id; })[0];
+            if (!tab) return;
+            select(tab, false, false);
+            // The panel was hidden when the browser tried to jump to it, so do it now.
+            var panel = panelOf(tab);
+            if (panel && panel.scrollIntoView) panel.scrollIntoView();
+        }
+
+        tabs.forEach(function (tab, i) {
+            tab.addEventListener("click", function () { select(tab, false, true); });
+            tab.addEventListener("keydown", function (e) {
+                var next = -1;
+                if (e.key === "ArrowLeft") next = rtl ? i + 1 : i - 1;
+                else if (e.key === "ArrowRight") next = rtl ? i - 1 : i + 1;
+                else if (e.key === "Home") next = 0;
+                else if (e.key === "End") next = tabs.length - 1;
+                else return;
+                e.preventDefault();
+                select(tabs[(next + tabs.length) % tabs.length], true, true);
+            });
+        });
+
+        fromHash();
+        window.addEventListener("hashchange", fromHash);
+    }
 })();

@@ -35,27 +35,30 @@
 </div>
 
 @* The same day picker قفلة اليوم always had: any day can be typed or picked, not only the
-   days that already have activity. *@
-<form method="get" class="filter-bar">
-    <div class="filter-field">
+   days that already have activity. It shares one row with the note on the day's hours. *@
+<div class="day-bar">
+    <form method="get" class="day-picker">
         <label for="date">يوم العمل</label>
         <input type="date" id="date" name="date" value="@Model.BusinessDate.ToString("yyyy-MM-dd")" />
+        <button type="submit" class="btn btn-primary">عرض</button>
+        @if (!Model.IsToday)
+        {
+            <a class="btn btn-outline" asp-action="Index">اليوم الحالي</a>
+        }
+        <button type="button" class="rep-window-toggle" id="repWindowToggle" aria-expanded="false" aria-controls="repWindow" aria-label="تفاصيل ساعات يوم العمل"><partial name="_Icon" model='"info"' /></button>
+    </form>
+    @* On a phone the hours note is folded away; the small (i) button in the picker row shows it. *@
+    <div class="rep-window" id="repWindow">
+        <partial name="_Icon" model='"clock"' />
+        <span>
+            <span class="rep-window-main">يوم العمل من <b>@ExpenseDisplay.DayLabel(Model.BusinessDate)، @T(s.DayStartAt)</b>
+            حتى <b>@ExpenseDisplay.DayLabel(Model.BusinessDate.AddDays(1))، @T(s.DayEndAt.AddMinutes(-1))</b>.</span>
+            <span class="rep-window-extra">العمليات المسجلة بعد منتصف الليل تُحسب على اليوم نفسه.</span>
+        </span>
     </div>
-    <button type="submit" class="btn btn-primary">عرض</button>
-    @if (!Model.IsToday)
-    {
-        <a class="btn btn-outline" asp-action="Index">اليوم الحالي</a>
-    }
-</form>
-<div class="rep-window">
-    <partial name="_Icon" model='"clock"' />
-    <span>
-        يوم العمل من <b>@ExpenseDisplay.DayLabel(Model.BusinessDate)، @T(s.DayStartAt)</b>
-        حتى <b>@ExpenseDisplay.DayLabel(Model.BusinessDate.AddDays(1))، @T(s.DayEndAt.AddMinutes(-1))</b>.
-        العمليات المسجلة بعد منتصف الليل تُحسب على اليوم نفسه.
-    </span>
 </div>
 
+@* A. The drawer's expected cash with its formula, and the three day totals beside it. *@
 <div class="rep-hero @(s.DrawerCash < 0 ? "neg" : "")">
     <div>
         <div class="lbl">النقدية المتوقعة في الدرج</div>
@@ -76,42 +79,58 @@
     </div>
 </div>
 
-<div class="rep-flows">
-    <div>
-        <div class="rep-flow-title"><span class="in"><partial name="_Icon" model='"arrow-down"' /></span> الإيرادات</div>
-        <div class="rep-kpis">
-            <div class="stat-card main"><div class="stat-label">إجمالي الإيرادات</div><div class="stat-value">@M(s.IncomeTotal)</div><div class="stat-sub">نقدي وفيزا بعد خصم المرتجعات</div></div>
-            <div class="stat-card"><div class="stat-label"><span class="dot dot-success"></span>إيرادات نقدية</div><div class="stat-value">@M(s.IncomeCash)</div><div class="stat-sub">@(s.RefundsCash > 0 ? "بعد خصم مرتجعات " + M(s.RefundsCash) : "لا توجد مرتجعات")</div></div>
-            <div class="stat-card"><div class="stat-label"><span class="dot dot-info"></span>إيرادات الفيزا</div><div class="stat-value">@M(s.IncomeVisa)</div><div class="stat-sub">على ماكينة الدفع، لا تدخل الدرج</div></div>
+@* B. Where the money came from and where it went. *@
+<div class="dc-pair">
+    <section class="card" aria-labelledby="dcRevenueTitle">
+        <div class="card-header">
+            <span class="rep-flow-title" id="dcRevenueTitle"><span class="in"><partial name="_Icon" model='"arrow-down"' /></span> الإيرادات</span>
         </div>
-    </div>
-    <div>
-        <div class="rep-flow-title"><span class="out"><partial name="_Icon" model='"arrow-up"' /></span> المصروفات والمسحوبات</div>
-        <div class="rep-kpis">
-            <div class="stat-card"><div class="stat-label"><span class="dot dot-success"></span>مصروفات من الإيرادات</div><div class="stat-value">@M(s.ExpenseFromDrawer)</div><div class="stat-sub">دُفعت من نقدية الدرج</div></div>
-            <div class="stat-card"><div class="stat-label"><span class="dot dot-warning"></span>مصروفات من خارج الإيرادات</div><div class="stat-value">@M(s.ExpenseFromOutside)</div><div class="stat-sub">مبالغ من خارج الدرج</div></div>
-            <div class="stat-card"><div class="stat-label"><span class="dot dot-primary"></span>مسحوبات المالك</div><div class="stat-value">@M(s.OwnerDraw)</div><div class="stat-sub">@(s.OwnerDraw > 0 ? "من الدرج، ولا يُعد مصروفًا" : "لا توجد مسحوبات")</div></div>
+        <div class="card-pad">
+            <div class="rep-kpis dc-tiles">
+                <div class="stat-card"><div class="stat-label"><span class="dot dot-success"></span>إيرادات نقدية</div><div class="stat-value">@M(s.IncomeCash)</div><div class="stat-sub">@(s.RefundsCash > 0 ? "بعد خصم مرتجعات " + M(s.RefundsCash) : "لا توجد مرتجعات")</div></div>
+                <div class="stat-card"><div class="stat-label"><span class="dot dot-info"></span>إيرادات الفيزا</div><div class="stat-value">@M(s.IncomeVisa)</div><div class="stat-sub">على ماكينة الدفع، لا تدخل الدرج</div></div>
+            </div>
+            <div class="dc-sub"><span>مصادر الإيرادات</span><span class="text-muted text-sm">بعد خصم المرتجعات</span></div>
+            @{ ViewData["HideTotal"] = true; }
+            <partial name="_RevenueSources" model="s" />
         </div>
-    </div>
+    </section>
+
+    <section class="card" aria-labelledby="dcExpenseTitle">
+        <div class="card-header">
+            <span class="rep-flow-title" id="dcExpenseTitle"><span class="out"><partial name="_Icon" model='"arrow-up"' /></span> المصروفات والمسحوبات</span>
+        </div>
+        <div class="card-pad">
+            <div class="rep-kpis dc-tiles">
+                <div class="stat-card"><div class="stat-label"><span class="dot dot-success"></span>مصروفات من الإيرادات</div><div class="stat-value">@M(s.ExpenseFromDrawer)</div><div class="stat-sub">دُفعت من نقدية الدرج</div></div>
+                <div class="stat-card"><div class="stat-label"><span class="dot dot-warning"></span>مصروفات من خارج الإيرادات</div><div class="stat-value">@M(s.ExpenseFromOutside)</div><div class="stat-sub">مبالغ من خارج الدرج</div></div>
+                <div class="stat-card"><div class="stat-label"><span class="dot dot-primary"></span>مسحوبات المالك</div><div class="stat-value">@M(s.OwnerDraw)</div><div class="stat-sub">@(s.OwnerDraw > 0 ? "من الدرج، ولا يُعد مصروفًا" : "لا توجد مسحوبات")</div></div>
+                <div class="stat-card"><div class="stat-label"><span class="dot dot-success"></span>إيرادات أخرى أُضيفت</div><div class="stat-value c-green">@M(s.OtherIncomeTotal)</div><div class="stat-sub">إلى الدرج، بدون فاتورة</div></div>
+            </div>
+            <div class="dc-sub">
+                <span>المصروفات حسب النوع</span>
+                <div class="rep-legend"><span><i class="seg-d"></i>من الإيرادات</span><span><i class="seg-o"></i>من خارج الإيرادات</span></div>
+            </div>
+            <partial name="_CategoryBars" model="Model.Categories" />
+        </div>
+    </section>
 </div>
 
-<div class="card">
-    <div class="card-header"><span class="card-title">مصادر الإيرادات</span><span class="text-muted text-sm">بعد خصم المرتجعات</span></div>
-    <div class="card-pad"><partial name="_RevenueSources" model="s" /></div>
-</div>
-
-<nav class="rep-jump" aria-label="جداول اليوم">
-    <a href="#t-orders">فواتير اليوم <b>@N(liveOrders.Count)</b></a>
-    <a href="#t-del">التسليمات <b>@N(Model.Deliveries.Count)</b></a>
-    <a href="#t-pay">المدفوعات <b>@N(Model.Payments.Count)</b></a>
-    <a href="#t-exp">المصروفات والحركات الأخرى <b>@N(Model.Entries.Count)</b></a>
-</nav>
-
-<div class="card" id="t-orders">
-    <div class="card-header">
-        <span class="card-title">فواتير اليوم</span>
-        <span class="text-muted text-sm"><b>@N(liveOrders.Count)</b> فواتير · القيمة <b>@M(liveOrders.Sum(o => o.TotalAmount))</b></span>
+@* C. The day's records, one table at a time. The tab strip is wired by ui.js (data-tabs);
+   a #t-… address in the link opens that tab, and printing shows every table. *@
+<section class="card" data-tabs aria-labelledby="dcDetailsTitle">
+    <div class="card-header"><span class="card-title" id="dcDetailsTitle">تفاصيل اليوم</span></div>
+    <div class="card-pad">
+        <div class="tabs tabs-wide" role="tablist" aria-label="تفاصيل اليوم">
+            <button type="button" class="tab active" role="tab" id="tab-t-orders" aria-controls="t-orders" aria-selected="true">فواتير اليوم <b class="tab-count">@N(liveOrders.Count)</b></button>
+            <button type="button" class="tab" role="tab" id="tab-t-del" aria-controls="t-del" aria-selected="false" tabindex="-1">التسليمات <b class="tab-count">@N(Model.Deliveries.Count)</b></button>
+            <button type="button" class="tab" role="tab" id="tab-t-pay" aria-controls="t-pay" aria-selected="false" tabindex="-1">المدفوعات <b class="tab-count">@N(Model.Payments.Count)</b></button>
+            <button type="button" class="tab" role="tab" id="tab-t-exp" aria-controls="t-exp" aria-selected="false" tabindex="-1">المصروفات والحركات الأخرى <b class="tab-count">@N(Model.Entries.Count)</b></button>
+        </div>
     </div>
+
+    <div id="t-orders" class="tab-panel" role="tabpanel" aria-labelledby="tab-t-orders">
+        <h3 class="print-title">فواتير اليوم</h3>
     <div class="card-body table-scroll">
         @if (Model.Orders.Count == 0)
         {
@@ -144,13 +163,10 @@
             </table>
         }
     </div>
-</div>
-
-<div class="card" id="t-del">
-    <div class="card-header">
-        <span class="card-title">التسليمات</span>
-        <span class="text-muted text-sm"><b>@N(Model.Deliveries.Count)</b> تسليمات · القيمة <b>@M(Model.Deliveries.Sum(d => d.TotalAmount))</b></span>
     </div>
+
+    <div id="t-del" class="tab-panel" role="tabpanel" aria-labelledby="tab-t-del" hidden>
+        <h3 class="print-title">التسليمات</h3>
     <div class="card-body table-scroll">
         @if (Model.Deliveries.Count == 0)
         {
@@ -183,13 +199,10 @@
             <span>الطلبات الفورية المسددة بالكامل لا تظهر هنا لأنها محسوبة في فواتير اليوم. أما الطلب الفوري الذي عليه مبلغ متبقٍ فيظهر في التسليمات.</span>
         </div>
     </div>
-</div>
-
-<div class="card" id="t-pay">
-    <div class="card-header">
-        <span class="card-title">المدفوعات</span>
-        <span class="text-muted text-sm"><b>@N(Model.Payments.Count)</b> عمليات · الصافي <b>@ExpenseDisplay.Signed(payNet)</b></span>
     </div>
+
+    <div id="t-pay" class="tab-panel" role="tabpanel" aria-labelledby="tab-t-pay" hidden>
+        <h3 class="print-title">المدفوعات</h3>
     <div class="card-body table-scroll">
         @if (Model.Payments.Count == 0)
         {
@@ -219,33 +232,10 @@
             </table>
         }
     </div>
-</div>
+    </div>
 
-<div class="card" id="t-exp">
-    <div class="card-pad">
-        <div class="rep-grid2">
-            <div>
-                <div class="flex justify-between items-center flex-wrap gap-2 mb-3">
-                    <span class="card-title">المصروفات حسب النوع</span>
-                    <div class="rep-legend"><span><i class="seg-d"></i>من الإيرادات</span><span><i class="seg-o"></i>من خارج الإيرادات</span></div>
-                </div>
-                <partial name="_CategoryBars" model="Model.Categories" />
-            </div>
-            <div>
-                <div class="card-title mb-3">ملخص الحركات</div>
-                <table class="ledger">
-                    <tr><td class="op"></td><td>مصروفات من الإيرادات</td><td>@M(s.ExpenseFromDrawer)</td></tr>
-                    <tr><td class="op"></td><td>مصروفات من خارج الإيرادات</td><td>@M(s.ExpenseFromOutside)</td></tr>
-                    <tr class="owner"><td class="op"></td><td>مسحوبات المالك</td><td>@M(s.OwnerDraw)</td></tr>
-                    <tr><td class="op"></td><td>إيرادات أخرى (أُضيفت)</td><td class="c-green">@M(s.OtherIncomeTotal)</td></tr>
-                </table>
-            </div>
-        </div>
-    </div>
-    <div class="card-header card-header-split">
-        <span class="card-title">المصروفات والحركات الأخرى</span>
-        <span class="text-muted text-sm"><b>@N(Model.Entries.Count)</b> حركات</span>
-    </div>
+    <div id="t-exp" class="tab-panel" role="tabpanel" aria-labelledby="tab-t-exp" hidden>
+        <h3 class="print-title">المصروفات والحركات الأخرى</h3>
     <div class="card-body table-scroll">
         @if (Model.Entries.Count == 0)
         {
@@ -278,8 +268,21 @@
             </table>
         }
     </div>
-</div>
+    </div>
+</section>
 
 @section Scripts {
     <script src="~/js/daily-close.js" asp-append-version="true"></script>
+    <script>
+        // Phone only (the button is hidden on wider screens): show or hide the line about midnight.
+        (function () {
+            var box = document.getElementById('repWindow');
+            var btn = document.getElementById('repWindowToggle');
+            if (!box || !btn) return;
+            btn.addEventListener('click', function () {
+                var open = box.classList.toggle('open');
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+        })();
+    </script>
 }
