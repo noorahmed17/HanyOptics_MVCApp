@@ -37,19 +37,15 @@
 
 <partial name="_OrderSteps" model="2" />
 
-<div class="wizard-content">
-    <div class="order-chips">
-        <span class="info-chip"><partial name="_Icon" model='"file-text"' /> <bdi>@draft.InvoiceNumber</bdi></span>
-        @if (!string.IsNullOrWhiteSpace(draft.Phone))
-        {
-            <span class="info-chip"><partial name="_Icon" model='"phone"' /> @draft.Phone</span>
-        }
-        @if (!string.IsNullOrWhiteSpace(draft.CustomerName))
-        {
-            <span class="info-chip"><partial name="_Icon" model='"user"' /> @draft.CustomerName</span>
-        }
-    </div>
+@{
+    var deliveryLabel = draft.DeliveryType == HanyOptics.Domain.Enums.DeliveryType.Immediate ? "فوري" : "عادي";
+    // Long lists start folded on a phone, where the panel sits above the form.
+    var summaryFolded = draft.Items.Count > 2;
+}
 
+<div class="order-layout">
+<div class="order-main">
+<div class="wizard-content">
     @if (!ViewData.ModelState.IsValid)
     {
         <div class="validation-summary">
@@ -62,10 +58,57 @@
         </div>
     }
 
-    @if (draft.Items.Any())
-    {
+    <form asp-action="NewItem" method="post" id="itemForm">
+        <input type="hidden" asp-for="DoctorId" />
+
+        <div class="form-group">
+            <label>اسم الزبون على الفاتورة</label>
+            <input asp-for="CustomerNameOnInvoice" placeholder="الاسم الذي سيُطبع على الفاتورة" />
+        </div>
+
+        <partial name="_ItemFormFields" model="Model" />
+
+        <div class="wizard-footer">
+            <a class="btn btn-outline" asp-action="New"><partial name="_Icon" model='"arrow-right"' /> رجوع</a>
+            <div class="btn-group">
+                <button type="submit" name="SubmitAction" value="add" class="btn btn-outline" title="أضف هذا البند وابدأ بنداً جديداً"><partial name="_Icon" model='"plus"' /> إضافة بند آخر</button>
+                <button type="submit" name="SubmitAction" value="next" class="btn btn-primary btn-lg"
+                        onclick="allowNextWithoutNewItem(this)">التالي: الدفع <partial name="_Icon" model='"arrow-left"' /></button>
+            </div>
+        </div>
+    </form>
+</div>
+</div>
+
+@* The order so far: its details and the items already in the draft. It sits beside the form on a
+   wide screen and above it on a narrow one. Everything shown comes from the session draft. *@
+<aside class="order-summary@(summaryFolded ? " is-folded" : "")" id="orderSummary" aria-label="ملخص الطلب">
+    <dl class="summary-info">
+        <div class="summary-row"><dt><partial name="_Icon" model='"file-text"' /> رقم الفاتورة</dt><dd><bdi>@draft.InvoiceNumber</bdi></dd></div>
+        @if (!string.IsNullOrWhiteSpace(draft.CustomerName))
+        {
+            <div class="summary-row"><dt><partial name="_Icon" model='"user"' /> الزبون</dt><dd>@draft.CustomerName</dd></div>
+        }
+        @if (!string.IsNullOrWhiteSpace(draft.Phone))
+        {
+            <div class="summary-row"><dt><partial name="_Icon" model='"phone"' /> الهاتف</dt><dd><bdi>@draft.Phone</bdi></dd></div>
+        }
+        <div class="summary-row"><dt><partial name="_Icon" model='"truck"' /> التسليم</dt><dd>@deliveryLabel</dd></div>
+    </dl>
+
+    <div class="summary-items">
+        <div class="draft-title summary-heading"><partial name="_Icon" model='"check-circle"' /> البنود المضافة <span class="summary-count">@draft.Items.Count</span></div>
+        <button type="button" class="summary-toggle" id="summaryToggle" aria-expanded="@(summaryFolded ? "false" : "true")" aria-controls="itemsListSection">
+            <span class="draft-title"><partial name="_Icon" model='"check-circle"' /> البنود المضافة <span class="summary-count">@draft.Items.Count</span></span>
+            <strong>@Money(draft.TotalAmount)</strong>
+            <span class="summary-chevron"><partial name="_Icon" model='"chevron-down"' /></span>
+        </button>
+
         <div id="itemsListSection" class="draft-list">
-            <div class="draft-title"><partial name="_Icon" model='"check-circle"' /> البنود المضافة</div>
+            @if (!draft.Items.Any())
+            {
+                <div class="summary-empty">لم تُضف بنود بعد.</div>
+            }
             @* Each row opens for correction. Editing and removing both act on the draft in
                the session only - the order is still written in one piece at step 3. *@
             @for (var i = 0; i < draft.Items.Count; i++)
@@ -98,27 +141,8 @@
                 <strong>@Money(draft.TotalAmount)</strong>
             </div>
         </div>
-    }
-
-    <form asp-action="NewItem" method="post" id="itemForm">
-        <input type="hidden" asp-for="DoctorId" />
-
-        <div class="form-group">
-            <label>اسم الزبون على الفاتورة</label>
-            <input asp-for="CustomerNameOnInvoice" placeholder="الاسم الذي سيُطبع على الفاتورة" />
-        </div>
-
-        <partial name="_ItemFormFields" model="Model" />
-
-        <div class="wizard-footer">
-            <a class="btn btn-outline" asp-action="New"><partial name="_Icon" model='"arrow-right"' /> رجوع</a>
-            <div class="btn-group">
-                <button type="submit" name="SubmitAction" value="add" class="btn btn-outline" title="أضف هذا البند وابدأ بنداً جديداً"><partial name="_Icon" model='"plus"' /> إضافة بند آخر</button>
-                <button type="submit" name="SubmitAction" value="next" class="btn btn-primary btn-lg"
-                        onclick="allowNextWithoutNewItem(this)">التالي: الدفع <partial name="_Icon" model='"arrow-left"' /></button>
-            </div>
-        </div>
-    </form>
+    </div>
+</aside>
 </div>
 
 <div class="overlay" id="editItemOverlay" onclick="closeEditItemModal()"></div>
@@ -130,6 +154,18 @@
     <script src="~/js/rx-form.js" asp-append-version="true"></script>
     <script src="~/js/order-item-form.js" asp-append-version="true"></script>
     <script>
+        // On a narrow screen the order summary sits above the form and its item list can be
+        // folded. On a wide screen the button is hidden and the list is always shown.
+        (function () {
+            const panel = document.getElementById('orderSummary');
+            const toggle = document.getElementById('summaryToggle');
+            if (!panel || !toggle) return;
+            toggle.addEventListener('click', function () {
+                const folded = panel.classList.toggle('is-folded');
+                toggle.setAttribute('aria-expanded', folded ? 'false' : 'true');
+            });
+        })();
+
         // Coming back from the payment step lands here with items already added and the
         // new-item form blank. The fields carry `required` for the item being typed, so the
         // browser used to refuse to submit an empty form - which meant the only way forward

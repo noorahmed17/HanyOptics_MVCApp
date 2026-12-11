@@ -65,12 +65,20 @@
                 <span asp-validation-for="InvoiceNumber" class="field-error"></span>
                 <div class="form-hint">يُكتب يدوياً من دفتر الفواتير.</div>
             </div>
+            @* Two real radios under the same name the dropdown posted (DeliveryType = Normal | Immediate),
+               so the binding is unchanged and the arrow keys move between them. *@
             <div class="form-group">
-                <label asp-for="DeliveryType">نوع التسليم</label>
-                <select asp-for="DeliveryType">
-                    <option value="Normal">عادي (العدسات تحتاج وقتاً)</option>
-                    <option value="Immediate">فوري (نظارة شمسية أو إطار فقط)</option>
-                </select>
+                <span class="field-label" id="deliveryTypeLabel">نوع التسليم</span>
+                <div class="seg seg-full" role="radiogroup" aria-labelledby="deliveryTypeLabel">
+                    <label>
+                        <input type="radio" asp-for="DeliveryType" value="Normal" id="DeliveryType_Normal" />
+                        <span>عادي (العدسات تحتاج وقت)</span>
+                    </label>
+                    <label>
+                        <input type="radio" asp-for="DeliveryType" value="Immediate" id="DeliveryType_Immediate" />
+                        <span>فوري (شمس أو إطار فقط)</span>
+                    </label>
+                </div>
             </div>
         </div>
 

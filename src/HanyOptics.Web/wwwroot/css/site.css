@@ -1270,6 +1270,54 @@ td.tc-primary > b { white-space: nowrap; }
 .total-strip { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--accent); color: var(--accent-foreground); border-radius: var(--radius-sm); padding: 12px 16px; margin-top: 8px; font-size: 13.5px; font-weight: 600; }
 .total-strip strong { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
+/* Step 1: delivery type as two side-by-side choices (real radios, see .seg above). */
+.field-label { display: block; font-size: 13.5px; font-weight: 600; color: var(--foreground); margin-bottom: 6px; }
+.seg.seg-full { display: flex; flex-wrap: nowrap; width: 100%; border-radius: var(--radius); }
+.seg.seg-full label { flex: 1 1 0; min-width: 0; }
+.seg.seg-full span { padding: 10px 12px; min-height: 44px; display: flex; align-items: center; justify-content: center; text-align: center; white-space: normal; line-height: 1.4; border-radius: var(--radius-sm); }
+
+/* Step 2: the form beside a sticky summary of the order so far. The summary comes second in the
+   markup, so in this right-to-left page it sits on the left; under 1024px it moves above the form. */
+.order-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.order-main { min-width: 0; }
+.order-summary { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow-sm); }
+.summary-info { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.summary-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13.5px; }
+.summary-row dt { display: inline-flex; align-items: center; gap: 6px; color: var(--muted-foreground); white-space: nowrap; }
+.summary-row dt .icon { width: 15px; height: 15px; }
+.summary-row dd { margin: 0; font-weight: 600; text-align: end; min-width: 0; overflow-wrap: anywhere; }
+.summary-items { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.summary-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--muted); color: var(--muted-foreground); font-size: 12px; font-weight: 700; }
+.summary-toggle { display: none; }
+.summary-empty { padding: 14px 0; text-align: center; font-size: 13px; color: var(--muted-foreground); }
+.order-summary .draft-list { margin-bottom: 0; }
+.order-summary .draft-item { gap: 8px 10px; padding: 10px 12px; }
+.order-summary .draft-item-main { flex: 1 1 100%; }
+.order-summary .draft-item-total { font-size: 14px; }
+/* Just above 1024px the sidebar leaves little room, so the panel and the form's padding shrink. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+    .order-layout { grid-template-columns: minmax(0, 1fr) 280px; gap: 14px; }
+    .order-main .wizard-content { padding: 18px 16px; }
+}
+@media (max-width: 1023.98px) {
+    .order-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .order-summary { order: -1; position: static; max-height: none; overflow: visible; padding: 12px 14px; }
+    .summary-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; }
+    .summary-heading { display: none; }
+    .summary-items { margin-top: 10px; padding-top: 10px; }
+    .summary-toggle { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; border: 0; background: none; color: var(--foreground); font: inherit; cursor: pointer; text-align: start; border-radius: var(--radius-sm); }
+    .summary-toggle .draft-title { margin-bottom: 0; }
+    .summary-toggle strong { margin-inline-start: auto; color: var(--primary); font-size: 14px; font-variant-numeric: tabular-nums; }
+    .summary-toggle:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+    .summary-chevron { display: inline-flex; color: var(--muted-foreground); transition: transform .15s; }
+    .summary-toggle[aria-expanded="false"] .summary-chevron { transform: rotate(-90deg); }
+    .order-summary .draft-list { margin-top: 10px; }
+    .order-summary.is-folded .draft-list { display: none; }
+}
+@media (max-width: 480px) {
+    .summary-info { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* The item-type picker: three large cards that are real radio buttons, so the form posts the
    type as it always did and the keyboard works like any radio group. */
 .type-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
