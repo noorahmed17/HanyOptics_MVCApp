@@ -99,9 +99,8 @@
         var cx = W - padR - (i + 0.5) * slot, h = Math.max(1, Math.abs(y(d.net) - y(0)));
         if (d.net !== 0) {
             svg.appendChild(el("rect", {
-                "class": "bar", "data-i": i, x: cx - bw / 2, width: bw, rx: 3,
-                y: d.net >= 0 ? y(0) - h : y(0), height: h,
-                fill: d.net < 0 ? "#dc2626" : "#057a55"
+                "class": d.net < 0 ? "bar neg" : "bar pos", "data-i": i, x: cx - bw / 2, width: bw, rx: 3,
+                y: d.net >= 0 ? y(0) - h : y(0), height: h
             }));
         }
         if (d.day === 1 || d.day % 5 === 0 || i === days.length - 1) {

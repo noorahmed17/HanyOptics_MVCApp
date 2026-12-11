@@ -11,7 +11,7 @@
     string Cell(decimal v, bool neg = false) => v == 0 ? "—" : (neg ? "− " : "") + ExpenseDisplay.Number(v);
     string Css(decimal v) => v == 0 ? "z" : "";
 }
-<div class="table-scroll" style="max-height:none">
+<div class="table-scroll table-scroll-flat">
     <table class="rec">
         <colgroup><col><col class="cash"><col><col></colgroup>
         <thead><tr><th>البند</th><th>نقدي</th><th>فيزا</th><th>الإجمالي</th></tr></thead>

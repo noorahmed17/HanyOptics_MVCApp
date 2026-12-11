@@ -74,9 +74,9 @@ public static class ExpenseDisplay
     public static string PaymentType(string type) => type switch
     {
         "deposit" => "عربون",
-        "final" => "باقي",
-        "full" => "كامل",
-        "refund" => "استرجاع",
+        "final" => "دفعة نهائية",
+        "full" => "دفع كامل",
+        "refund" => "استرداد",
         _ => type
     };
 

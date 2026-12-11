@@ -14,14 +14,14 @@
 }
 
 <div class="page-header">
-    <h2>🧾 مصروفات الشهر</h2>
-    <a class="btn btn-outline" asp-action="Index">→ كل التقارير</a>
+    <div>
+        <h2>مصروفات الشهر</h2>
+        <p class="page-subtitle">مصروفات المحل مصنفة حسب النوع ومصدر المبلغ. لا تشمل مسحوبات المالك.</p>
+    </div>
+    <a class="btn btn-outline" asp-action="Index"><partial name="_Icon" model='"arrow-right"' /> كل التقارير</a>
 </div>
 
 <div class="rep-head">
-    <div>
-        <p>مصروفات المحل مصنفة حسب النوع ومصدر المبلغ. لا تشمل مسحوبات المالك.</p>
-    </div>
     <form method="get" class="rep-picker">
         <label for="month">الشهر</label>
         <select id="month" name="month" onchange="this.form.submit()">
@@ -34,15 +34,18 @@
     </form>
 </div>
 <div class="rep-window">
-    📅 من <b>@ExpenseDisplay.DayMonth(Model.From)</b> حتى <b>@ExpenseDisplay.DayMonth(Model.To)</b>
-    (@N(Model.DaysCounted) يومًا)@if (Model.IsCurrentMonth) { <text> — الشهر لم ينتهِ بعد.</text> }
+    <partial name="_Icon" model='"calendar"' />
+    <span>
+        من <b>@ExpenseDisplay.DayMonth(Model.From)</b> حتى <b>@ExpenseDisplay.DayMonth(Model.To)</b>
+        (@N(Model.DaysCounted) يومًا)@if (Model.IsCurrentMonth) { <text> — الشهر لم ينتهِ بعد.</text> }
+    </span>
 </div>
 
 <div class="rep-kpis wide">
     <div class="stat-card main"><div class="stat-label">إجمالي المصروفات</div><div class="stat-value">@M(Model.Total)</div><div class="stat-sub">@N(Model.Count) حركات خلال الشهر</div></div>
-    <div class="stat-card"><div class="stat-label"><span class="dot" style="background:#057a55"></span>من الإيرادات</div><div class="stat-value">@M(Model.FromDrawer)</div><div class="stat-sub">@Pct(Model.FromDrawer) من المصروفات</div></div>
-    <div class="stat-card"><div class="stat-label"><span class="dot" style="background:#d97706"></span>من خارج الإيرادات</div><div class="stat-value">@M(Model.FromOutside)</div><div class="stat-sub">@Pct(Model.FromOutside) من المصروفات</div></div>
-    <div class="stat-card"><div class="stat-label"><span class="dot" style="background:#1d4ed8"></span>المدفوع للموردين</div><div class="stat-value">@M(Model.SupplierPaid)</div><div class="stat-sub">إطارات وعدسات</div></div>
+    <div class="stat-card"><div class="stat-label"><span class="dot dot-success"></span>من الإيرادات</div><div class="stat-value">@M(Model.FromDrawer)</div><div class="stat-sub">@Pct(Model.FromDrawer) من المصروفات</div></div>
+    <div class="stat-card"><div class="stat-label"><span class="dot dot-warning"></span>من خارج الإيرادات</div><div class="stat-value">@M(Model.FromOutside)</div><div class="stat-sub">@Pct(Model.FromOutside) من المصروفات</div></div>
+    <div class="stat-card"><div class="stat-label"><span class="dot dot-info"></span>المدفوع للموردين</div><div class="stat-value">@M(Model.SupplierPaid)</div><div class="stat-sub">إطارات وعدسات</div></div>
     <div class="stat-card"><div class="stat-label">متوسط المصروف اليومي</div><div class="stat-value">@M(Model.DailyAverage)</div><div class="stat-sub">على @N(Model.DaysCounted) يومًا</div></div>
 </div>
 
@@ -58,25 +61,25 @@
         }
         else
         {
-            <table>
+            <table class="table-cards">
                 <thead><tr><th>النوع</th><th class="num">عدد</th><th class="num">من الإيرادات</th><th class="num">من خارجها</th><th class="num">الإجمالي</th><th>من المصروفات</th><th>مقارنة بـ@(compareName)</th></tr></thead>
                 <tbody>
                 @foreach (var c in Model.Categories)
                 {
                     var share = Model.Total > 0 ? c.Total / Model.Total * 100 : 0;
                     <tr class="row-link" data-category="@c.Category" tabindex="0">
-                        <td><b>@c.Category</b></td>
-                        <td class="num">@N(c.Count)</td>
-                        <td class="num">@(c.FromDrawer != 0 ? N(c.FromDrawer) : "—")</td>
-                        <td class="num">@(c.FromOutside != 0 ? N(c.FromOutside) : "—")</td>
-                        <td class="num fw-bold">@M(c.Total)</td>
-                        <td>
+                        <td class="tc-primary" data-label="النوع"><b>@c.Category</b></td>
+                        <td class="num" data-label="عدد">@N(c.Count)</td>
+                        <td class="num" data-label="من الإيرادات">@(c.FromDrawer != 0 ? N(c.FromDrawer) : "—")</td>
+                        <td class="num" data-label="من خارجها">@(c.FromOutside != 0 ? N(c.FromOutside) : "—")</td>
+                        <td class="num fw-bold tc-amount" data-label="الإجمالي">@M(c.Total)</td>
+                        <td data-label="من المصروفات">
                             <div class="share">
                                 <div class="track"><span style="width:@(share.ToString("0.##", CultureInfo.InvariantCulture))%"></span></div>
                                 <span class="text-sm text-muted">@ExpenseDisplay.Percent(share)</span>
                             </div>
                         </td>
-                        <td>
+                        <td class="tc-badge" data-label="مقارنة بـ@(compareName)">
                             @if (c.PreviousTotal is not decimal prev || prev == 0)
                             {
                                 <span class="badge badge-visa">جديد</span>
@@ -90,7 +93,7 @@
                                 }
                                 else
                                 {
-                                    <span class="@(pct > 0 ? "delta-up" : "delta-down")">@(pct > 0 ? "▲" : "▼") @ExpenseDisplay.Percent(Math.Abs(pct))</span>
+                                    <span class="@(pct > 0 ? "delta-up" : "delta-down")"><partial name="_Icon" model='(pct > 0 ? "arrow-up" : "arrow-down")' /> @ExpenseDisplay.Percent(Math.Abs(pct))</span>
                                 }
                             }
                         </td>
@@ -98,7 +101,7 @@
                 }
                 </tbody>
                 <tfoot>
-                    <tr><td>الإجمالي</td><td class="num">@N(Model.Count)</td><td class="num">@N(Model.FromDrawer)</td><td class="num">@N(Model.FromOutside)</td><td class="num">@M(Model.Total)</td><td></td><td></td></tr>
+                    <tr><td class="tc-primary">الإجمالي</td><td class="num" data-label="عدد">@N(Model.Count)</td><td class="num" data-label="من الإيرادات">@N(Model.FromDrawer)</td><td class="num" data-label="من خارجها">@N(Model.FromOutside)</td><td class="num tc-amount" data-label="الإجمالي">@M(Model.Total)</td><td></td><td></td></tr>
                 </tfoot>
             </table>
         }
@@ -114,17 +117,17 @@
         }
         else
         {
-            <table>
+            <table class="table-cards">
                 <thead><tr><th>المورد</th><th class="num">عدد الدفعات</th><th class="num">المدفوع هذا الشهر</th><th>آخر دفعة</th><th class="num">الرصيد المستحق للمورد</th></tr></thead>
                 <tbody>
                 @foreach (var sp in Model.Suppliers)
                 {
                     <tr>
-                        <td><a asp-controller="Suppliers" asp-action="Index" asp-route-id="@sp.SupplierId"><b>@sp.Name</b></a></td>
-                        <td class="num">@N(sp.PaymentsCount)</td>
-                        <td class="num">@M(sp.PaidTotal)</td>
-                        <td>@(sp.LastPaidAt is DateTime last ? ExpenseDisplay.DayLabel(DateOnly.FromDateTime(last)) : "—")</td>
-                        <td class="num fw-bold @(sp.BalanceDue > 0 ? "c-red" : "c-green")">@(sp.BalanceDue > 0 ? M(sp.BalanceDue) : sp.BalanceDue < 0 ? "لك عند المورد " + M(-sp.BalanceDue) : "تم السداد")</td>
+                        <td class="tc-primary" data-label="المورد"><a asp-controller="Suppliers" asp-action="Index" asp-route-id="@sp.SupplierId"><b>@sp.Name</b></a></td>
+                        <td class="num" data-label="عدد الدفعات">@N(sp.PaymentsCount)</td>
+                        <td class="num" data-label="المدفوع هذا الشهر">@M(sp.PaidTotal)</td>
+                        <td data-label="آخر دفعة">@(sp.LastPaidAt is DateTime last ? ExpenseDisplay.DayLabel(DateOnly.FromDateTime(last)) : "—")</td>
+                        <td class="num fw-bold tc-amount @(sp.BalanceDue > 0 ? "c-red" : "c-green")" data-label="الرصيد المستحق للمورد">@(sp.BalanceDue > 0 ? M(sp.BalanceDue) : sp.BalanceDue < 0 ? "لك عند المورد " + M(-sp.BalanceDue) : "تم السداد")</td>
                     </tr>
                 }
                 </tbody>
@@ -135,14 +138,14 @@
 
 <div class="card" id="expenseLog">
     <div class="card-header"><span class="card-title">سجل المصروفات</span></div>
-    <div class="card-pad" style="padding-bottom:0">
+    <div class="card-pad card-pad-flush-bottom">
         <div class="flex gap-3 flex-wrap items-center">
             <div class="seg" id="logSource">
                 <label><input type="radio" name="logSource" value="all" checked /><span>الكل</span></label>
                 <label><input type="radio" name="logSource" value="drawer" /><span>من الإيرادات</span></label>
                 <label><input type="radio" name="logSource" value="outside" /><span>من خارج الإيرادات</span></label>
             </div>
-            <select id="logCategory" aria-label="النوع" style="width:auto;min-width:180px">
+            <select id="logCategory" aria-label="النوع" class="log-category">
                 <option value="">جميع الأنواع</option>
                 @foreach (var c in Model.Categories)
                 {
@@ -152,7 +155,7 @@
         </div>
     </div>
     <div class="card-body table-scroll mt-3">
-        <table id="logTable">
+        <table id="logTable" class="table-cards">
             <thead><tr><th>اليوم</th><th>الوقت</th><th>النوع</th><th>التفاصيل</th><th>المصدر</th><th>الطريقة</th><th class="num">المبلغ</th><th>سجّلها</th></tr></thead>
             <tbody>
             @foreach (var e in Model.Entries)
@@ -161,20 +164,20 @@
                 var category = string.IsNullOrWhiteSpace(e.Category) ? "(بدون تصنيف)" : e.Category.Trim();
                 <tr data-source="@(drawer ? "drawer" : "outside")" data-category="@category"
                     data-amount="@e.Amount.ToString(CultureInfo.InvariantCulture)">
-                    <td>@ExpenseDisplay.DayLabel(e.BusinessDate)</td>
-                    <td class="num">@ExpenseDisplay.Time(e.PaidAt)</td>
-                    <td><b>@category</b></td>
-                    <td>@(e.Description ?? "")@(e.SupplierName is null ? "" : " · " + e.SupplierName)</td>
-                    <td>@if (drawer) { <span class="mk mk-drawer">من الإيرادات</span> } else { <span class="mk mk-outside">من خارج الإيرادات</span> }</td>
-                    <td><span class="badge @(e.PaymentMethod == PaymentMethods.Visa ? "badge-visa" : "badge-cash")">@(e.PaymentMethod == PaymentMethods.Visa ? "فيزا" : "نقدي")</span></td>
-                    <td class="num fw-bold">@N(e.Amount)</td>
-                    <td>@(e.CreatedBy ?? "—")</td>
+                    <td data-label="اليوم">@ExpenseDisplay.DayLabel(e.BusinessDate)</td>
+                    <td class="num" data-label="الوقت">@ExpenseDisplay.Time(e.PaidAt)</td>
+                    <td class="tc-primary" data-label="النوع"><b>@category</b></td>
+                    <td class="tc-secondary" data-label="التفاصيل">@(e.Description ?? "")@(e.SupplierName is null ? "" : " · " + e.SupplierName)</td>
+                    <td data-label="المصدر">@if (drawer) { <span class="mk mk-drawer">من الإيرادات</span> } else { <span class="mk mk-outside">من خارج الإيرادات</span> }</td>
+                    <td class="tc-badge" data-label="الطريقة"><span class="badge @(e.PaymentMethod == PaymentMethods.Visa ? "badge-visa" : "badge-cash")">@(e.PaymentMethod == PaymentMethods.Visa ? "فيزا" : "نقدي")</span></td>
+                    <td class="num fw-bold tc-amount" data-label="المبلغ">@N(e.Amount)</td>
+                    <td data-label="سجّلها">@(e.CreatedBy ?? "—")</td>
                 </tr>
             }
             <tr id="logEmpty" hidden="@(Model.Entries.Count > 0)"><td colspan="8" class="empty-state">لا توجد حركات مطابقة.</td></tr>
             </tbody>
             <tfoot>
-                <tr><td colspan="6"><span id="logCount">@N(Model.Entries.Count)</span> حركات</td><td class="num" id="logTotal">@N(Model.Entries.Sum(e => e.Amount))</td><td></td></tr>
+                <tr><td class="tc-primary" colspan="6"><span id="logCount">@N(Model.Entries.Count)</span> حركات</td><td class="num tc-amount" id="logTotal">@N(Model.Entries.Sum(e => e.Amount))</td><td></td></tr>
             </tfoot>
         </table>
     </div>

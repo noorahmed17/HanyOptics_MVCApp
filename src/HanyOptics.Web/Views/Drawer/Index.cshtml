@@ -14,20 +14,19 @@
 }
 
 <div class="page-header">
-    <h2>💵 حركة الدرج</h2>
+    <div>
+        <h2>حركة الدرج</h2>
+        <p class="page-subtitle">سجّل هنا أي مبلغ يُصرف أو يدخل المحل اليوم بدون فاتورة بيع.</p>
+    </div>
 </div>
-
-<p class="text-muted mb-3" style="font-size:13px">
-    سجّل هنا أي مبلغ تصرفه أو يدخل المحل اليوم بدون فاتورة بيع.
-</p>
 
 @if (TempData["DrawerMessage"] is string message)
 {
-    <div class="alert alert-success">✅ @message</div>
+    <div class="alert alert-success"><partial name="_Icon" model='"check-circle"' /><span>@message</span></div>
 }
 @if (TempData["DrawerError"] is string error)
 {
-    <div class="alert alert-danger">⚠️ @error</div>
+    <div class="alert alert-danger"><partial name="_Icon" model='"alert"' /><span>@error</span></div>
 }
 <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
@@ -40,16 +39,16 @@
         <div class="stat-sub">نقدية اليوم بعد احتساب المرتجعات وكل الحركات المسجلة.</div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon">🧾</div>
+        <div class="stat-icon tone-info"><partial name="_Icon" model='"receipt"' /></div>
         <div class="stat-label">نقدية المبيعات اليوم</div>
         <div class="stat-value num c-blue">@ExpenseDisplay.Money(drawer.SalesCash)</div>
-        <div class="stat-sub">كاش الفواتير ناقص المردودات</div>
+        <div class="stat-sub">النقدية المحصلة من الفواتير بعد خصم المرتجعات</div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon">↕️</div>
+        <div class="stat-icon @(drawer.EntriesEffect < 0 ? "tone-danger" : "tone-success")"><partial name="_Icon" model='"arrow-up-down"' /></div>
         <div class="stat-label">صافي حركات الدرج</div>
         <div class="stat-value num @(drawer.EntriesEffect < 0 ? "c-red" : "c-green")">@ExpenseDisplay.Money(drawer.EntriesEffect)</div>
-        <div class="stat-sub">إيرادات نقدية ناقص ما صُرف من الدرج</div>
+        <div class="stat-sub">الإيرادات النقدية بعد خصم ما صُرف من الدرج</div>
     </div>
 </div>
 
@@ -59,7 +58,7 @@
             <label class="action-card k-expense">
                 <input type="radio" name="EntryType" value="@ExpenseEntryTypes.Expense" checked="@Is(ExpenseEntryTypes.Expense)" />
                 <span class="ac-body">
-                    <span class="ac-icon">🧾</span>
+                    <span class="ac-icon"><partial name="_Icon" model='"receipt"' /></span>
                     <span class="ac-title">صرف مصروف</span>
                     <span class="ac-desc">مبلغ دُفع لمصروف يخص المحل</span>
                 </span>
@@ -67,7 +66,7 @@
             <label class="action-card k-owner">
                 <input type="radio" name="EntryType" value="@ExpenseEntryTypes.OwnerDraw" checked="@Is(ExpenseEntryTypes.OwnerDraw)" />
                 <span class="ac-body">
-                    <span class="ac-icon">👛</span>
+                    <span class="ac-icon"><partial name="_Icon" model='"expenses"' /></span>
                     <span class="ac-title">سحب للمالك</span>
                     <span class="ac-desc">مبلغ يأخذه المالك من الدرج لاستخدام شخصي</span>
                 </span>
@@ -75,9 +74,9 @@
             <label class="action-card k-income">
                 <input type="radio" name="EntryType" value="@ExpenseEntryTypes.Income" checked="@Is(ExpenseEntryTypes.Income)" />
                 <span class="ac-body">
-                    <span class="ac-icon">🪙</span>
+                    <span class="ac-icon"><partial name="_Icon" model='"coins"' /></span>
                     <span class="ac-title">إيراد آخر</span>
-                    <span class="ac-desc">مبلغ يدخل بدون فاتورة، مثل التصليحات</span>
+                    <span class="ac-desc">مبلغ يدخل بدون فاتورة، مثل الإصلاحات</span>
                 </span>
             </label>
         </div>
@@ -91,15 +90,15 @@
 
             <div class="form-row">
                 <div class="form-group">
-                    <label for="Amount">المبلغ (ج) *</label>
+                    <label for="Amount">المبلغ (ج) <span class="req">*</span></label>
                     <input asp-for="Amount" type="number" min="0.01" step="0.01" placeholder="مثال: 250" autocomplete="off" />
                     <div class="field-error" data-drawer-warn hidden></div>
                 </div>
                 <div class="form-group">
                     <label for="Description">
-                        <span data-show-if="EntryType=expense">سبب الصرف *</span>
-                        <span data-show-if="EntryType=owner_draw">سبب السحب *</span>
-                        <span data-show-if="EntryType=income">مصدر الإيراد *</span>
+                        <span data-show-if="EntryType=expense">سبب الصرف <span class="req">*</span></span>
+                        <span data-show-if="EntryType=owner_draw">سبب السحب <span class="req">*</span></span>
+                        <span data-show-if="EntryType=income">مصدر الإيراد <span class="req">*</span></span>
                     </label>
                     <input asp-for="Description" maxlength="100" required class="combo" data-category
                            placeholder="اختر من القائمة أو اكتب" autocomplete="off" />
@@ -131,7 +130,7 @@
 
             <div class="wizard-footer">
                 <span class="text-muted text-sm">تظهر الحركة فورًا في جدول اليوم وفي رصيد الدرج.</span>
-                <button type="submit" class="btn btn-primary btn-lg">✔️ تسجيل</button>
+                <button type="submit" class="btn btn-primary btn-lg"><partial name="_Icon" model='"check"' /> تسجيل</button>
             </div>
         </div>
     </div>
@@ -140,7 +139,7 @@
 <div class="card">
     <div class="card-header">
         <span class="card-title">حركات اليوم</span>
-        <span class="text-muted text-sm">يوم الشغل @drawer.BusinessDate.ToString("dddd d MMMM", ExpenseDisplay.ArEg)</span>
+        <span class="text-muted text-sm">يوم العمل @drawer.BusinessDate.ToString("dddd d MMMM", ExpenseDisplay.ArEg)</span>
     </div>
     <div class="card-body table-scroll">
         @if (drawer.TodayEntries.Count == 0)
@@ -149,7 +148,7 @@
         }
         else
         {
-            <table>
+            <table class="table-cards">
                 <thead>
                     <tr><th>الوقت</th><th>النوع</th><th>المصدر</th><th class="num">المبلغ</th><th>الوصف</th><th>المستخدم</th><th></th></tr>
                 </thead>
@@ -159,13 +158,13 @@
                     var (typeCss, typeLabel) = ExpenseDisplay.Type(e.EntryType);
                     var (srcCss, srcLabel) = ExpenseDisplay.Source(e);
                     <tr class="@(e.IsCancelled ? "row-cancelled" : "")">
-                        <td class="num">@ExpenseDisplay.Time(e.PaidAt)</td>
-                        <td><span class="badge @typeCss">@typeLabel</span></td>
-                        <td><span class="badge @srcCss">@srcLabel</span></td>
-                        <td class="num amount @(e.IsIncome ? "amt-in" : "amt-out")">@(e.IsIncome ? "+" : "−")@ExpenseDisplay.Money(e.Amount)</td>
-                        <td>@(e.Description ?? e.Category ?? "—")</td>
-                        <td>@(e.CreatedBy ?? "—")</td>
-                        <td class="actions">
+                        <td class="num" data-label="الوقت">@ExpenseDisplay.Time(e.PaidAt)</td>
+                        <td class="tc-badge" data-label="النوع"><span class="badge @typeCss">@typeLabel</span></td>
+                        <td data-label="المصدر"><span class="badge @srcCss">@srcLabel</span></td>
+                        <td class="num amount tc-amount @(e.IsIncome ? "amt-in" : "amt-out")" data-label="المبلغ">@(e.IsIncome ? "+" : "−")@ExpenseDisplay.Money(e.Amount)</td>
+                        <td class="tc-primary" data-label="الوصف">@(e.Description ?? e.Category ?? "—")</td>
+                        <td data-label="المستخدم">@(e.CreatedBy ?? "—")</td>
+                        <td class="actions tc-actions">
                             @if (e.IsCancelled)
                             {
                                 <span class="badge badge-user" title="@e.CancelReason">ملغاة</span>
@@ -189,10 +188,10 @@
     <form asp-action="Cancel" method="post">
         <div class="modal-header">
             <span class="modal-title" id="cancelTitle">إلغاء الحركة</span>
-            <button type="button" class="modal-close" data-modal-close aria-label="إغلاق">✕</button>
+            <button type="button" class="modal-close" data-modal-close aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
         </div>
         <div class="modal-body">
-            <p class="mb-3" style="font-size:13px">ستُلغى هذه الحركة ويتغيّر رصيد الدرج: <b data-text="label"></b></p>
+            <p class="mb-3">ستُلغى هذه الحركة ويتغيّر رصيد الدرج: <b data-text="label"></b></p>
             <input type="hidden" name="expenseId" />
             <div class="form-group">
                 <label for="cancelReason">السبب (اختياري)</label>

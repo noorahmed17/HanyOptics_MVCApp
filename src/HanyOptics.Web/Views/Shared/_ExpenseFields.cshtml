@@ -26,12 +26,12 @@
     </div>
     <div class="form-hint" data-show-if="EntryType=expense">مبلغ يُدفع لتشغيل المحل، ويظهر في تقرير المصروفات.</div>
     <div class="form-hint" data-show-if="EntryType=owner_draw">مبلغ شخصي للمالك، ولا يُحسب من مصروفات المحل.</div>
-    <div class="form-hint" data-show-if="EntryType=income">مبلغ يدخل المحل بدون فاتورة بيع، مثل التصليحات.</div>
+    <div class="form-hint" data-show-if="EntryType=income">مبلغ يدخل المحل بدون فاتورة بيع، مثل الإصلاحات.</div>
 </div>
 
 <div class="form-row">
     <div class="form-group">
-        <label for="Amount">المبلغ (ج) *</label>
+        <label for="Amount">المبلغ (ج) <span class="req">*</span></label>
         <input asp-for="Amount" type="number" min="0.01" step="0.01" placeholder="مثال: 1500" autocomplete="off" />
         <div class="field-error" data-drawer-warn hidden></div>
     </div>
