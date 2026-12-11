@@ -26,45 +26,74 @@
     static string Money(decimal n) => HanyOptics.Web.Models.ExpenseDisplay.Money(n);
 }
 
-<div class="two-col">
-    <div class="card">
-        <div class="card-header">
-            <span class="card-title">📋 آخر الطلبات</span>
-            <a class="btn btn-outline btn-sm" asp-controller="Orders" asp-action="Index">عرض الكل</a>
-        </div>
-        <div class="card-body">
-            @if (!recent.Any())
-            {
-                <div class="empty-state">لا توجد طلبات بعد</div>
-            }
-            else
-            {
-                <table>
-                    <thead><tr><th>الفاتورة</th><th>العميل</th><th>الحالة</th><th>المتبقي</th></tr></thead>
-                    <tbody>
-                    @foreach (var order in recent)
-                    {
-                        <tr>
-                            <td><b><bdi>@order.InvoiceNumber</bdi></b></td>
-                            <td>@order.CustomerName</td>
-                            <td><span class="badge @StatusBadgeClass(order.Status)">@StatusLabel(order.Status)</span></td>
-                            <td class="fw-bold @(order.RemainingAmount > 0 ? "c-red" : "c-green")">
-                                @(order.RemainingAmount > 0 ? Money(order.RemainingAmount) : "✅")
-                            </td>
-                        </tr>
-                    }
-                    </tbody>
-                </table>
-            }
-        </div>
+<div class="page-header">
+    <div>
+        <h2>لوحة التحكم</h2>
+        <p class="page-subtitle">آخر الطلبات المسجّلة، واختصارات إلى أكثر الصفحات استخداماً.</p>
     </div>
+</div>
 
-    <div class="card">
-        <div class="card-header"><span class="card-title">⚡ إجراءات سريعة</span></div>
-        <div style="padding:18px;display:flex;flex-direction:column;gap:10px">
-            <a class="btn btn-primary btn-lg" asp-controller="Orders" asp-action="New">➕ تسجيل طلب جديد</a>
-            <a class="btn btn-outline btn-lg" asp-controller="Orders" asp-action="Index">📋 كل الطلبات</a>
-            <a class="btn btn-outline btn-lg" asp-controller="Customers" asp-action="Index">👥 العملاء</a>
-        </div>
+@* The same three links as before, as cards: the main one, a new order, filled with the
+   primary colour. *@
+<nav class="quick-actions" aria-label="إجراءات سريعة">
+    <a class="quick-action primary" asp-controller="Orders" asp-action="New">
+        <span class="qa-icon"><partial name="_Icon" model='"plus"' /></span>
+        <span class="qa-text">
+            <span class="qa-title">تسجيل طلب جديد</span>
+            <span class="qa-hint">ابدأ فاتورة جديدة لعميل.</span>
+        </span>
+    </a>
+    <a class="quick-action" asp-controller="Orders" asp-action="Index">
+        <span class="qa-icon"><partial name="_Icon" model='"orders"' /></span>
+        <span class="qa-text">
+            <span class="qa-title">كل الطلبات</span>
+            <span class="qa-hint">ابحث في الطلبات وتابع حالتها.</span>
+        </span>
+    </a>
+    <a class="quick-action" asp-controller="Customers" asp-action="Index">
+        <span class="qa-icon"><partial name="_Icon" model='"customers"' /></span>
+        <span class="qa-text">
+            <span class="qa-title">العملاء</span>
+            <span class="qa-hint">بيانات العملاء وطلباتهم.</span>
+        </span>
+    </a>
+</nav>
+
+<div class="card">
+    <div class="card-header">
+        <span class="card-title"><partial name="_Icon" model='"orders"' /> آخر الطلبات</span>
+        <a class="btn btn-outline btn-sm" asp-controller="Orders" asp-action="Index">عرض الكل</a>
+    </div>
+    <div class="card-body">
+        @if (!recent.Any())
+        {
+            <div class="empty-state">لا توجد طلبات بعد</div>
+        }
+        else
+        {
+            <table class="table-cards">
+                <thead><tr><th>الفاتورة</th><th>العميل</th><th>الحالة</th><th>المتبقي</th></tr></thead>
+                <tbody>
+                @foreach (var order in recent)
+                {
+                    <tr>
+                        <td class="tc-primary" data-label="الفاتورة"><b><bdi>@order.InvoiceNumber</bdi></b></td>
+                        <td class="tc-secondary" data-label="العميل">@order.CustomerName</td>
+                        <td class="tc-badge" data-label="الحالة"><span class="badge @StatusBadgeClass(order.Status)">@StatusLabel(order.Status)</span></td>
+                        <td data-label="المتبقي" class="tc-amount fw-bold @(order.RemainingAmount > 0 ? "c-red" : "c-green")">
+                            @if (order.RemainingAmount > 0)
+                            {
+                                @Money(order.RemainingAmount)
+                            }
+                            else
+                            {
+                                <span class="paid-mark" title="مدفوع بالكامل"><partial name="_Icon" model='"check-circle"' /><span class="visually-hidden">مدفوع بالكامل</span></span>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
     </div>
 </div>

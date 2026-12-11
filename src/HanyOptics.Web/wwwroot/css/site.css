@@ -441,16 +441,46 @@ tbody tr { transition: background-color .12s; }
 tr.clickable:hover td, tr.row-link:hover td { background: color-mix(in srgb, var(--muted) 60%, transparent); cursor: pointer; }
 .num, td.num, th.num { font-variant-numeric: tabular-nums; }
 
-/* On a phone a table marked .table-cards turns each row into a card of label/value pairs,
-   the label coming from the cell's data-label. Tables not marked keep scrolling sideways. */
+/* On a phone a table marked .table-cards turns each row into a compact card, so a screen
+   holds many rows. Mark the cells; every cell keeps a data-label with its column name.
+     line 1:  .tc-primary   (the row's identifier, e.g. invoice no.)   ...   .tc-badge  (status)
+     line 2:  .tc-secondary (e.g. the customer)                        ...   .tc-amount (money)
+     line 3:  every other cell, together in one small muted line: "label value · label value"
+   The four marked cells show no label (it is kept for screen readers only); the others show
+   theirs. Any of the cells may be missing. Tables not marked keep scrolling sideways. */
 @media screen and (max-width: 640px) {
     table.table-cards thead { display: none; }
-    table.table-cards, table.table-cards tbody, table.table-cards tr, table.table-cards td { display: block; width: 100%; }
-    table.table-cards tr { border-bottom: 1px solid var(--border); padding: 10px 16px; }
+    table.table-cards, table.table-cards tbody { display: block; width: 100%; }
+    table.table-cards tr {
+        display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 4px;
+        padding: 12px 16px; border-bottom: 1px solid var(--border);
+    }
     table.table-cards tr:last-child { border-bottom: none; }
-    table.table-cards td { border: none; padding: 5px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; white-space: normal; }
-    table.table-cards td::before { content: attr(data-label); font-size: 12.5px; font-weight: 600; color: var(--muted-foreground); text-align: right; }
-    table.table-cards td:not([data-label])::before { content: none; }
+    /* Two zero-height, full-width breaks end line 1 and line 2. */
+    table.table-cards tr::before, table.table-cards tr::after { content: ""; flex-basis: 100%; height: 0; }
+    table.table-cards tr::before { order: 3; }
+    table.table-cards tr::after { order: 6; }
+    table.table-cards td { display: block; padding: 0; border: none; white-space: normal; min-width: 0; }
+    table.table-cards td.tc-primary { order: 1; flex: 1 1 0; font-weight: 600; }
+    table.table-cards td.tc-badge { order: 2; flex: none; }
+    table.table-cards td.tc-secondary { order: 4; flex: 1 1 0; font-size: 13.5px; color: var(--muted-foreground); }
+    table.table-cards td.tc-amount { order: 5; flex: none; text-align: left; }
+    table.table-cards td.tc-primary::before, table.table-cards td.tc-badge::before,
+    table.table-cards td.tc-secondary::before, table.table-cards td.tc-amount::before {
+        content: attr(data-label); position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+    }
+    /* Line 3: the remaining cells flow together, label before each value. */
+    table.table-cards td:not(.tc-primary):not(.tc-badge):not(.tc-secondary):not(.tc-amount) {
+        order: 7; flex: none; font-size: 12.5px; color: var(--muted-foreground);
+    }
+    table.table-cards td:not(.tc-primary):not(.tc-badge):not(.tc-secondary):not(.tc-amount)[data-label]::before {
+        content: attr(data-label) " "; font-weight: 600;
+    }
+    table.table-cards td:not(.tc-primary):not(.tc-badge):not(.tc-secondary):not(.tc-amount)
+        ~ td:not(.tc-primary):not(.tc-badge):not(.tc-secondary):not(.tc-amount)[data-label]::before {
+        content: "· " attr(data-label) " ";
+    }
 }
 
 /* ─── 9. BADGES, CHIPS ─── */
@@ -635,6 +665,36 @@ tr.clickable:hover td, tr.row-link:hover td { background: color-mix(in srgb, var
 
 /* ════════════════════ PAGE SECTIONS ════════════════════ */
 
+/* ─── DASHBOARD (Home) ─── */
+/* Three links as cards; the main one (a new order) filled with the primary colour. */
+.quick-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+.quick-action {
+    display: flex; align-items: center; gap: 14px; min-width: 0;
+    padding: 18px 20px; background: var(--card); color: var(--foreground);
+    border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm);
+    text-decoration: none; transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.quick-action:hover { border-color: var(--ring); box-shadow: var(--shadow-md); }
+.quick-action:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.qa-icon {
+    width: 44px; height: 44px; flex-shrink: 0; border-radius: var(--radius-sm);
+    background: var(--accent); color: var(--primary);
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.qa-icon .icon { width: 22px; height: 22px; }
+.qa-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.qa-title { font-size: 15px; font-weight: 600; }
+.qa-hint { font-size: 13px; color: var(--muted-foreground); }
+.quick-action.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+.quick-action.primary:hover { background: color-mix(in srgb, var(--primary) 88%, #000); border-color: transparent; }
+.quick-action.primary .qa-icon { background: color-mix(in srgb, var(--primary-foreground) 16%, transparent); color: var(--primary-foreground); }
+.quick-action.primary .qa-hint { color: color-mix(in srgb, var(--primary-foreground) 80%, transparent); }
+.paid-mark { display: inline-flex; vertical-align: middle; color: var(--success); }
+@media screen and (max-width: 640px) {
+    .quick-actions { grid-template-columns: 1fr; gap: 10px; }
+    .quick-action { padding: 14px 16px; }
+}
+
 /* ─── DAILY CLOSE ─── */
 /* The one number the whole screen exists to answer - what is in the drawer - so it gets
    twice the width and the dark treatment instead of sitting level with four siblings. */
@@ -774,7 +834,7 @@ td.num .sub {
 .customer-list-item:hover { background: #f8fafc; }
 .customer-list-item.selected { background: #eff6ff; }
 
-/* ─── DETAIL KEY/VALUE GRID (matches HanyOptics_Prototype.html) ─── */
+/* ─── DETAIL KEY/VALUE GRID (as in the original prototype) ─── */
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; }
 .detail-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #f8fafc; }
 .detail-row:last-child { border-bottom: none; }
