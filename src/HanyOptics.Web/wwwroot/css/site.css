@@ -1,101 +1,333 @@
-/* Ported from HanyOptics_Prototype.html / HanyOptics_Scenarios.html design system. */
+/* ============================================================================
+   Stylesheet of the shop system (the shop's own name and logo live in appsettings
+   "Branding" and Views/Shared/_Brand.cshtml - never here)
+
+   1. Fonts            5. Buttons            9. Badges, chips
+   2. Design tokens    6. Forms             10. Alerts, modal, tabs, segmented choice
+   3. Base             7. Cards, stat cards 11. Auth pages
+   4. App shell        8. Tables            12. Utilities
+   After these come the page sections (orders, daily close, reports, ...), which are
+   moved onto the tokens screen by screen.
+   ============================================================================ */
+
+/* ─── 1. FONTS ─── */
+/* IBM Plex Sans Arabic (SIL Open Font License, wwwroot/fonts/OFL.txt), served from this
+   site - nothing is fetched from outside. Its Arabic joins correctly at every weight, which
+   is why it replaces Tahoma; Tahoma stays as the fallback while the font loads. */
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("../fonts/IBMPlexSansArabic-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("../fonts/IBMPlexSansArabic-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("../fonts/IBMPlexSansArabic-SemiBold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("../fonts/IBMPlexSansArabic-Bold.woff2") format("woff2"); font-weight: 700 900; font-style: normal; font-display: swap; }
+
+/* ─── 2. DESIGN TOKENS ─── */
+/* Light is the default. Dark is chosen with the switch at the foot of the sidebar; ui.js
+   puts data-theme="dark" on <html> before the page is drawn, so there is no flash. */
+:root {
+    color-scheme: light;
+
+    --background: #f7fbfb;
+    --foreground: #172428;
+    --card: #ffffff;
+    --popover: #ffffff;
+    --primary: #005b63;
+    --primary-foreground: #fafcfc;
+    --secondary: #e9f2f3;
+    --secondary-foreground: #1b3237;
+    --muted: #eef5f5;
+    --muted-foreground: #57666a;
+    --accent: #def6f4;
+    --accent-foreground: #004c53;
+    --border: #dde5e5;
+    --input: #d8e0e0;
+    --ring: #3b8f93;
+
+    --success: #227c45; --success-soft: #dffae5; --success-soft-foreground: #005126;
+    --warning: #d38e00; --warning-soft: #fff3d0; --warning-soft-foreground: #7f4400;
+    --danger: #cc2827;  --danger-soft: #ffecea;  --danger-soft-foreground: #9e1618;
+    --info: #2a75ba;    --info-soft: #e6f2fe;    --info-soft-foreground: #004f8b;
+
+    /* Derived, not new colours: what text in a status colour needs to stay readable. The
+       light warning (#d38e00) is too pale for text on white, so amber text uses the deeper
+       tone of its own soft pair. */
+    --warning-text: var(--warning-soft-foreground);
+    --field: var(--card);
+    --overlay: rgba(10, 19, 22, .5);
+    --shadow-sm: 0 1px 2px rgba(16, 40, 44, .05);
+    --shadow-md: 0 4px 14px rgba(16, 40, 44, .08);
+    --shadow-lg: 0 18px 48px rgba(16, 40, 44, .18);
+
+    --radius: .75rem;
+    --radius-sm: .5rem;
+    --radius-pill: 999px;
+    --control-h: 42px;
+    --sidebar-w: 240px;
+    --font: "IBM Plex Sans Arabic", Tahoma, sans-serif;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --background: #0a1316;
+    --foreground: #eef3f3;
+    --card: #111d20;
+    --popover: #162124;
+    --primary: #6bcac9;
+    --primary-foreground: #071e23;
+    --secondary: #202b2e;
+    --secondary-foreground: #ebeff0;
+    --muted: #1e282b;
+    --muted-foreground: #9aa8aa;
+    --accent: #143638;
+    --accent-foreground: #bff0ec;
+    --border: #ffffff1a;
+    --input: #ffffff24;
+    --ring: #488d91;
+
+    --success: #60c781; --success-soft: #183b23; --success-soft-foreground: #acf2be;
+    --warning: #edb345; --warning-soft: #4f3005; --warning-soft-foreground: #ffe19f;
+    --danger: #ff716b;  --danger-soft: #551f1d;  --danger-soft-foreground: #ffcfc9;
+    --info: #6fb5ef;    --info-soft: #1e354b;    --info-soft-foreground: #c2e3ff;
+
+    --warning-text: var(--warning);
+    --field: var(--background);
+    --overlay: rgba(0, 0, 0, .6);
+    /* Cards are set apart by their border in the dark; a shadow would only muddy it. */
+    --shadow-sm: none;
+    --shadow-md: none;
+    --shadow-lg: 0 18px 48px rgba(0, 0, 0, .5);
+}
+
+/* ─── 3. BASE ─── */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 /* The hidden attribute must always hide. Without this any class that sets display (a
    .form-row is a grid) quietly overrides it, and a field meant to be gone stays on screen. */
 [hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
 body {
-    /* Tahoma first, not Segoe UI: Segoe UI's Arabic coverage is partial and only some
-       weights fall back to a properly-shaped Arabic face, which is why bold labels looked
-       right while normal-weight input values came out disconnected ("زبون عابر"). Tahoma
-       has complete, correctly-joined Arabic at every weight. */
-    font-family: Tahoma, 'Segoe UI', Arial, sans-serif;
-    background: #f0f2f5;
-    color: #1a202c;
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.6;
+    background: var(--background);
+    color: var(--foreground);
     direction: rtl;
+    -webkit-font-smoothing: antialiased;
 }
+h1, h2, h3, h4 { font-weight: 700; line-height: 1.35; }
+a { color: var(--primary); }
+svg { flex-shrink: 0; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
+/* One size for every line icon (Views/Shared/_Icon.cshtml); a container can scale it. */
+.icon { width: 18px; height: 18px; display: inline-block; vertical-align: middle; }
+
+/* ─── 4. APP SHELL ─── */
 #app { display: flex; min-height: 100vh; }
 
-/* ─── SIDEBAR ─── */
-#sidebar { width: 230px; background: #1e2a3a; color: #e2e8f0; display: flex; flex-direction: column; position: fixed; top: 0; right: 0; bottom: 0; overflow-y: auto; z-index: 50; }
-.sb-logo { padding: 20px 18px; border-bottom: 1px solid #2d3a4a; }
-.sb-logo h1 { font-size: 18px; font-weight: 700; color: #fff; }
-.sb-logo p { font-size: 11px; color: #94a3b8; margin-top: 2px; }
-.sb-nav { padding: 10px 0; flex: 1; }
-.sb-section { font-size: 10px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: .05em; padding: 10px 18px 4px; }
-.nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 18px; cursor: pointer; color: #94a3b8; font-size: 13.5px; border-right: 3px solid transparent; transition: all .15s; text-decoration: none; }
-.nav-item:hover { background: #2d3a4a; color: #e2e8f0; }
-.nav-item.active { background: rgba(26, 86, 219, .15); color: #60a5fa; border-right-color: #60a5fa; }
-.nav-item.disabled { color: #4b5563; cursor: not-allowed; }
-.nav-item.disabled:hover { background: none; color: #4b5563; }
-.nav-icon { font-size: 16px; width: 20px; text-align: center; }
-.sb-footer { padding: 14px 18px; border-top: 1px solid #2d3a4a; font-size: 12px; color: #64748b; }
-.sb-footer span { color: #e2e8f0; font-weight: 500; }
-.sb-logout { background: none; border: none; color: #94a3b8; font-size: 12px; cursor: pointer; padding: 0; margin-top: 6px; text-decoration: underline; }
-.sb-logout:hover { color: #e2e8f0; }
+/* The sidebar: logo, the navigation in two groups, then who is signed in. */
+#sidebar {
+    width: var(--sidebar-w);
+    background: var(--card);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    position: fixed; top: 0; right: 0; bottom: 0;
+    overflow: hidden;
+    z-index: 50;
+}
+/* The logo stays at the top and the signed-in user at the bottom; only the list of pages
+   between them scrolls, so logout is always on screen, even on a short laptop screen. */
+.sb-logo { flex-shrink: 0; padding: 8px 16px 6px; border-bottom: 1px solid var(--border); }
 
-/* ─── MAIN ─── */
+/* The shop's logo and names (Views/Shared/_Brand.cshtml, from appsettings "Branding").
+   The light logo in the light theme, the dark one in the dark theme; either one may be
+   the shop name as text instead, when its file is missing. The logo keeps its own colours. */
+.brand { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.brand-logo { display: block; }
+.brand-img { display: block; height: auto; max-width: 100%; }
+.brand-text { font-size: 18px; font-weight: 700; color: var(--foreground); line-height: 1.3; }
+.brand-dark { display: none; }
+:root[data-theme="dark"] .brand-light { display: none; }
+:root[data-theme="dark"] .brand-dark { display: block; }
+.brand-system { font-size: 12.5px; color: var(--muted-foreground); }
+.brand-sidebar { align-items: flex-start; gap: 2px; }
+.brand-sidebar .brand-img { width: 110px; }
+.brand-sidebar .brand-system { font-size: 12px; line-height: 1.4; }
+.brand-auth { align-items: center; text-align: center; gap: 8px; }
+.brand-auth .brand-img { width: 220px; }
+.brand-auth .brand-text { font-size: 24px; }
+.brand-auth .brand-system { font-size: 14px; }
+.brand-mobile { flex-direction: row; align-items: center; gap: 10px; }
+.brand-mobile .brand-text { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand-icon { width: 40px; height: 40px; border-radius: var(--radius-sm); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
+.brand-icon img { width: 100%; height: 100%; object-fit: contain; }
+/* The icon is drawn for a light background; in the dark it sits on a light tile. */
+:root[data-theme="dark"] .brand-icon { background: #fff; padding: 2px; }
+
+.sb-nav {
+    flex: 1 1 auto; min-height: 0;
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+    padding: 2px 12px 6px; display: flex; flex-direction: column; gap: 1px;
+}
+.sb-section { font-size: 12px; font-weight: 600; color: var(--muted-foreground); padding: 8px 12px 3px; }
+
+.nav-item {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 34px; padding: 5px 12px;
+    border-radius: var(--radius-sm);
+    color: var(--muted-foreground);
+    font-size: 14px; font-weight: 500;
+    text-decoration: none; cursor: pointer;
+    transition: background-color .15s, color .15s;
+}
+.nav-item .icon { color: inherit; }
+.nav-item:hover { background: var(--muted); color: var(--foreground); }
+.nav-item.active { background: var(--accent); color: var(--primary); font-weight: 600; }
+.nav-item.disabled { opacity: .55; cursor: not-allowed; }
+.nav-item.disabled:hover { background: none; color: var(--muted-foreground); }
+
+/* «طلب جديد» is the one thing the counter does most, so it is a filled button in the
+   list. While an order is still open it stays in place, greyed out, with its reason. */
+.nav-item.nav-cta {
+    background: var(--primary); color: var(--primary-foreground);
+    font-weight: 600; margin: 4px 0 2px; box-shadow: var(--shadow-sm);
+}
+.nav-item.nav-cta:hover { background: color-mix(in srgb, var(--primary) 88%, #000); color: var(--primary-foreground); }
+.nav-item.nav-cta.active { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ring); }
+.nav-item.nav-cta.disabled { background: var(--muted); color: var(--muted-foreground); box-shadow: none; opacity: 1; }
+.nav-item.nav-cta.disabled:hover { background: var(--muted); }
+
+/* A group of pages (المصروفات): a <details>, so it opens and closes with no script and
+   stays open by itself while one of its pages is showing. */
+.nav-group > summary { list-style: none; }
+.nav-group > summary::-webkit-details-marker { display: none; }
+.nav-caret { margin-right: auto; display: inline-flex; transition: transform .15s; }
+.nav-caret .icon { width: 16px; height: 16px; }
+.nav-group[open] > summary .nav-caret { transform: rotate(-90deg); }
+.nav-item.nav-sub { min-height: 32px; padding: 5px 12px; padding-right: 42px; font-size: 13.5px; }
+
+.sb-footer { flex-shrink: 0; border-top: 1px solid var(--border); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.sb-user { display: flex; align-items: center; gap: 10px; padding: 0 4px; min-width: 0; }
+.sb-avatar {
+    width: 36px; height: 36px; border-radius: var(--radius-pill);
+    background: var(--secondary); color: var(--secondary-foreground);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; flex-shrink: 0;
+}
+.sb-user-text { min-width: 0; }
+.sb-user-name { font-size: 13.5px; font-weight: 600; color: var(--foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: ltr; text-align: right; }
+.sb-user-role { font-size: 12px; color: var(--muted-foreground); }
+.sb-actions { display: flex; gap: 8px; }
+.sb-actions form { flex: 1; display: flex; }
+.sb-actions .btn { flex: 1; }
+.sb-actions .theme-toggle { flex: 0 0 auto; }
+
+/* The theme switch shows the moon in the light and the sun in the dark: what a press gives. */
+.theme-toggle .icon-sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .icon-sun { display: inline-block; }
+:root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+
 /* min-width:0 on both is what stops wide content breaking the layout. A flex item defaults
    to min-width:auto, meaning it grows to fit its widest child rather than constraining it -
    so a wide table pushed the whole page sideways instead of scrolling inside its own box,
    and the sidebar scrolled away with it. */
-#content { margin-right: 230px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; min-width: 0; }
-.page { padding: 22px 26px; min-width: 0; }
+#content { margin-right: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; min-width: 0; }
+.page { padding: 28px 32px 40px; min-width: 0; }
 
-/* ─── CARDS ─── */
-.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin-bottom: 22px; }
-.stat-card { background: #fff; border-radius: 12px; padding: 18px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0, 0, 0, .05); }
-.stat-icon { font-size: 24px; margin-bottom: 8px; }
-.stat-label { font-size: 11px; color: #718096; font-weight: 500; margin-bottom: 5px; }
-.stat-value { font-size: 26px; font-weight: 700; color: #1a202c; line-height: 1; }
-.stat-sub { font-size: 11px; color: #a0aec0; margin-top: 4px; }
-.c-green { color: #057a55; } .c-blue { color: #1a56db; } .c-purple { color: #6d28d9; } .c-amber { color: #b45309; } .c-red { color: #dc2626; }
-
-.card { background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0, 0, 0, .05); overflow: hidden; margin-bottom: 18px; }
-.card-header { padding: 14px 18px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; }
-.card-title { font-size: 14px; font-weight: 600; }
-.card-body { padding: 0; }
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th {
-    background: #f8fafc;
-    padding: 10px 14px;
-    text-align: right;
-    font-weight: 600;
-    font-size: 12px;
-    color: #475569;
-    border-bottom: 1px solid #e2e8f0;
+/* The phone/tablet bar: the menu button and the shop's name. Hidden on a desktop. */
+.mobile-bar, .sidebar-overlay { display: none; }
+.menu-toggle {
+    width: 42px; height: 42px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--card); color: var(--foreground);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
 }
-td { padding: 10px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-tr:last-child td { border-bottom: none; }
-tr.clickable:hover td { background: #fafbfc; cursor: pointer; }
+.menu-toggle .icon { width: 20px; height: 20px; }
 
-/* ─── BADGES ─── */
-.badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
-.badge-sold { background: #dbeafe; color: #1e40af; }
-.badge-ready { background: #d1fae5; color: #065f46; }
-.badge-delivered { background: #e0f2fe; color: #0369a1; }
-.badge-cancelled { background: #fee2e2; color: #991b1b; }
-.badge-admin { background: #ede9fe; color: #5b21b6; }
-.badge-user { background: #f1f5f9; color: #475569; }
+/* Page header: the title, one muted line saying what the page is for, and the page's main
+   action on the other side. */
+.page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 24px; }
+.page-header h2 { font-size: 26px; font-weight: 700; color: var(--foreground); }
+.page-subtitle { font-size: 14px; color: var(--muted-foreground); margin-top: 4px; }
+.page-header-title { font-size: 26px; font-weight: 700; color: var(--foreground); text-decoration: none; }
+.page-header-title:hover { text-decoration: underline; }
+.page-header-title.disabled { color: var(--muted-foreground); cursor: not-allowed; }
+.page-header-title.disabled:hover { text-decoration: none; }
+.page-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-/* ─── BUTTONS ─── */
-.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: all .15s; text-decoration: none; }
-.btn-primary { background: #1a56db; color: #fff; } .btn-primary:hover { background: #1e40af; }
-.btn-success { background: #057a55; color: #fff; } .btn-success:hover { background: #046c4e; }
-.btn-danger { background: #dc2626; color: #fff; } .btn-danger:hover { background: #b91c1c; }
-.btn-outline { background: #fff; color: #374151; border: 1px solid #d1d5db; } .btn-outline:hover { background: #f9fafb; }
-.btn-sm { padding: 5px 11px; font-size: 12px; }
-.btn-lg { padding: 11px 22px; font-size: 15px; }
-.btn-block { width: 100%; justify-content: center; }
+/* ─── 5. BUTTONS ─── */
+.btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 40px; padding: 8px 16px;
+    border-radius: var(--radius-sm); border: 1px solid transparent;
+    font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.2;
+    cursor: pointer; text-decoration: none; white-space: nowrap;
+    transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s;
+}
+.btn .icon { width: 18px; height: 18px; }
+.btn-primary { background: var(--primary); color: var(--primary-foreground); }
+.btn-primary:hover { background: color-mix(in srgb, var(--primary) 88%, #000); }
+.btn-secondary { background: var(--secondary); color: var(--secondary-foreground); }
+.btn-secondary:hover { background: color-mix(in srgb, var(--secondary) 90%, var(--foreground)); }
+.btn-outline { background: var(--card); color: var(--foreground); border-color: var(--input); }
+.btn-outline:hover { background: var(--muted); }
+.btn-success { background: var(--success); color: #fff; }
+.btn-success:hover { background: color-mix(in srgb, var(--success) 88%, #000); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { background: color-mix(in srgb, var(--danger) 88%, #000); }
+:root[data-theme="dark"] .btn-success,
+:root[data-theme="dark"] .btn-danger { color: var(--background); }
+.btn-ghost { background: transparent; color: var(--muted-foreground); }
+.btn-ghost:hover { background: var(--muted); color: var(--foreground); }
+.btn-sm { min-height: 34px; padding: 5px 12px; font-size: 13px; gap: 6px; }
+.btn-sm .icon { width: 16px; height: 16px; }
+.btn-lg { min-height: 48px; padding: 10px 22px; font-size: 15px; }
+.btn-block { width: 100%; }
+.btn-icon { padding: 0; width: 40px; }
+.btn-icon.btn-sm { width: 34px; }
 /* A disabled button that still looks clickable is worse than no button - the user presses
    it and nothing at all happens. Applies to every .btn, whatever its colour. */
-.btn:disabled, .btn[disabled] { background: #e5e7eb; color: #9ca3af; border-color: #e5e7eb; cursor: not-allowed; }
-.btn:disabled:hover, .btn[disabled]:hover { background: #e5e7eb; }
+.btn:disabled, .btn[disabled] { background: var(--muted); color: var(--muted-foreground); border-color: transparent; cursor: not-allowed; box-shadow: none; }
+.btn:disabled:hover, .btn[disabled]:hover { background: var(--muted); }
 
-/* ─── FORMS ─── */
-.form-group { margin-bottom: 14px; }
-label { display: block; font-size: 12.5px; font-weight: 600; color: #374151; margin-bottom: 5px; }
-input, select, textarea { width: 100%; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13.5px; font-family: inherit; background: #fff; color: #1a202c; transition: border .15s; direction: rtl; }
+/* ─── 6. FORMS ─── */
+.form-group { margin-bottom: 16px; }
+label { display: block; font-size: 13.5px; font-weight: 600; color: var(--foreground); margin-bottom: 6px; }
+.req { color: var(--danger); }
+
+input, select, textarea {
+    width: 100%; min-height: var(--control-h);
+    padding: 8px 12px;
+    border: 1px solid var(--input); border-radius: var(--radius-sm);
+    font-family: inherit; font-size: 14px; line-height: 1.5;
+    background: var(--field); color: var(--foreground);
+    transition: border-color .15s, box-shadow .15s;
+    direction: rtl;
+}
+textarea { min-height: 88px; resize: vertical; }
+input::placeholder, textarea::placeholder { color: var(--muted-foreground); opacity: .8; }
+input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 28%, transparent);
+}
+input[readonly], textarea[readonly] { background: var(--muted); }
+/* An e-mail or code typed left-to-right keeps its own order, still aligned with the form. */
+input[dir="ltr"] { direction: ltr; text-align: right; }
+input:disabled, select:disabled, textarea:disabled { background: var(--muted); color: var(--muted-foreground); cursor: not-allowed; }
+
+/* Ticks and dots keep their own size; the brand colour fills them. */
+input[type=checkbox], input[type=radio] { width: auto; min-height: 0; padding: 0; accent-color: var(--primary); box-shadow: none; }
+input[type=checkbox] { width: 18px; height: 18px; }
+input[type=radio] { width: 18px; height: 18px; }
+input[type=file] { padding: 6px; }
+
+/* One drop-down arrow for <select> in either theme (the arrow sits on the left in RTL). */
+select {
+    -webkit-appearance: none; appearance: none; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2357666a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: left 12px center; padding-left: 36px;
+}
+:root[data-theme="dark"] select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239aa8aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+select[multiple] { background-image: none; padding-left: 12px; }
 
 /* Number fields look and behave like ordinary text boxes: no spinner arrows to nudge a
    price by accident. The matching wheel guard is in site.js - together they stop a value
@@ -113,7 +345,7 @@ input[type=datetime-local] {
     appearance: none;
     display: block;
     min-width: 0;
-    min-height: 40px;
+    min-height: var(--control-h);
     text-align: right;
 }
 input[type=date]::-webkit-date-and-time-value,
@@ -122,79 +354,286 @@ input[type=datetime-local]::-webkit-date-and-time-value {
     margin: 0;
 }
 
-input:focus, select:focus, textarea:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, .1); }
-.form-hint { font-size: 11px; color: #9ca3af; margin-top: 4px; }
-.field-error { font-size: 11.5px; color: #dc2626; margin-top: 4px; }
+.form-hint { font-size: 12.5px; color: var(--muted-foreground); margin-top: 6px; font-weight: 400; }
+.field-error { display: block; font-size: 12.5px; color: var(--danger); margin-top: 6px; }
+.field-error:empty:not([data-rx-message]) { display: none; }
+.input-group { display: flex; gap: 8px; }
+.input-group input { flex: 1; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.form-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
 
-/* ─── ALERTS ─── */
-.alert { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; display: flex; align-items: flex-start; gap: 8px; }
-.alert-warning { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; }
-.alert-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
-.alert-danger { background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; }
-.alert-success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #057a55; }
+/* The steps of a new order (one bar across the top) and the row of buttons under a form.
+   The same layout as before, in the theme's colours. */
+.wizard-steps { display: flex; margin-bottom: 24px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.wizard-step { flex: 1; padding: 14px 10px; text-align: center; border-left: 1px solid var(--border); }
+.wizard-step:last-child { border-left: none; }
+.wizard-content { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow-sm); }
+.step-num { width: 26px; height: 26px; border-radius: 50%; background: var(--muted); color: var(--muted-foreground); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+.step-label { display: block; font-size: 12px; color: var(--muted-foreground); font-weight: 500; }
+.wizard-step.active .step-num { background: var(--primary); color: var(--primary-foreground); }
+.wizard-step.active .step-label { color: var(--primary); font-weight: 600; }
+.wizard-step.done .step-num { background: var(--success); color: var(--card); }
+.wizard-step.done .step-label { color: var(--success); }
+.wizard-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); }
 
-/* ─── MISC ─── */
-.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; font-weight: 700; }
-.page-header-title { font-size: 20px; font-weight: 700; color: #1a202c; text-decoration: none; }
-.page-header-title:hover { text-decoration: underline; }
-.page-header-title.disabled { color: #9ca3af; cursor: not-allowed; }
-.page-header-title.disabled:hover { text-decoration: none; }
+/* The barcode a save produced (AddFrame). It goes into BarTender to print the label, so it
+   is set large and monospaced to be read off the screen without a character wrong. */
+.barcode-result { background: var(--success-soft); border: 1px solid color-mix(in srgb, var(--success) 30%, transparent); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 18px; }
+.barcode-result-head { font-size: 14px; font-weight: 700; color: var(--success-soft-foreground); margin-bottom: 10px; }
+.barcode-result-label { font-size: 12px; color: var(--success); margin-bottom: 4px; }
+.barcode-result-code { font-family: ui-monospace, "Consolas", monospace; font-size: 26px; font-weight: 700; letter-spacing: 2px; color: var(--foreground); margin-bottom: 10px; direction: ltr; text-align: right; }
+.barcode-copied { font-size: 12px; font-weight: 600; color: var(--success); margin-right: 8px; opacity: 0; transition: opacity .15s; }
+.barcode-copied.show { opacity: 1; }
+
+.validation-summary {
+    background: var(--danger-soft); color: var(--danger-soft-foreground);
+    border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
+    border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 16px; font-size: 13.5px;
+}
+.validation-summary ul { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+
+/* ─── 7. CARDS, STAT CARDS ─── */
+.card {
+    background: var(--card); color: var(--foreground);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: 20px;
+}
+.card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.card-title { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.card-title .icon { color: var(--primary); }
+.card-subtitle { font-size: 13px; color: var(--muted-foreground); }
+/* .card-body has no padding because it usually holds a full-bleed table; prose and forms
+   inside a card use .card-pad (daily close section). */
+.card-body { padding: 0; }
+
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.stat-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 20px; box-shadow: var(--shadow-sm); min-width: 0;
+}
+.stat-icon {
+    width: 40px; height: 40px; border-radius: var(--radius-sm);
+    background: var(--accent); color: var(--primary);
+    display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px;
+}
+.stat-icon.tone-success { background: var(--success-soft); color: var(--success); }
+.stat-icon.tone-warning { background: var(--warning-soft); color: var(--warning-text); }
+.stat-icon.tone-danger { background: var(--danger-soft); color: var(--danger); }
+.stat-icon.tone-info { background: var(--info-soft); color: var(--info); }
+.stat-label { font-size: 13px; color: var(--muted-foreground); font-weight: 500; margin-bottom: 4px; }
+.stat-value { font-size: 26px; font-weight: 700; color: var(--foreground); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat-sub { font-size: 12.5px; color: var(--muted-foreground); margin-top: 4px; }
+
+/* ─── 8. TABLES ─── */
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th {
+    background: var(--muted);
+    padding: 11px 16px;
+    text-align: right;
+    font-weight: 600; font-size: 12.5px;
+    color: var(--muted-foreground);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tbody tr { transition: background-color .12s; }
+tr.clickable:hover td, tr.row-link:hover td { background: color-mix(in srgb, var(--muted) 60%, transparent); cursor: pointer; }
+.num, td.num, th.num { font-variant-numeric: tabular-nums; }
+
+/* On a phone a table marked .table-cards turns each row into a card of label/value pairs,
+   the label coming from the cell's data-label. Tables not marked keep scrolling sideways. */
+@media screen and (max-width: 640px) {
+    table.table-cards thead { display: none; }
+    table.table-cards, table.table-cards tbody, table.table-cards tr, table.table-cards td { display: block; width: 100%; }
+    table.table-cards tr { border-bottom: 1px solid var(--border); padding: 10px 16px; }
+    table.table-cards tr:last-child { border-bottom: none; }
+    table.table-cards td { border: none; padding: 5px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; white-space: normal; }
+    table.table-cards td::before { content: attr(data-label); font-size: 12.5px; font-weight: 600; color: var(--muted-foreground); text-align: right; }
+    table.table-cards td:not([data-label])::before { content: none; }
+}
+
+/* ─── 9. BADGES, CHIPS ─── */
+.badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 10px; border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 600; line-height: 1.6; white-space: nowrap;
+    background: var(--secondary); color: var(--secondary-foreground);
+}
+/* Order status: under work = warning, ready = info, delivered = success, cancelled = danger. */
+.badge-sold { background: var(--warning-soft); color: var(--warning-soft-foreground); }
+.badge-ready { background: var(--info-soft); color: var(--info-soft-foreground); }
+.badge-delivered { background: var(--success-soft); color: var(--success-soft-foreground); }
+.badge-cancelled { background: var(--danger-soft); color: var(--danger-soft-foreground); }
+.badge-admin { background: var(--accent); color: var(--accent-foreground); }
+.badge-user { background: var(--secondary); color: var(--secondary-foreground); }
+/* Item type: one tone each, none of them a warning. */
+.badge-fl { background: var(--accent); color: var(--accent-foreground); }
+.badge-fo { background: var(--secondary); color: var(--secondary-foreground); }
+.badge-lr { background: var(--info-soft); color: var(--info-soft-foreground); }
+/* Payment method. */
+.badge-cash { background: var(--success-soft); color: var(--success-soft-foreground); }
+.badge-visa { background: var(--info-soft); color: var(--info-soft-foreground); }
+
+.info-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--secondary); color: var(--secondary-foreground);
+    border-radius: var(--radius-pill); padding: 3px 10px; font-size: 12.5px;
+}
+/* The remove mark on a selection chip (Orders, Inventory). */
+.chip-remove { cursor: pointer; color: var(--danger); font-weight: 700; display: inline-flex; }
+
+/* ─── 10. ALERTS, MODAL, TABS, SEGMENTED CHOICE, COLLAPSIBLE, PAGER ─── */
+.alert {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 12px 14px; border-radius: var(--radius-sm); margin-bottom: 16px;
+    font-size: 14px; border: 1px solid transparent;
+}
+.alert .icon { margin-top: 2px; }
+.alert-warning { background: var(--warning-soft); color: var(--warning-soft-foreground); border-color: color-mix(in srgb, var(--warning) 30%, transparent); }
+.alert-info { background: var(--info-soft); color: var(--info-soft-foreground); border-color: color-mix(in srgb, var(--info) 25%, transparent); }
+.alert-danger { background: var(--danger-soft); color: var(--danger-soft-foreground); border-color: color-mix(in srgb, var(--danger) 25%, transparent); }
+.alert-success { background: var(--success-soft); color: var(--success-soft-foreground); border-color: color-mix(in srgb, var(--success) 25%, transparent); }
+
+.overlay { position: fixed; inset: 0; background: var(--overlay); z-index: 100; display: none; }
+.overlay.show { display: block; }
+.modal {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; margin: auto;
+    height: fit-content; max-height: 90vh; width: 680px; max-width: 95vw; overflow-y: auto;
+    background: var(--popover); color: var(--foreground);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow-lg); z-index: 101; display: none;
+}
+.modal.show { display: block; }
+.modal-sm { width: 440px; }
+.modal-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    position: sticky; top: 0; background: var(--popover); z-index: 2;
+}
+.modal-title { font-size: 17px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+.modal-close {
+    width: 34px; height: 34px; border-radius: var(--radius-sm); border: none;
+    background: transparent; color: var(--muted-foreground); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+}
+.modal-close:hover { background: var(--muted); color: var(--foreground); }
+.modal-body { padding: 20px; }
+.modal-footer {
+    padding: 14px 20px; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;
+    position: sticky; bottom: 0; background: var(--popover);
+}
+
+/* Status tabs: a pill group, the current one lifted out of it. */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 16px; background: var(--muted); border: 1px solid var(--border); border-radius: var(--radius-pill); padding: 4px; width: fit-content; max-width: 100%; }
+.tab { padding: 6px 16px; border-radius: var(--radius-pill); font-size: 13.5px; font-weight: 600; color: var(--muted-foreground); text-decoration: none; transition: background-color .15s, color .15s; }
+.tab:hover:not(.active) { color: var(--foreground); }
+.tab.active { background: var(--card); color: var(--primary); box-shadow: var(--shadow-sm); }
+:root[data-theme="dark"] .tab.active { background: var(--accent); }
+
+/* Segmented choice built from real radio buttons, so the form posts the value with no
+   script involved and the keyboard works as it does on any radio group. */
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; background: var(--muted); border: 1px solid var(--border); border-radius: var(--radius-pill); padding: 4px; }
+.seg label { position: relative; margin: 0; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.seg span { display: block; padding: 6px 16px; border-radius: var(--radius-pill); font-size: 13.5px; font-weight: 600; color: var(--muted-foreground); white-space: nowrap; transition: background-color .15s, color .15s; }
+.seg input:checked + span { background: var(--card); color: var(--primary); box-shadow: var(--shadow-sm); }
+:root[data-theme="dark"] .seg input:checked + span { background: var(--accent); }
+.seg input:disabled + span { opacity: .4; cursor: not-allowed; }
+.seg input:focus-visible + span { outline: 2px solid var(--ring); outline-offset: 1px; }
+
+.collapsible-btn {
+    background: none; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    min-height: 40px; padding: 8px 14px; font-family: inherit; font-size: 14px; cursor: pointer;
+    color: var(--foreground); width: 100%; text-align: right;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.collapsible-btn:hover { background: var(--muted); }
+/* Animated open/close - max-height rather than display:none so the reveal can slide. */
+.collapsible-content { max-height: 0; padding-top: 0; overflow: hidden; transition: max-height .28s ease, padding-top .28s ease; }
+.collapsible-content.open { max-height: 800px; padding-top: 12px; }
+
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid var(--border); }
+.pager-info { font-size: 13px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.pager-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pager-current { font-size: 13px; color: var(--foreground); font-weight: 600; padding: 0 6px; font-variant-numeric: tabular-nums; }
+/* The ends of the range are spans, not links - there is nowhere to go, and a link that
+   does nothing is worse than one that is visibly unavailable. */
+.pager-disabled { background: var(--muted); color: var(--muted-foreground); border-color: transparent; cursor: default; opacity: .6; }
+.pager-disabled:hover { background: var(--muted); }
+
+/* ─── 11. AUTH PAGES (login) ─── */
+.auth-wrap {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: radial-gradient(1200px 600px at 50% -10%, var(--accent), transparent 70%), var(--background);
+}
+.auth-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 1rem;
+    box-shadow: var(--shadow-md); padding: 32px 28px; width: 100%; max-width: 420px;
+}
+.auth-logo { margin-bottom: 24px; }
+.auth-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; text-align: center; }
+.auth-lead { font-size: 13.5px; color: var(--muted-foreground); text-align: center; margin-bottom: 20px; }
+.auth-footer { text-align: center; margin-top: 20px; font-size: 13px; color: var(--muted-foreground); }
+.auth-footer a { color: var(--primary); font-weight: 600; text-decoration: none; }
+.auth-footer a:hover { text-decoration: underline; }
+.input-icon { position: relative; }
+.input-icon .icon { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted-foreground); pointer-events: none; }
+.input-icon input { padding-right: 40px; }
+
+/* ─── 12. UTILITIES ─── */
 .flex { display: flex; } .gap-2 { gap: 8px; } .gap-3 { gap: 12px; } .items-center { align-items: center; }
 .justify-between { justify-content: space-between; } .flex-wrap { flex-wrap: wrap; }
 .mt-1 { margin-top: 4px; } .mt-2 { margin-top: 8px; } .mt-3 { margin-top: 12px; }
 .mb-2 { margin-bottom: 8px; } .mb-3 { margin-bottom: 12px; }
-.fw-bold { font-weight: 700; } .text-sm { font-size: 12px; } .text-muted { color: #9ca3af; }
-.empty-state { text-align: center; padding: 40px 20px; color: #9ca3af; }
+.fw-bold { font-weight: 700; } .text-sm { font-size: 13px; } .text-muted { color: var(--muted-foreground); }
+.empty-state { text-align: center; padding: 40px 20px; color: var(--muted-foreground); }
+/* Colour words used across the pages. Amber is money still owed. */
+.c-green { color: var(--success); } .c-blue { color: var(--info); } .c-purple { color: var(--primary); }
+.c-amber { color: var(--warning-text); } .c-red { color: var(--danger); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-/* ─── AUTH PAGES (login/signup - not in the prototype, styled to match it) ─── */
-.auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
-.auth-card { background: #fff; border-radius: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, .1); padding: 32px 30px; width: 100%; max-width: 400px; }
-.auth-logo { text-align: center; margin-bottom: 24px; }
-.auth-logo h1 { font-size: 20px; font-weight: 700; color: #1a202c; }
-.auth-logo p { font-size: 12px; color: #718096; margin-top: 4px; }
-.auth-footer { text-align: center; margin-top: 18px; font-size: 12.5px; color: #6b7280; }
-.auth-footer a { color: #1a56db; font-weight: 600; text-decoration: none; }
-.auth-footer a:hover { text-decoration: underline; }
-.validation-summary { background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; font-size: 12.5px; color: #dc2626; }
-.validation-summary ul { list-style: none; }
+/* ─── APP SHELL ON TABLET AND PHONE ─── */
+/* Below 1024px the sidebar moves off-screen and the menu button in the top bar slides it
+   back in over the page; the dark backdrop, Escape or any link puts it away again (ui.js).
+   Screen only, so a printed page comes out as it does on a desktop. */
+@media screen and (max-width: 1023px) {
+    #sidebar {
+        transform: translateX(100%);
+        visibility: hidden;
+        transition: transform .22s ease, visibility 0s linear .22s;
+        box-shadow: var(--shadow-lg);
+        z-index: 70;
+    }
+    #app.menu-open #sidebar {
+        transform: none;
+        visibility: visible;
+        transition: transform .22s ease, visibility 0s;
+    }
+    #app.menu-open .sidebar-overlay {
+        display: block; position: fixed; inset: 0; background: var(--overlay); z-index: 60;
+    }
+    #content { margin-right: 0; }
+    .mobile-bar {
+        display: flex; align-items: center; gap: 12px;
+        position: sticky; top: 0; z-index: 40;
+        height: 60px; padding: 0 16px;
+        background: color-mix(in srgb, var(--card) 92%, transparent);
+        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--border);
+    }
+    .page { padding: 20px 20px 32px; }
+}
+@media screen and (max-width: 640px) {
+    .page { padding: 16px 14px 28px; }
+    .page-header { margin-bottom: 18px; }
+    .page-header h2, .page-header-title { font-size: 22px; }
+    .form-row { grid-template-columns: 1fr; }
+    .modal { max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); }
+}
 
-/* ─── WIZARD (new order) ─── */
-.wizard-steps { display: flex; margin-bottom: 24px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
-.wizard-step { flex: 1; padding: 14px 10px; text-align: center; border-left: 1px solid #e2e8f0; }
-.wizard-step:last-child { border-left: none; }
-.step-num { width: 26px; height: 26px; border-radius: 50%; background: #e2e8f0; color: #6b7280; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 4px; }
-.step-label { font-size: 12px; color: #6b7280; font-weight: 500; }
-.wizard-step.active .step-num { background: #1a56db; color: #fff; }
-.wizard-step.active .step-label { color: #1a56db; font-weight: 600; }
-.wizard-step.done .step-num { background: #057a55; color: #fff; }
-.wizard-step.done .step-label { color: #057a55; }
-.wizard-content { background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 24px; }
-.wizard-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 18px; border-top: 1px solid #f1f5f9; }
-
-.input-group { display: flex; gap: 8px; }
-.input-group input { flex: 1; }
-.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-
-/* The barcode a save produced. It is the reason for saving - it goes into BarTender to
-   print the label - so it is set large and monospaced to be read off the screen and typed
-   or copied without transcribing a character wrong. */
-.barcode-result { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 16px 18px; margin-bottom: 18px; }
-.barcode-result-head { font-size: 14px; font-weight: 700; color: #065f46; margin-bottom: 10px; }
-.barcode-result-label { font-size: 12px; color: #047857; margin-bottom: 4px; }
-.barcode-result-code { font-family: ui-monospace, "Consolas", monospace; font-size: 26px; font-weight: 700; letter-spacing: 2px; color: #065f46; margin-bottom: 10px; direction: ltr; text-align: right; }
-.barcode-copied { font-size: 12px; font-weight: 600; color: #057a55; margin-right: 8px; opacity: 0; transition: opacity .15s; }
-.barcode-copied.show { opacity: 1; }
-
-/* ─── PAGER ─── */
-.pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid #f1f5f9; }
-.pager-info { font-size: 12px; color: #6b7280; font-variant-numeric: tabular-nums; }
-.pager-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.pager-current { font-size: 12px; color: #374151; font-weight: 600; padding: 0 6px; font-variant-numeric: tabular-nums; }
-/* The ends of the range are spans, not links - there is nowhere to go, and a link that
-   does nothing is worse than one that is visibly unavailable. */
-.pager-disabled { background: #f8fafc; color: #cbd5e1; border-color: #eef2f7; cursor: default; }
-.pager-disabled:hover { background: #f8fafc; }
+/* ════════════════════ PAGE SECTIONS ════════════════════ */
 
 /* ─── DAILY CLOSE ─── */
 /* The one number the whole screen exists to answer - what is in the drawer - so it gets
@@ -242,9 +681,6 @@ tfoot td { background: #f8fafc; font-weight: 700; border-top: 1px solid #e2e8f0;
 
 .badge-night { background: #f3e8ff; color: #6b21a8; }
 .badge-old { background: #f1f5f9; color: #475569; }
-.badge-fl { background: #ede9fe; color: #5b21b6; }
-.badge-fo { background: #fff7ed; color: #c2410c; }
-.badge-lr { background: #f0fdf4; color: #15803d; }
 
 /* ─── REPORTS ─── */
 .report-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-bottom: 20px; }
@@ -332,26 +768,6 @@ td.num .sub {
 .remaining-label { font-size: 12px; color: #92400e; margin-bottom: 2px; }
 .remaining-val { font-size: 22px; font-weight: 800; color: #b45309; }
 
-.info-chip { display: inline-flex; align-items: center; gap: 4px; background: #f1f5f9; border-radius: 6px; padding: 3px 10px; font-size: 12px; color: #374151; }
-
-.collapsible-btn { background: none; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 14px; font-size: 13px; cursor: pointer; color: #374151; width: 100%; text-align: right; display: flex; align-items: center; justify-content: space-between; }
-.collapsible-btn:hover { background: #f9fafb; }
-/* Animated open/close - max-height rather than display:none so the reveal can slide. */
-.collapsible-content { max-height: 0; padding-top: 0; overflow: hidden; transition: max-height .28s ease, padding-top .28s ease; }
-.collapsible-content.open { max-height: 800px; padding-top: 12px; }
-
-.badge-fl { background: #ede9fe; color: #5b21b6; }
-.badge-fo { background: #fff7ed; color: #c2410c; }
-.badge-lr { background: #f0fdf4; color: #15803d; }
-.badge-cash { background: #f0fdf4; color: #15803d; }
-.badge-visa { background: #eff6ff; color: #1d4ed8; }
-
-/* ─── STATUS TABS (matches HanyOptics_Prototype.html) ─── */
-.tabs { display: flex; gap: 4px; margin-bottom: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 4px; width: fit-content; }
-.tab { padding: 7px 16px; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer; color: #6b7280; transition: all .15s; text-decoration: none; }
-.tab.active { background: #1a56db; color: #fff; }
-.tab:hover:not(.active) { background: #f3f4f6; }
-
 /* ─── MASTER-DETAIL (customers list) ─── */
 .master-detail { display: grid; grid-template-columns: 280px 1fr; gap: 18px; align-items: start; }
 .customer-list-item { display: block; padding: 10px 8px; border-radius: 8px; border-bottom: 1px solid #f1f5f9; text-decoration: none; color: inherit; }
@@ -366,19 +782,6 @@ td.num .sub {
 .detail-val { font-size: 13px; font-weight: 600; color: #1a202c; }
 .detail-section { margin-bottom: 20px; }
 .detail-section h4 { font-size: 13px; font-weight: 700; color: #374151; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; }
-
-/* ─── MODAL (order detail popup) ─── */
-.overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 100; display: none; }
-.overlay.show { display: block; }
-.modal { position: fixed; top: 0; right: 0; bottom: 0; left: 0; margin: auto; height: fit-content; background: #fff; border-radius: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, .2); z-index: 101; display: none; max-height: 90vh; overflow-y: auto; width: 680px; max-width: 95vw; }
-.modal.show { display: block; }
-.modal-sm { width: 420px; }
-.modal-header { padding: 18px 20px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: #fff; z-index: 2; }
-.modal-title { font-size: 16px; font-weight: 700; }
-.modal-close { width: 30px; height: 30px; border-radius: 50%; border: none; background: #f1f5f9; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; color: #6b7280; }
-.modal-close:hover { background: #e2e8f0; }
-.modal-body { padding: 20px; }
-.modal-footer { padding: 14px 20px; border-top: 1px solid #f1f5f9; display: flex; justify-content: flex-end; gap: 10px; position: sticky; bottom: 0; background: #fff; }
 
 /* ─── PAYMENTS LIST (order detail popup) ─── */
 .payment-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
@@ -401,23 +804,6 @@ td.num .sub {
 
 /* ─── EXPENSES MODULE (حركة الدرج · المصروفات · الموردون · التصحيحات) ─── */
 
-/* Sidebar group: a <details>, so it opens and closes with no script and stays open by
-   itself while one of its pages is showing. */
-.nav-group > summary { list-style: none; }
-.nav-group > summary::-webkit-details-marker { display: none; }
-.nav-caret { margin-right: auto; font-size: 11px; transition: transform .15s; }
-.nav-group[open] > summary .nav-caret { transform: rotate(-90deg); }
-.nav-item.nav-sub { padding: 8px 18px 8px 18px; padding-right: 48px; font-size: 13px; }
-
-/* Segmented choice built from real radio buttons, so the form posts the value with no
-   script involved and the keyboard works as it does on any radio group. */
-.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 9px; padding: 3px; }
-.seg label { position: relative; margin: 0; cursor: pointer; }
-.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
-.seg span { display: block; padding: 6px 14px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: #6b7280; white-space: nowrap; }
-.seg input:checked + span { background: #fff; color: #1a56db; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
-.seg input:disabled + span { opacity: .4; cursor: not-allowed; }
-.seg input:focus-visible + span { outline: 2px solid #3b82f6; outline-offset: 1px; }
 
 /* The three things that happen at the till, as three big choices. */
 .action-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
@@ -631,70 +1017,10 @@ tr.row-hl td { background: #eff6ff; }
 }
 @media (max-width: 560px) { .rep-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* ─── MOBILE ─── */
-/* On a phone the 230px sidebar left the page about 160px to work in. Below 900px it
-   moves off-screen and the ☰ button slides it back in over the page; tapping the dark
-   overlay (or any link, which loads a new page) puts it away again. Screen only, so a
-   printed page comes out exactly as it does today. */
-.menu-toggle, .sidebar-overlay {
-    display: none;
-}
-
+/* ─── PAGE CONTENT ON A PHONE ─── */
+/* The shell itself (sidebar, top bar) is in section 4 above; these are what the pages
+   need below 900px. */
 @media screen and (max-width: 900px) {
-    #sidebar {
-        transform: translateX(100%);
-        transition: transform .2s ease;
-    }
-
-    #app.menu-open #sidebar {
-        transform: none;
-    }
-
-    .sb-logo {
-        padding-top: 62px;
-    }
-
-    #content {
-        margin-right: 0;
-    }
-
-    .page {
-        padding: 62px 14px 16px;
-    }
-
-    .menu-toggle {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        position: fixed;
-        top: 10px;
-        right: 10px;
-        z-index: 60;
-        width: 40px;
-        height: 40px;
-        border: none;
-        border-radius: 10px;
-        background: #1e2a3a;
-        color: #fff;
-        font-size: 20px;
-        cursor: pointer;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, .2);
-    }
-
-    #app.menu-open .sidebar-overlay {
-        display: block;
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, .45);
-        z-index: 40;
-    }
-
-    /* A title and two buttons do not fit across a phone; let the buttons drop below. */
-    .page-header {
-        flex-wrap: wrap;
-        gap: 10px;
-    }
-
     /* Two cards a row instead of one, which also gives the drawer's double-width balance
        card a second column to span. Report KPIs keep their own wider cards. */
     .stats-grid:not(.report-kpis) {

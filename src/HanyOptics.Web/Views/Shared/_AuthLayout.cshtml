@@ -3,21 +3,23 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - هاني أوبتكس</title>
+    <partial name="_Brand" model='"head"' />
+    <link rel="preload" href="~/fonts/IBMPlexSansArabic-Regular.woff2" as="font" type="font/woff2" crossorigin />
     @* Versioned like the main layout: the URL changes when the file does, which is what
        lets the long cache header be safe. Without it this page's stylesheet was neither
        cacheable nor bustable. *@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @* The theme chosen inside the app applies here too, before the page is drawn. *@
+    <script src="~/js/ui.js" asp-append-version="true"></script>
 </head>
 <body>
-<div class="auth-wrap">
+<main class="auth-wrap">
     <div class="auth-card">
         <div class="auth-logo">
-            <h1>👓 هاني أوبتكس</h1>
-            <p>نظام إدارة المحل</p>
+            <partial name="_Brand" model='"auth"' />
         </div>
         @RenderBody()
     </div>
-</div>
+</main>
 </body>
 </html>
