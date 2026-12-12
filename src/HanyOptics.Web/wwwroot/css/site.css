@@ -60,6 +60,8 @@
     --focus-border: var(--primary);
     --focus-ring: color-mix(in srgb, var(--primary) 35%, transparent);
     --overlay: rgba(10, 19, 22, .5);
+    --row-hover: color-mix(in srgb, var(--primary) 10%, var(--card));
+    --list-hover: var(--row-hover);
     --shadow-sm: 0 1px 2px rgba(16, 40, 44, .05);
     --shadow-md: 0 4px 14px rgba(16, 40, 44, .08);
     --shadow-lg: 0 18px 48px rgba(16, 40, 44, .18);
@@ -106,6 +108,8 @@
     --focus-border: var(--ring);
     --focus-ring: color-mix(in srgb, var(--ring) 28%, transparent);
     --overlay: rgba(0, 0, 0, .6);
+    --row-hover: color-mix(in srgb, var(--muted) 60%, transparent);
+    --list-hover: var(--muted);
     /* Cards are set apart by their border in the dark; a shadow would only muddy it. */
     --shadow-sm: none;
     --shadow-md: none;
@@ -450,7 +454,7 @@ th {
 td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 tr:last-child td { border-bottom: none; }
 tbody tr { transition: background-color .12s; }
-tr.clickable:hover td, tr.row-link:hover td { background: color-mix(in srgb, var(--muted) 60%, transparent); cursor: pointer; }
+tr.clickable:hover td, tr.row-link:hover td { background: var(--row-hover); cursor: pointer; }
 .num, td.num, th.num { font-variant-numeric: tabular-nums; }
 
 /* On a phone a table marked .table-cards turns each row into a compact card, so a screen
@@ -775,7 +779,7 @@ tfoot td { background: var(--muted); font-weight: 700; border-top: 1px solid var
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 .table-scroll tbody tr:hover td {
-    background: color-mix(in srgb, var(--muted) 60%, transparent);
+    background: var(--row-hover);
 }
 
 .table-scroll {
@@ -843,7 +847,7 @@ td.num .sub {
 .customer-list { padding: 8px; }
 .customer-list-item { display: block; padding: 10px 12px; border-radius: var(--radius-sm); border-bottom: 1px solid var(--border); text-decoration: none; color: inherit; }
 .customer-list-item:last-child { border-bottom-color: transparent; }
-.customer-list-item:hover { background: var(--muted); }
+.customer-list-item:hover { background: var(--list-hover); }
 .customer-list-item.selected { background: var(--accent); }
 .cl-name { font-weight: 600; font-size: 14px; }
 .card-fit { height: fit-content; }
