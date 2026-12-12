@@ -211,7 +211,7 @@ public class LensOrderService : ILensOrderService
             return OperationResult.Failure(StalePageMessage);
 
         if (!LensOrderStatuses.IsValid(input.LensOrderStatus))
-            return OperationResult.Failure("اختار حالة العدسات");
+            return OperationResult.Failure("اختر حالة العدسات");
 
         var hasPrescription = await HasPrescriptionAsync(itemId);
         var problems = LensOrderRules.Validate(input, hasPrescription);
@@ -240,13 +240,13 @@ public class LensOrderService : ILensOrderService
         if (kind is not (LensLineKinds.Reorder or LensLineKinds.Switch))
             return OperationResult.Failure("نوع العملية غير صحيح.");
         if (supplierId is null)
-            return OperationResult.Failure("اختار شركة العدسات.");
+            return OperationResult.Failure("اختر شركة العدسات.");
         if (string.IsNullOrWhiteSpace(reason))
             return OperationResult.Failure("اكتب السبب.");
         if (lensUse is not null && !LensUses.IsValid(lensUse))
-            return OperationResult.Failure("اختار نوع النظارة.");
+            return OperationResult.Failure("اختر نوع النظارة.");
         if (eyes is not null && !LensEyes.IsValid(eyes))
-            return OperationResult.Failure("اختار العين.");
+            return OperationResult.Failure("اختر العين.");
 
         var cleanReason = reason.Trim();
         if (cleanReason.Length > 200)
@@ -355,7 +355,7 @@ public class LensOrderService : ILensOrderService
     {
         var parsed = ParseTokens(tokens);
         if (parsed is null)
-            return LensExportOutcome.Failure("بيانات طلبية الشركة غير صحيحة. حدّث الصفحة وجرّب تاني.");
+            return LensExportOutcome.Failure("بيانات طلبية الشركة غير صحيحة. حدّث الصفحة وحاول مرة أخرى.");
 
         var groups = await GetPendingAsync();
         var group = groups.FirstOrDefault(g => g.SupplierId == supplierId);
@@ -370,7 +370,7 @@ public class LensOrderService : ILensOrderService
             // A line gone, moved, sent, incomplete or changed since the page was drawn: the
             // file would not be what the page showed, so nothing is made.
             if (line is null || !line.IsReady || line.LineVersion != version)
-                return LensExportOutcome.Failure("طلبية الشركة اتغيّرت (سطر اتشال أو اتنقل أو اتبعت أو الكشف أو الوصف اتعدّل). حدّث الصفحة وراجعها، وبعدين نزّل الملف.");
+                return LensExportOutcome.Failure("تغيّرت طلبية الشركة (حُذف سطر أو نُقل أو أُرسل، أو عُدّل الكشف أو الوصف). حدّث الصفحة وراجعها ثم نزّل الملف.");
 
             chosen.Add(line);
         }

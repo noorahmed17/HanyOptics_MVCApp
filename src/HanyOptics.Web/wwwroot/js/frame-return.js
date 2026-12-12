@@ -6,9 +6,7 @@
 (function () {
     "use strict";
 
-    var money = function (n) {
-        return Number(n).toLocaleString("ar-EG", { maximumFractionDigits: 2 }) + " ج";
-    };
+    var money = window.formatMoney;
     var round2 = function (n) { return Math.round(n * 100) / 100; };
 
     function openerFields(e, modalId) {
@@ -121,7 +119,7 @@
             lensDesc.value = "";
         }
         kindHint.textContent = lenses
-            ? "يعود الطلب إلى «تم البيع» حتى تُجهَّز العدسات، ثم يُسلَّم من جديد."
+            ? "يعود الطلب إلى «قيد التجهيز» حتى تُجهَّز العدسات، ثم يُسلَّم من جديد."
             : "يبقى الطلب «تم التسليم»، ويُباع الإطار الجديد مباشرة.";
         updateDifference();
     }

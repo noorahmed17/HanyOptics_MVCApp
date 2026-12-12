@@ -25,7 +25,7 @@ internal static class ReportCatalog
         {
             Key = "monthly-profit",
             Title = "الأرباح الشهرية",
-            Description = "الإيراد والتكلفة والربح لكل شهر — الصورة الكبيرة لأداء المحل.",
+            Description = "الإيراد والتكلفة والربح لكل شهر، لمعرفة أداء المحل بصورة عامة.",
             Icon = "📈",
             Group = ReportGroup.Money,
             // Aggregated by month already; a day-level filter would only chop a month in half.
@@ -58,7 +58,7 @@ internal static class ReportCatalog
         {
             Key = "item-profit",
             Title = "الربح لكل بند",
-            Description = "ربح الإطار والعدسة في كل بند على حدة — بيوري البنود اللي بتكسب واللي بتخسر.",
+            Description = "ربح الإطار والعدسة في كل بند على حدة، لمعرفة البنود الرابحة والخاسرة.",
             Icon = "🧾",
             Group = ReportGroup.Money,
             Sql = """
@@ -99,7 +99,7 @@ internal static class ReportCatalog
         {
             Key = "lens-profit",
             Title = "ربح العدسات",
-            Description = "مبيعات العدسات ناقص فواتير شركات العدسات بعد المرتجعات، يومًا بيوم.",
+            Description = "مبيعات العدسات مطروحًا منها فواتير شركات العدسات بعد المرتجعات، يومًا بيوم.",
             Icon = "👓",
             Group = ReportGroup.Money,
             Sql = """
@@ -130,7 +130,7 @@ internal static class ReportCatalog
         {
             Key = "staff-sales",
             Title = "أداء الموظفين",
-            Description = "كل موظف: عدد الطلبات اللي عملها وقيمتها، والدفعات اللي استلمها.",
+            Description = "لكل موظف: عدد الطلبات التي سجّلها وقيمتها، والدفعات التي استلمها.",
             Icon = "👤",
             Group = ReportGroup.Money,
             // Two independent aggregates - a staff member can take a payment on an order
@@ -185,7 +185,7 @@ internal static class ReportCatalog
         {
             Key = "outstanding",
             Title = "المبالغ المستحقة",
-            Description = "مين لسه عليه فلوس وكام — مرتّبين بالأكبر. ده الفلوس اللي بره المحل دلوقتي.",
+            Description = "العملاء الذين ما زالت عليهم مبالغ، مرتّبون من الأكبر. هذه الأموال خارج المحل الآن.",
             Icon = "⏳",
             Group = ReportGroup.Receivables,
             // A debt is owed now, not "during March" - filtering by date would hide debts
@@ -204,7 +204,7 @@ internal static class ReportCatalog
             [
                 new() { Key = "invoice_number",   Label = "رقم الفاتورة" },
                 new() { Key = "customer_name",    Label = "العميل" },
-                new() { Key = "customer_phone",   Label = "التليفون" },
+                new() { Key = "customer_phone",   Label = "الهاتف" },
                 new() { Key = "order_date",       Label = "تاريخ الطلب",  Type = ReportColumnType.DateTime },
                 new() { Key = "status",           Label = "الحالة" },
                 new() { Key = "total_amount",     Label = "الإجمالي",     Type = ReportColumnType.Money },
@@ -223,7 +223,7 @@ internal static class ReportCatalog
         {
             Key = "payments-log",
             Title = "سجل الدفعات والمردودات",
-            Description = "كل دفعة واسترداد: امتى، على أنهي فاتورة، كاش ولا فيزا، ومين استلمها.",
+            Description = "كل دفعة واسترداد: متى تمّت، وعلى أي فاتورة، وطريقتها (نقدي أو فيزا)، ومن استلمها.",
             Icon = "🧮",
             Group = ReportGroup.Receivables,
             Sql = """
@@ -260,7 +260,7 @@ internal static class ReportCatalog
         {
             Key = "frame-stock",
             Title = "جرد الإطارات وقيمته",
-            Description = "الإطارات المتاحة دلوقتي وقيمتها بالتكلفة وبالبيع — الفلوس النايمة في المخزن.",
+            Description = "الإطارات المتاحة الآن وقيمتها بالتكلفة وبالبيع، أي رأس المال المجمَّد في المخزن.",
             Icon = "📦",
             Group = ReportGroup.Stock,
             SupportsDateRange = false,
@@ -341,7 +341,7 @@ internal static class ReportCatalog
         {
             Key = "damage-losses",
             Title = "الهالك والتالف",
-            Description = "الإطارات اللي اتشالت من المخزون واتكلفتها — خسارة مباشرة.",
+            Description = "الإطارات التي أُخرجت من المخزون لتلفها، وتكلفتها: خسارة مباشرة.",
             Icon = "💔",
             Group = ReportGroup.Stock,
             Sql = """
@@ -376,8 +376,8 @@ internal static class ReportCatalog
         new ReportDefinition
         {
             Key = "top-brands",
-            Title = "أكثر الماركات مبيعاً",
-            Description = "الماركات مرتّبة بالإيراد — بتقول تشتري إيه تاني وتسيب إيه.",
+            Title = "أكثر الماركات مبيعًا",
+            Description = "الماركات مرتّبة بالإيراد، لمعرفة ما يُعاد شراؤه وما يُترك.",
             Icon = "🏆",
             Group = ReportGroup.Stock,
             Sql = """
@@ -417,7 +417,7 @@ internal static class ReportCatalog
         {
             Key = "orders-summary",
             Title = "ملخص الطلبات",
-            Description = "كل الطلبات بحالتها وقيمتها ومين عملها.",
+            Description = "كل الطلبات بحالتها وقيمتها واسم من سجّلها.",
             Icon = "📋",
             Group = ReportGroup.Operations,
             Sql = """
@@ -433,15 +433,15 @@ internal static class ReportCatalog
             [
                 new() { Key = "invoice_number",   Label = "رقم الفاتورة" },
                 new() { Key = "customer_name",    Label = "العميل" },
-                new() { Key = "customer_phone",   Label = "التليفون" },
+                new() { Key = "customer_phone",   Label = "الهاتف" },
                 new() { Key = "order_date",       Label = "التاريخ",   Type = ReportColumnType.DateTime },
                 new() { Key = "status",           Label = "الحالة" },
                 new() { Key = "delivery_type",    Label = "التسليم" },
                 new() { Key = "total_amount",     Label = "الإجمالي",  Type = ReportColumnType.Money },
                 new() { Key = "paid_amount",      Label = "المدفوع",   Type = ReportColumnType.Money },
                 new() { Key = "remaining_amount", Label = "المتبقي",   Type = ReportColumnType.Money },
-                new() { Key = "delivered_at",     Label = "اتسلّم في",  Type = ReportColumnType.DateTime },
-                new() { Key = "created_by",       Label = "عملها" }
+                new() { Key = "delivered_at",     Label = "تاريخ التسليم",  Type = ReportColumnType.DateTime },
+                new() { Key = "created_by",       Label = "سجّلها" }
             ],
             Kpis =
             [
@@ -473,7 +473,7 @@ internal static class ReportCatalog
                 new() { Key = "sale_date",       Label = "التاريخ",     Type = ReportColumnType.Date },
                 new() { Key = "invoice_number",  Label = "رقم الفاتورة" },
                 new() { Key = "customer_name",   Label = "العميل" },
-                new() { Key = "customer_phone",  Label = "التليفون" },
+                new() { Key = "customer_phone",  Label = "الهاتف" },
                 new() { Key = "frame_barcode",   Label = "باركود الإطار" },
                 new() { Key = "frame_brand",     Label = "الماركة" },
                 new() { Key = "frame_model",     Label = "الموديل" },
@@ -481,7 +481,7 @@ internal static class ReportCatalog
                 new() { Key = "frame_cost",      Label = "التكلفة",     Type = ReportColumnType.Money },
                 new() { Key = "profit_loss",     Label = "ربح / خسارة", Type = ReportColumnType.Money, SignedMoney = true },
                 new() { Key = "discount_reason", Label = "السبب" },
-                new() { Key = "created_by",      Label = "عملها" }
+                new() { Key = "created_by",      Label = "سجّلها" }
             ],
             Kpis =
             [
@@ -494,7 +494,7 @@ internal static class ReportCatalog
         {
             Key = "doctors",
             Title = "الأطباء والتحويلات",
-            Description = "كل دكتور جاب كام طلب وبكام — مين مصدر الشغل الحقيقي.",
+            Description = "عدد الطلبات وقيمتها لكل طبيب محوِّل، لمعرفة مصادر العمل.",
             Icon = "🩺",
             Group = ReportGroup.Operations,
             Sql = """
@@ -514,9 +514,9 @@ internal static class ReportCatalog
             OrderBy = "COUNT(o.order_id) DESC, ISNULL(SUM(o.total_amount), 0) DESC, d.name",
             Columns =
             [
-                new() { Key = "doctor_name",  Label = "الدكتور" },
+                new() { Key = "doctor_name",  Label = "الطبيب" },
                 new() { Key = "clinic",       Label = "العيادة" },
-                new() { Key = "phone",        Label = "التليفون" },
+                new() { Key = "phone",        Label = "الهاتف" },
                 new() { Key = "orders_count", Label = "عدد الطلبات", Type = ReportColumnType.Number },
                 new() { Key = "orders_total", Label = "قيمة الطلبات", Type = ReportColumnType.Money }
             ],
@@ -532,7 +532,7 @@ internal static class ReportCatalog
         {
             Key = "top-customers",
             Title = "أكثر العملاء شراءً",
-            Description = "العملاء مرتّبين باللي صرفوه، وآخر مرة اشتروا فيها، واللي لسه عليهم.",
+            Description = "العملاء مرتّبون بحسب ما أنفقوه، مع تاريخ آخر شراء والمبلغ المتبقي عليهم.",
             Icon = "👥",
             Group = ReportGroup.Operations,
             Sql = """
@@ -554,10 +554,10 @@ internal static class ReportCatalog
             Columns =
             [
                 new() { Key = "customer_name", Label = "العميل" },
-                new() { Key = "phone",         Label = "التليفون" },
+                new() { Key = "phone",         Label = "الهاتف" },
                 new() { Key = "orders_count",  Label = "عدد الطلبات", Type = ReportColumnType.Number },
                 new() { Key = "total_spent",   Label = "إجمالي الشراء", Type = ReportColumnType.Money },
-                new() { Key = "still_owed",    Label = "لسه عليه",     Type = ReportColumnType.Money },
+                new() { Key = "still_owed",    Label = "المتبقي عليه",     Type = ReportColumnType.Money },
                 new() { Key = "last_order",    Label = "آخر طلب",      Type = ReportColumnType.DateTime }
             ],
             Kpis =
@@ -572,7 +572,8 @@ internal static class ReportCatalog
         {
             Key = "customer-history",
             Title = "سجل العملاء بالتفصيل",
-            Description = "كل بند اشتراه كل عميل: الإطار، وصف العدسة، والدكتور — للرجوع لما عميل يسأل.",
+            Description = "كل بند اشتراه كل عميل: الإطار ووصف العدسة والطبيب، للرجوع إليه عند الحاجة.",
+
             Icon = "🗂️",
             Group = ReportGroup.Operations,
             Sql = """
@@ -587,7 +588,7 @@ internal static class ReportCatalog
             Columns =
             [
                 new() { Key = "customer_name",    Label = "العميل" },
-                new() { Key = "phone",            Label = "التليفون" },
+                new() { Key = "phone",            Label = "الهاتف" },
                 new() { Key = "invoice_number",   Label = "رقم الفاتورة" },
                 new() { Key = "order_date",       Label = "التاريخ",   Type = ReportColumnType.DateTime },
                 new() { Key = "status",           Label = "الحالة" },
@@ -596,7 +597,7 @@ internal static class ReportCatalog
                 new() { Key = "frame_model",      Label = "الموديل" },
                 new() { Key = "frame_barcode",    Label = "الباركود" },
                 new() { Key = "lens_description", Label = "العدسة" },
-                new() { Key = "doctor_name",      Label = "الدكتور" },
+                new() { Key = "doctor_name",      Label = "الطبيب" },
                 new() { Key = "total_amount",     Label = "الإجمالي",  Type = ReportColumnType.Money },
                 new() { Key = "remaining_amount", Label = "المتبقي",   Type = ReportColumnType.Money }
             ],

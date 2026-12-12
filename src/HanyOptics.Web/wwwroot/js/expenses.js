@@ -5,9 +5,7 @@
 (function () {
     "use strict";
 
-    var money = function (n) {
-        return Number(n).toLocaleString("ar-EG", { maximumFractionDigits: 2 }) + " ج";
-    };
+    var money = window.formatMoney;
 
     function checkedValue(form, name) {
         var el = form.querySelector('input[name="' + name + '"]:checked');

@@ -1,0 +1,18 @@
+@model string
+@*
+    The (i) for a note that matters now and then but should not sit on the page all the time.
+
+    Use:  <partial name="_InfoTip" model='"the note"' />
+
+    A real button: Tab reaches it, Enter and Space open it, and aria-expanded says which it
+    is. A tap works the same as a click. The text is already in the page (hidden), so a
+    screen reader finds it once the button is open and nothing is fetched. ui.js does the
+    toggling for every (i) on the page, including ones that arrive later (the order window).
+*@
+@{
+    var tipId = "tip-" + Guid.NewGuid().ToString("N")[..8];
+}
+<span class="info-tip">
+    <button type="button" class="info-tip-btn" aria-expanded="false" aria-controls="@tipId" aria-label="توضيح"><partial name="_Icon" model='"info"' /></button>
+    <span class="info-tip-text" id="@tipId" hidden>@Model</span>
+</span>

@@ -31,7 +31,7 @@ public static class LensOrderStatuses
     {
         Order => "تُطلب من شركة",
         Stock => "من المخزن",
-        Phone => "طُلبت بالتليفون",
+        Phone => "طُلبت هاتفيًا",
         _ => "—"
     };
 }
@@ -41,7 +41,7 @@ public static class LensOrderStatuses
 public static class LensDescriptions
 {
     public static string Format(string? right, string? left) =>
-        string.IsNullOrWhiteSpace(left) ? right ?? string.Empty : $"يمين: {right} — شمال: {left}";
+        string.IsNullOrWhiteSpace(left) ? right ?? string.Empty : $"اليمين: {right} — اليسار: {left}";
 }
 
 public static class LensEyes
@@ -55,8 +55,8 @@ public static class LensEyes
     public static string Label(string? value) => value switch
     {
         Both => "العينين",
-        Right => "اليمين بس",
-        Left => "اليسار بس",
+        Right => "اليمين فقط",
+        Left => "اليسار فقط",
         _ => "—"
     };
 
@@ -119,13 +119,13 @@ public static class LensOrderRules
         var errors = new Dictionary<string, string>();
 
         if (input.LensOrderStatus is not null && !LensOrderStatuses.IsValid(input.LensOrderStatus))
-            errors[nameof(input.LensOrderStatus)] = "اختار حالة العدسات";
+            errors[nameof(input.LensOrderStatus)] = "اختر حالة العدسات";
 
         if (input.LensUse is not null && !LensUses.IsValid(input.LensUse))
-            errors[nameof(input.LensUse)] = "اختار نوع النظارة";
+            errors[nameof(input.LensUse)] = "اختر نوع النظارة";
 
         if (input.LensEyes is not null && !LensEyes.IsValid(input.LensEyes))
-            errors[nameof(input.LensEyes)] = "اختار العين";
+            errors[nameof(input.LensEyes)] = "اختر العين";
 
         var status = input.LensOrderStatus;
         if (status is null || errors.Count > 0)
@@ -136,13 +136,13 @@ public static class LensOrderRules
         if (status != LensOrderStatuses.Stock && hasPrescription)
         {
             if (input.LensUse is null)
-                errors[nameof(input.LensUse)] = "اختار نوع النظارة (مسافات / قراءة / ملتي فوكال)";
+                errors[nameof(input.LensUse)] = "اختر نوع النظارة (مسافات / قراءة / ملتي فوكال)";
             if (input.LensSupplierId is null)
-                errors[nameof(input.LensSupplierId)] = "اختار شركة العدسات";
+                errors[nameof(input.LensSupplierId)] = "اختر شركة العدسات";
         }
         else if (status == LensOrderStatuses.Phone && input.LensSupplierId is null)
         {
-            errors[nameof(input.LensSupplierId)] = "اختار الشركة اللي اتطلب منها بالتليفون";
+            errors[nameof(input.LensSupplierId)] = "اختر الشركة التي طُلبت منها العدسات هاتفيًا";
         }
 
         return errors;

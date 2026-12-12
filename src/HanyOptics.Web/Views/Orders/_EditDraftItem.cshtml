@@ -11,13 +11,14 @@
     in it uses element ids; see _ItemFormFields.
 *@
 <div class="modal-header">
-    <span class="modal-title">✏️ تعديل البند</span>
-    <button type="button" class="modal-close" onclick="closeEditItemModal()">✕</button>
+    <span class="modal-title"><partial name="_Icon" model='"edit"' /> تعديل البند</span>
+    <button type="button" class="modal-close" onclick="closeEditItemModal()" aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
 </div>
 
 <div class="modal-body">
     <div class="alert alert-info mb-2">
-        ℹ️ التعديل هيتحفظ في الطلب الجاري بس — الطلب كله لسه ما اتسجلش في قاعدة البيانات.
+        <partial name="_Icon" model='"info"' />
+        <span>يُحفظ التعديل في الطلب الجاري فقط.</span>
     </div>
 
     @if (!ViewData.ModelState.IsValid)
@@ -41,5 +42,5 @@
 
 <div class="modal-footer">
     <button type="button" class="btn btn-outline" onclick="closeEditItemModal()">إلغاء</button>
-    <button type="submit" form="editDraftItemForm" class="btn btn-primary">✔️ تأكيد التعديل</button>
+    <button type="submit" form="editDraftItemForm" class="btn btn-primary"><partial name="_Icon" model='"check"' /> تأكيد التعديل</button>
 </div>

@@ -1,8 +1,6 @@
 @model HanyOptics.Web.Models.PagerInfo
-@using System.Globalization
+@using HanyOptics.BusinessLogic.Models
 @{
-    var arEg = CultureInfo.GetCultureInfo("ar-EG");
-
     // Every other filter on the screen has to survive a page change, so the links are built
     // from the request's own query string with only `page` swapped. Hard-coding the
     // parameters here would silently drop a search or a status filter on page 2.
@@ -20,8 +18,8 @@
 {
     <div class="pager">
         <div class="pager-info">
-            @Model.FirstRow.ToString("N0", arEg)–@Model.LastRow.ToString("N0", arEg)
-            من @Model.TotalCount.ToString("N0", arEg)
+            @DisplayNumber.Whole(Model.FirstRow)–@DisplayNumber.Whole(Model.LastRow)
+            من @DisplayNumber.Whole(Model.TotalCount)
         </div>
 
         @if (Model.TotalPages > 1)
@@ -39,7 +37,7 @@
                 }
 
                 <span class="pager-current">
-                    صفحة @Model.Page.ToString("N0", arEg) من @Model.TotalPages.ToString("N0", arEg)
+                    صفحة @DisplayNumber.Whole(Model.Page) من @DisplayNumber.Whole(Model.TotalPages)
                 </span>
 
                 @if (Model.HasNext)

@@ -58,7 +58,7 @@ public class LensOrdersController : Controller
     public async Task<IActionResult> Remove(int orderId, int itemId, string? version, int lineId, string? reason)
     {
         var outcome = await _lensOrders.RemoveLineAsync(orderId, itemId, version, lineId, reason);
-        Report(outcome, "تم شيل السطر من الطلبية");
+        Report(outcome, "تمت إزالة السطر من الطلبية");
         return RedirectToAction(nameof(Index));
     }
 

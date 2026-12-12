@@ -18,7 +18,7 @@
     <div class="card">
         <div class="card-header"><span class="card-title">مرتجع أو استبدال</span></div>
         <div class="card-body table-scroll">
-            <table>
+            <table class="table-cards">
                 <thead><tr><th>الإطار</th><th class="num">السعر</th><th></th></tr></thead>
                 <tbody>
                 @foreach (var it in Model.ReturnableItems)
@@ -27,9 +27,9 @@
                     // Never more than the item's price, and never more than was actually paid.
                     var maxRefund = Math.Min(it.Price, Model.PaidAmount);
                     <tr>
-                        <td><bdi>@it.Barcode</bdi> @it.Brand @it.ModelName</td>
-                        <td class="num">@ExpenseDisplay.Money(it.Price)</td>
-                        <td class="actions">
+                        <td class="tc-primary" data-label="الإطار"><bdi>@it.Barcode</bdi> @it.Brand @it.ModelName</td>
+                        <td class="num tc-amount" data-label="السعر">@ExpenseDisplay.Money(it.Price)</td>
+                        <td class="actions tc-actions">
                             <button type="button" class="btn btn-outline btn-sm" data-modal-open="returnModal"
                                     data-fields='@Json.Serialize(new { itemId = it.ItemId, label = frameLabel, maxRefund = Invariant(maxRefund), maxRefundText = ExpenseDisplay.Money(maxRefund) })'>مرتجع</button>
                             <button type="button" class="btn btn-outline btn-sm" data-modal-open="exchangeModal"
@@ -40,8 +40,9 @@
                 </tbody>
             </table>
         </div>
-        <div class="card-pad" style="padding-top:0">
-            <div class="form-hint mt-2">للطلبات المسلَّمة فقط، ولبند «إطار فقط». يعود الإطار إلى المخزن، ويُسجَّل المبلغ الذي دُفع أو رُدّ فعلًا في يوم العملية.</div>
+        <div class="card-pad card-pad-flush">
+            <div class="form-hint mt-2">للطلبات المسلَّمة ولبند «إطار فقط». يعود الإطار إلى المخزن.</div>
+            <partial name="_InfoTip" model='"يُسجَّل المبلغ الذي دُفع أو رُدّ فعلًا في يوم العملية."' />
         </div>
     </div>
 
@@ -49,7 +50,7 @@
         <form asp-action="ReturnFrame" method="post" data-require-reason>
             <div class="modal-header">
                 <span class="modal-title" id="returnTitle">مرتجع إطار</span>
-                <button type="button" class="modal-close" data-modal-close aria-label="إغلاق">✕</button>
+                <button type="button" class="modal-close" data-modal-close aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
             </div>
             <div class="modal-body">
                 <p class="mb-3 text-sm">الإطار: <b data-text="label"></b></p>
@@ -63,8 +64,8 @@
                 <div class="form-group">
                     <label>طريقة رد المبلغ</label>
                     <div class="seg">
-                        <label><input type="radio" name="RefundMethod" value="@PaymentMethods.Cash" checked /><span>نقدًا</span></label>
-                        <label><input type="radio" name="RefundMethod" value="@PaymentMethods.Visa" /><span>بطاقة</span></label>
+                        <label><input type="radio" name="RefundMethod" value="@PaymentMethods.Cash" checked /><span>نقدي</span></label>
+                        <label><input type="radio" name="RefundMethod" value="@PaymentMethods.Visa" /><span>فيزا</span></label>
                     </div>
                 </div>
                 <div class="form-group">
@@ -87,7 +88,7 @@
         <form asp-action="ExchangeFrame" method="post" data-require-reason>
             <div class="modal-header">
                 <span class="modal-title" id="exchangeTitle">استبدال إطار</span>
-                <button type="button" class="modal-close" data-modal-close aria-label="إغلاق">✕</button>
+                <button type="button" class="modal-close" data-modal-close aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
             </div>
             <div class="modal-body">
                 <p class="mb-3 text-sm">الإطار الحالي: <b data-text="label"></b></p>
@@ -97,7 +98,7 @@
                 <div class="form-group">
                     <label for="exBarcode">باركود الإطار الجديد *</label>
                     <div class="input-group">
-                        <input type="text" id="exBarcode" name="NewBarcode" data-role="barcodeInput" data-clear maxlength="50" required autocomplete="off" placeholder="HO-2026-XXXXX أو اسكان الباركود" />
+                        <input type="text" id="exBarcode" name="NewBarcode" data-role="barcodeInput" data-clear maxlength="50" required autocomplete="off" placeholder="HO-2026-XXXXX أو امسح الباركود" />
                         <button type="button" class="btn btn-primary" id="exSearchBtn">بحث</button>
                     </div>
                     <div class="frame-result" id="exFrameResult">
@@ -124,7 +125,7 @@
                     <div class="form-group">
                         <label for="exLensDesc">وصف العدسات *</label>
                         <input id="exLensDesc" name="LensDescription" data-clear maxlength="200" autocomplete="off"
-                               class="combo" list="lens-suggestions" placeholder="اختر من القايمة أو اكتب" />
+                               class="combo" list="lens-suggestions" placeholder="اختر من القائمة أو اكتب" />
                     </div>
                     <div class="form-group">
                         <label for="exLens">سعر العدسات (ج) *</label>
@@ -141,8 +142,8 @@
                 <div class="form-group">
                     <label>طريقة الدفع</label>
                     <div class="seg">
-                        <label><input type="radio" name="PaymentMethod" value="@PaymentMethods.Cash" checked /><span>نقدًا</span></label>
-                        <label><input type="radio" name="PaymentMethod" value="@PaymentMethods.Visa" /><span>بطاقة</span></label>
+                        <label><input type="radio" name="PaymentMethod" value="@PaymentMethods.Cash" checked /><span>نقدي</span></label>
+                        <label><input type="radio" name="PaymentMethod" value="@PaymentMethods.Visa" /><span>فيزا</span></label>
                     </div>
                 </div>
                 <div class="form-group">

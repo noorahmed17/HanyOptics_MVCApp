@@ -17,20 +17,19 @@
 }
 
 <div class="page-header">
-    <h2>✏️ التصحيحات</h2>
+    <div>
+        <h2>التصحيحات</h2>
+        <p class="page-subtitle">صحّح هنا أي بيانات سُجّلت بالخطأ. كل تصحيح يُحفظ مع سببه واسم من قام به.</p>
+    </div>
 </div>
-
-<p class="text-muted mb-3" style="font-size:13px">
-    صحّح هنا أي بيانات سُجّلت بالخطأ. كل تصحيح يُحفظ مع سببه واسم من قام به.
-</p>
 
 @if (TempData["CorrectionMessage"] is string message)
 {
-    <div class="alert alert-success">✅ @message</div>
+    <div class="alert alert-success"><partial name="_Icon" model='"check-circle"' /><span>@message</span></div>
 }
 @if (TempData["CorrectionError"] is string error)
 {
-    <div class="alert alert-danger">⚠️ @error</div>
+    <div class="alert alert-danger"><partial name="_Icon" model='"alert"' /><span>@error</span></div>
 }
 
 <div class="tabs">
@@ -49,7 +48,7 @@
             <label for="invoice">رقم الفاتورة</label>
             <input id="invoice" name="invoice" value="@invoice" placeholder="مثال: 1245" autocomplete="off" autofocus />
         </div>
-        <button type="submit" class="btn btn-primary">🔍 بحث</button>
+        <button type="submit" class="btn btn-primary"><partial name="_Icon" model='"search"' /> بحث</button>
     </form>
 
     @if (!string.IsNullOrWhiteSpace(invoice) && order is null)
@@ -62,11 +61,11 @@
 
         <div class="card card-pad">
             <div class="flex justify-between items-center mb-3">
-                <div style="font-size:16px;font-weight:700">فاتورة رقم <bdi>@order.InvoiceNumber</bdi></div>
+                <div class="corr-invoice">فاتورة رقم <bdi>@order.InvoiceNumber</bdi></div>
                 <span class="badge @statusCss">@statusLabel</span>
             </div>
-            <div class="stats-grid compact" style="margin-bottom:0">
-                <div class="stat-card"><div class="stat-label">العميل</div><div class="stat-value" style="font-size:15px">@(order.CustomerName ?? "—")</div><div class="stat-sub num"><bdi>@order.CustomerPhone</bdi></div></div>
+            <div class="stats-grid compact stats-flush">
+                <div class="stat-card"><div class="stat-label">العميل</div><div class="stat-value stat-value-text">@(order.CustomerName ?? "—")</div><div class="stat-sub num"><bdi>@order.CustomerPhone</bdi></div></div>
                 <div class="stat-card"><div class="stat-label">الإجمالي</div><div class="stat-value num">@ExpenseDisplay.Money(order.TotalAmount)</div></div>
                 <div class="stat-card"><div class="stat-label">المدفوع</div><div class="stat-value num">@ExpenseDisplay.Money(order.PaidAmount)</div></div>
                 <div class="stat-card @(order.RemainingAmount > 0 ? "due" : "")"><div class="stat-label">المتبقي</div><div class="stat-value num">@ExpenseDisplay.Money(order.RemainingAmount)</div></div>
@@ -91,11 +90,11 @@
                         </div>
                         <div class="form-group">
                             <label for="custReason">السبب (اختياري)</label>
-                            <input id="custReason" name="reason" maxlength="500" placeholder="مثال: اتسجّل زبون عابر بالغلط" autocomplete="off" />
+                            <input id="custReason" name="reason" maxlength="500" placeholder="مثال: سُجّل زبونًا عابرًا بالخطأ" autocomplete="off" />
                         </div>
                         <button type="submit" class="btn btn-primary">تسجيل وربط الطلب</button>
                     </form>
-                    <div class="form-hint mt-2" id="custLookupHint">اكتب الرقم: لو مسجّل هيظهر اسمه، لو جديد هيتعمل عميل جديد.</div>
+                    <div class="form-hint mt-2" id="custLookupHint">اكتب الرقم: إن كان مسجّلًا فسيظهر اسمه، وإن كان جديدًا فسيُنشأ عميل جديد.</div>
                 </div>
          }
 
@@ -134,11 +133,10 @@
                 </div>
                 <div class="form-group">
                     <label for="docReason">السبب (اختياري)</label>
-                    <input id="docReason" name="reason" maxlength="500" placeholder="مثال: الطبيب اتسجّل غلط" autocomplete="off" />
+                    <input id="docReason" name="reason" maxlength="500" placeholder="مثال: سُجّل الطبيب خطأً" autocomplete="off" />
                 </div>
                 <button type="submit" class="btn btn-primary">حفظ الطبيب</button>
             </form>
-            <div class="form-hint mt-2">بيتطبّق على الطلب كله، زي تسجيل الطلب الجديد.</div>
         </div>
 
         <div class="card">
@@ -150,19 +148,19 @@
                 }
                 else
                 {
-                    <table>
+                    <table class="table-cards">
                         <thead><tr><th>التاريخ</th><th>النوع</th><th>الطريقة</th><th class="num">المبلغ</th><th>استلمها</th><th></th></tr></thead>
                         <tbody>
                             @foreach (var p in order.Payments)
                             {
                                 var label = $"{ExpenseDisplay.PaymentType(p.PaymentType)} · {ExpenseDisplay.Method(p.PaymentMethod)} · {ExpenseDisplay.Money(p.Amount)}";
                                 <tr class="@(p.IsRefund ? "row-refund" : "")">
-                                    <td class="num">@ExpenseDisplay.DateTimeShort(p.PaidAt)</td>
-                                    <td>@ExpenseDisplay.PaymentType(p.PaymentType)</td>
-                                    <td><span class="badge @(p.PaymentMethod == PaymentMethods.Visa ? "badge-visa" : "badge-cash")">@ExpenseDisplay.Method(p.PaymentMethod)</span></td>
-                                    <td class="num fw-bold @(p.IsRefund ? "c-red" : "")">@(p.IsRefund ? "−" : "")@ExpenseDisplay.Money(p.Amount)</td>
-                                    <td>@(p.ReceivedBy ?? "—")</td>
-                                    <td class="actions">
+                                    <td class="num tc-primary" data-label="التاريخ">@ExpenseDisplay.DateTimeShort(p.PaidAt)</td>
+                                    <td data-label="النوع">@ExpenseDisplay.PaymentType(p.PaymentType)</td>
+                                    <td class="tc-badge" data-label="الطريقة"><span class="badge @(p.PaymentMethod == PaymentMethods.Visa ? "badge-visa" : "badge-cash")">@ExpenseDisplay.Method(p.PaymentMethod)</span></td>
+                                    <td class="num fw-bold tc-amount @(p.IsRefund ? "c-red" : "")" data-label="المبلغ">@(p.IsRefund ? "−" : "")@ExpenseDisplay.Money(p.Amount)</td>
+                                    <td data-label="استلمها">@(p.ReceivedBy ?? "—")</td>
+                                    <td class="actions tc-actions">
                                         <button type="button" class="btn btn-outline btn-sm" data-modal-open="paymentModal"
                                                 data-fields='@Json.Serialize(new { paymentId = p.PaymentId, newMethod = p.PaymentMethod, newAmount = Invariant(p.Amount), label })'>
                                             تعديل
@@ -178,8 +176,8 @@
                     </table>
                 }
             </div>
-            <div class="card-pad" style="padding-top:0">
-                <div class="alert alert-warning" style="margin:12px 0 0">⚠️ تصحيح أي دفعة يغيّر أرقام إغلاق اليومية لليوم الذي سُجّلت فيه.</div>
+            <div class="card-pad card-pad-flush">
+                <div class="alert alert-warning alert-compact"><partial name="_Icon" model='"alert"' /><span>تصحيح أي دفعة يغيّر أرقام إغلاق اليومية لليوم الذي سُجّلت فيه.</span></div>
             </div>
         </div>
 
@@ -201,7 +199,7 @@
                 var (_, targetLabel) = ExpenseDisplay.OrderStatus(order.RevertTarget);
                 <button type="button" class="btn btn-outline" data-modal-open="revertModal"
                         data-fields='@Json.Serialize(new { target = targetLabel })'>
-                    ↩️ إرجاع إلى «@targetLabel»
+                    <partial name="_Icon" model='"undo"' /> إرجاع إلى «@targetLabel»
                 </button>
                 <div class="form-hint mt-2">يرجع الطلب خطوة واحدة، وتعود إطاراته محجوزة. إذا سُجّلت دفعة الباقي بالخطأ عند التسليم، احذفها من دفعات الطلب.</div>
             }
@@ -222,7 +220,7 @@
             <form asp-action="CorrectPayment" method="post" data-require-reason>
                 <div class="modal-header">
                     <span class="modal-title" id="paymentTitle">تصحيح الدفعة</span>
-                    <button type="button" class="modal-close" data-modal-close aria-label="إغلاق">✕</button>
+                    <button type="button" class="modal-close" data-modal-close aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
                 </div>
                 <div class="modal-body">
                     <p class="mb-3 text-sm">الدفعة الحالية: <b data-text="label"></b></p>
@@ -231,8 +229,8 @@
                     <div class="form-group">
                         <label>طريقة الدفع</label>
                         <div class="seg">
-                            <label><input type="radio" name="newMethod" value="@PaymentMethods.Cash" /><span>نقدًا</span></label>
-                            <label><input type="radio" name="newMethod" value="@PaymentMethods.Visa" /><span>بطاقة</span></label>
+                            <label><input type="radio" name="newMethod" value="@PaymentMethods.Cash" /><span>نقدي</span></label>
+                            <label><input type="radio" name="newMethod" value="@PaymentMethods.Visa" /><span>فيزا</span></label>
                         </div>
                     </div>
                     <div class="form-group">
@@ -241,7 +239,7 @@
                     </div>
                     <div class="form-group">
                         <label for="payReason">سبب التصحيح *</label>
-                        <input id="payReason" name="reason" data-clear maxlength="500" placeholder="مثال: سُجّلت كاش وهي فيزا" autocomplete="off" />
+                        <input id="payReason" name="reason" data-clear maxlength="500" placeholder="مثال: سُجّلت نقدًا وهي بالفيزا" autocomplete="off" />
                         <div class="field-error" data-reason-warn hidden>اكتب سبب التصحيح.</div>
                     </div>
                 </div>
@@ -256,13 +254,13 @@
             <form asp-action="DeletePayment" method="post" data-require-reason>
                 <div class="modal-header">
                     <span class="modal-title" id="deleteTitle">حذف الدفعة</span>
-                    <button type="button" class="modal-close" data-modal-close aria-label="إغلاق">✕</button>
+                    <button type="button" class="modal-close" data-modal-close aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
                 </div>
                 <div class="modal-body">
                     <p class="mb-3 text-sm">الدفعة: <b data-text="label"></b></p>
-                    <div class="alert alert-warning" style="font-size:12px">
+                    <div class="alert alert-warning alert-compact mb-3"><partial name="_Icon" model='"alert"' /><span>
                         احذف الدفعة فقط إذا لم يدفعها العميل فعلًا. إذا استرد العميل مبلغًا، سجّل استرجاعًا من نافذة الطلب بدلًا من الحذف.
-                    </div>
+                    </span></div>
                     <input type="hidden" name="paymentId" />
                     <input type="hidden" name="invoice" value="@order.InvoiceNumber" />
                     <div class="form-group">
@@ -282,7 +280,7 @@
             <form asp-action="RevertStatus" method="post" data-require-reason>
                 <div class="modal-header">
                     <span class="modal-title" id="revertTitle">رجوع حالة الطلب</span>
-                    <button type="button" class="modal-close" data-modal-close aria-label="إغلاق">✕</button>
+                    <button type="button" class="modal-close" data-modal-close aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
                 </div>
                 <div class="modal-body">
                     <p class="mb-3 text-sm">سيعود الطلب إلى «<b data-text="target"></b>». هل تريد المتابعة؟</p>
@@ -290,7 +288,7 @@
                     <input type="hidden" name="invoice" value="@order.InvoiceNumber" />
                     <div class="form-group">
                         <label for="revReason">سبب التصحيح *</label>
-                        <input id="revReason" name="reason" data-clear maxlength="500" placeholder="مثال: اتسلّم بالخطأ" autocomplete="off" />
+                        <input id="revReason" name="reason" data-clear maxlength="500" placeholder="مثال: سُلّم الطلب بالخطأ" autocomplete="off" />
                         <div class="field-error" data-reason-warn hidden>اكتب سبب التصحيح.</div>
                     </div>
                 </div>
@@ -311,7 +309,7 @@ else
         <div class="card card-pad" id="editEntry">
             <div class="flex justify-between items-center mb-3">
                 <span class="mini-title">تعديل الحركة رقم @editModel.ExpenseId</span>
-                <a class="btn btn-outline btn-sm" asp-action="Index" asp-route-tab="entries" asp-route-page="@entries?.Page">✕ إغلاق</a>
+                <a class="btn btn-outline btn-sm" asp-action="Index" asp-route-tab="entries" asp-route-page="@entries?.Page"><partial name="_Icon" model='"close"' /> إغلاق</a>
             </div>
             <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
             <form asp-action="UpdateExpense" method="post" class="js-expense-form" data-require-reason>
@@ -326,7 +324,7 @@ else
                 </div>
                 <div class="wizard-footer">
                     <span class="text-muted text-sm">يُحفظ ما كانت عليه الحركة قبل التعديل في سجل التصحيحات.</span>
-                    <button type="submit" class="btn btn-primary btn-lg">حفظ التعديل</button>
+                    <button type="submit" class="btn btn-primary btn-lg"><partial name="_Icon" model='"check"' /> حفظ التعديل</button>
                 </div>
             </form>
         </div>
@@ -335,7 +333,6 @@ else
     <div class="card">
         <div class="card-header">
             <span class="card-title">المصروفات والإيرادات</span>
-            <span class="text-muted text-sm">عدّل أو ألغِ أي مصروف أو إيراد سُجّل بالخطأ.</span>
         </div>
         <div class="card-body table-scroll">
             @if (entries is null || entries.TotalCount == 0)
@@ -344,7 +341,7 @@ else
             }
             else
             {
-                <table>
+                <table class="table-cards">
                     <thead><tr><th>التاريخ</th><th>النوع</th><th>المصدر</th><th class="num">المبلغ</th><th>التصنيف</th><th>المورد</th><th></th></tr></thead>
                     <tbody>
                         @foreach (var e in entries.Items)
@@ -352,13 +349,13 @@ else
                             var (typeCss, typeLabel) = ExpenseDisplay.Type(e.EntryType);
                             var (srcCss, srcLabel) = ExpenseDisplay.Source(e);
                             <tr class="@(e.IsCancelled ? "row-cancelled" : "")">
-                                <td class="num">@ExpenseDisplay.DateTimeShort(e.PaidAt)</td>
-                                <td><span class="badge @typeCss">@typeLabel</span></td>
-                                <td><span class="badge @srcCss">@srcLabel</span></td>
-                                <td class="num amount">@ExpenseDisplay.Money(e.Amount)</td>
-                                <td>@(e.Category ?? "—")</td>
-                                <td>@(e.SupplierName ?? "—")</td>
-                                <td class="actions">
+                                <td class="num tc-primary" data-label="التاريخ">@ExpenseDisplay.DateTimeShort(e.PaidAt)</td>
+                                <td class="tc-badge" data-label="النوع"><span class="badge @typeCss">@typeLabel</span></td>
+                                <td data-label="المصدر"><span class="badge @srcCss">@srcLabel</span></td>
+                                <td class="num amount tc-amount" data-label="المبلغ">@ExpenseDisplay.Money(e.Amount)</td>
+                                <td data-label="التصنيف">@(e.Category ?? "—")</td>
+                                <td data-label="المورد">@(e.SupplierName ?? "—")</td>
+                                <td class="actions tc-actions">
                                     @if (e.IsCancelled)
                                     {
                                         <span class="badge badge-user" title="@e.CancelReason">ملغاة</span>
@@ -396,7 +393,7 @@ else
         <form asp-action="CancelExpense" method="post">
             <div class="modal-header">
                 <span class="modal-title" id="cancelTitle">إلغاء الحركة</span>
-                <button type="button" class="modal-close" data-modal-close aria-label="إغلاق">✕</button>
+                <button type="button" class="modal-close" data-modal-close aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
             </div>
             <div class="modal-body">
                 <p class="mb-3 text-sm">ستُلغى هذه الحركة وتخرج من الأرصدة والتقارير: <b data-text="label"></b></p>
@@ -453,8 +450,8 @@ else
                             lastAuto = name.value;
                         }
                         hint.textContent = data.found
-                            ? 'عميل مسجّل: الطلب هيتربط بيه. لو غيّرت الاسم، اسمه هيتحدّث.'
-                            : 'رقم جديد: هيتعمل عميل جديد بالرقم والاسم ده.';
+                            ? 'عميل مسجّل: سيُربط الطلب به، وإن غيّرت الاسم فسيتحدّث اسمه.'
+                            : 'رقم جديد: سيُنشأ عميل جديد بهذا الرقم والاسم.';
                     })
                     .catch(() => {});
             }, 500);

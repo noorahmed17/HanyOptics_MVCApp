@@ -17,6 +17,7 @@
 
         const lookupFrameUrl = root.dataset.lookupFrameUrl;
 
+        // The wrapper of the three item-type radio cards; the chosen type is its checked radio.
         const itemType = pick('itemType');
         const frameSection = pick('frameSection');
         const extFrameSection = pick('extFrameSection');
@@ -40,32 +41,35 @@
 
         if (!itemType) return;
 
+        const currentType = () => {
+            const checked = itemType.querySelector('input[type="radio"]:checked');
+            return checked ? checked.value : 'FrameLenses';
+        };
+
         function syncPerEye() {
             if (!lensPerEye || !lensLeftBox || !lensDescLeftInput) return;
-            const hasLens = itemType.value !== 'FrameOnly';
+            const hasLens = currentType() !== 'FrameOnly';
             const on = hasLens && lensPerEye.checked;
             lensPerEye.disabled = !hasLens;
             lensLeftBox.style.display = on ? '' : 'none';
             lensDescLeftInput.disabled = !on;
             lensDescLeftInput.required = on;
-            if (lensDescLabel) lensDescLabel.textContent = on ? 'اليمين *' : 'وصف العدسات *';
+            if (lensDescLabel) lensDescLabel.textContent = on ? 'اليمين' : 'وصف العدسات';
         }
         if (lensPerEye) lensPerEye.addEventListener('change', syncPerEye);
 
-        function fmt(n) {
-            return Number(n || 0).toLocaleString('ar-EG') + ' ج';
-        }
+        const fmt = window.formatMoney;
 
         function updateTotal() {
-            const f = itemType.value === 'LensesReplace' ? 0 : (+framePriceInput.value || 0);
-            const l = itemType.value === 'FrameOnly' ? 0 : (+lensSellInput.value || 0);
+            const f = currentType() === 'LensesReplace' ? 0 : (+framePriceInput.value || 0);
+            const l = currentType() === 'FrameOnly' ? 0 : (+lensSellInput.value || 0);
             previewFrame.textContent = fmt(f);
             previewLens.textContent = fmt(l);
             previewTotal.textContent = fmt(f + l);
         }
 
         function onItemTypeChange() {
-            const t = itemType.value;
+            const t = currentType();
             const showFrame = (t === 'FrameLenses' || t === 'FrameOnly');
             const showExtFrame = (t === 'LensesReplace');
             const showLens = (t !== 'FrameOnly');
@@ -97,18 +101,19 @@
         onItemTypeChange();
 
         const extFrameContent = pick('extFrameContent');
-        const extFrameArrow = pick('extFrameArrow');
+        const extFrameToggle = pick('extFrameToggleBtn');
 
-        pick('extFrameToggleBtn').addEventListener('click', function () {
+        // The chevron is drawn in the markup and turned by CSS from aria-expanded.
+        extFrameToggle.addEventListener('click', function () {
             const open = extFrameContent.classList.toggle('open');
-            extFrameArrow.textContent = open ? '▲' : '▼';
+            extFrameToggle.setAttribute('aria-expanded', open);
         });
 
         // Don't hide a note that's already been written (validation re-render, or an item
         // opened for editing) behind a collapsed toggle.
         if (extFrameInput.value.trim()) {
             extFrameContent.classList.add('open');
-            extFrameArrow.textContent = '▲';
+            extFrameToggle.setAttribute('aria-expanded', 'true');
         }
 
         // The prescription is always open - the counter fills it on almost every order. The
@@ -267,7 +272,7 @@
         if (window.initRxForm) root.querySelectorAll('[data-rx-form]').forEach(window.initRxForm);
 
         // The lens order choice: the company and the eye only mean something when the lenses
-        // are ordered, so they are shown for «تُطلب» and «طُلبت بالتليفون» and hidden for
+        // are ordered, so they are shown for «تُطلب» and «طُلبت هاتفيًا» and hidden for
         // «من المخزن».
         const lensStatus = pick('lensOrderStatus');
         const supplierBox = pick('lensSupplierBox');

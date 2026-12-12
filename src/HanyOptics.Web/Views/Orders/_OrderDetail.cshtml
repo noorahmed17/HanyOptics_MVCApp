@@ -17,16 +17,16 @@
 
     static string StatusLabel(OrderStatus s) => s switch
     {
-        OrderStatus.Sold => "بيع",
-        OrderStatus.Ready => "جاهز",
-        OrderStatus.Delivered => "تسليم",
+        OrderStatus.Sold => "قيد التجهيز",
+        OrderStatus.Ready => "جاهز للاستلام",
+        OrderStatus.Delivered => "تم التسليم",
         OrderStatus.Cancelled => "ملغي",
         _ => s.ToString()
     };
 
     static string TypeLabel(OrderItemType t) => t switch
     {
-        OrderItemType.FrameLenses => "إطار+عدسات",
+        OrderItemType.FrameLenses => "إطار وعدسات",
         OrderItemType.FrameOnly => "إطار فقط",
         OrderItemType.LensesReplace => "استبدال عدسات",
         _ => t.ToString()
@@ -53,8 +53,8 @@
         l.OldStatus, l.NewStatus,
         l.NewStatus switch
         {
-            OrderStatus.Sold => "تم البيع",
-            OrderStatus.Ready => "جاهز للتسليم",
+            OrderStatus.Sold => "قيد التجهيز",
+            OrderStatus.Ready => "جاهز للاستلام",
             OrderStatus.Delivered => "تم التسليم",
             OrderStatus.Cancelled => "ملغي",
             _ => l.NewStatus.ToString()
@@ -71,7 +71,7 @@
         new[] { OrderStatus.Ready, OrderStatus.Delivered, OrderStatus.Cancelled };
 
     string Money(decimal n) => HanyOptics.Web.Models.ExpenseDisplay.Money(n);
-    string FormatDateTime(DateTime d) => d.ToString("d MMM, HH:mm", arEg);
+    string FormatDateTime(DateTime d) => d.ToString("d MMM'،' HH:mm", arEg);
 
     var nextStatuses = NextStatuses(order.Status);
 
@@ -158,8 +158,8 @@
        the corrected number only actually lands once تأكيد commits it, and a rejected
        number (already taken, say) just falls back to this same display with the error
        shown in the usual place (the alert at the top of the body). *@
-    <span class="modal-title" id="invoiceTitleDisplay" onclick="startInvoiceNumberEdit()" style="cursor:pointer" title="اضغط للتعديل">
-        تفاصيل <bdi>@order.InvoiceNumber</bdi> <span style="font-size:12px;opacity:.5">✏️</span>
+    <span class="modal-title modal-title-edit" id="invoiceTitleDisplay" onclick="startInvoiceNumberEdit()" title="اضغط للتعديل">
+        تفاصيل <bdi>@order.InvoiceNumber</bdi> <partial name="_Icon" model='"edit"' />
     </span>
     <form id="invoiceNumberForm" asp-action="StageInvoiceNumberChange" method="post" onsubmit="stageEdit(event)"
           class="flex items-center gap-2" style="display:none">
@@ -168,17 +168,17 @@
         @* dir="ltr" only sets the input's own typing/caret direction - it does not change
            the case of whatever is typed into it. *@
         <input type="text" name="newInvoiceNumber" id="invoiceNumberInput" value="@order.InvoiceNumber"
-               dir="ltr" style="width:150px;padding:4px 8px" />
-        <button type="submit" class="btn btn-primary btn-sm" title="حفظ">✓</button>
-        <button type="button" class="btn btn-outline btn-sm" title="إلغاء" onclick="cancelInvoiceNumberEdit()">✕</button>
+               dir="ltr" class="invoice-edit-input" />
+        <button type="submit" class="btn btn-primary btn-sm btn-icon" title="حفظ" aria-label="حفظ"><partial name="_Icon" model='"check"' /></button>
+        <button type="button" class="btn btn-outline btn-sm btn-icon" title="إلغاء" aria-label="إلغاء" onclick="cancelInvoiceNumberEdit()"><partial name="_Icon" model='"close"' /></button>
     </form>
-    <button type="button" class="modal-close" onclick="closeOrderDetail()">✕</button>
+    <button type="button" class="modal-close" onclick="closeOrderDetail()" aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
 </div>
 
 <div class="modal-body">
     @if (ViewBag.PendingEditError is string pendingEditError)
     {
-        <div class="alert alert-danger mb-2">⚠️ @pendingEditError</div>
+        <div class="alert alert-danger mb-2"><partial name="_Icon" model='"alert"' /><span>@pendingEditError</span></div>
     }
 
     @* Just the two figures worth seeing at a glance. The rest of the customer/order detail
@@ -186,28 +186,28 @@
        is in the payment and refund dialogs where it is actually being acted on. *@
     <div class="detail-section">
         <div class="detail-grid">
-            <div class="detail-row"><span class="detail-label">الإجمالي</span><span class="detail-val fw-bold c-blue">@Money(order.TotalAmount)</span></div>
+            <div class="detail-row"><span class="detail-label">الإجمالي</span><span class="detail-val fw-bold">@Money(order.TotalAmount)</span></div>
             <div class="detail-row"><span class="detail-label">الحالة</span><span class="detail-val"><span class="badge @StatusBadgeClass(order.Status)">@StatusLabel(order.Status)</span></span></div>
         </div>
     </div>
 
     @if (!string.IsNullOrWhiteSpace(order.Notes))
     {
-        <div class="alert alert-info mb-2">📝 @order.Notes</div>
+        <div class="alert alert-info mb-2"><partial name="_Icon" model='"file-text"' /><span>@order.Notes</span></div>
     }
 
     @if (Model.PendingEdits.Any())
     {
-        <div class="detail-section" style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px">
-            <h4>⏳ التغييرات المعلقة (@Model.PendingEdits.Count) — لن تُحفظ إلا بعد الضغط على تأكيد</h4>
+        <div class="detail-section pending-box">
+            <h4><span class="h-title"><partial name="_Icon" model='"clock"' /> التغييرات المعلّقة (@Model.PendingEdits.Count) — تُحفظ عند الضغط على تأكيد</span></h4>
             @foreach (var edit in Model.PendingEdits)
             {
-                <div class="flex items-center gap-2" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid #fef3c7">
-                    <span style="font-size:13px">@edit.Summary</span>
+                <div class="pending-row">
+                    <span>@edit.Summary</span>
                     <form asp-action="RemovePendingEdit" method="post" onsubmit="stageEdit(event)">
                         <input type="hidden" name="orderId" value="@order.OrderId" />
                         <input type="hidden" name="editId" value="@edit.EditId" />
-                        <button type="submit" class="btn btn-outline btn-sm" title="إلغاء هذا التغيير">✕</button>
+                        <button type="submit" class="btn btn-outline btn-sm btn-icon" title="إلغاء هذا التغيير" aria-label="إلغاء هذا التغيير"><partial name="_Icon" model='"close"' /></button>
                     </form>
                 </div>
             }
@@ -216,18 +216,18 @@
 
     <div class="detail-section">
         <h4>
-            <span>📦 البنود (@order.OrderItems.Count)</span>
-            <span class="flex items-center gap-2">
+            <span class="h-title"><partial name="_Icon" model='"inventory"' /> البنود (@order.OrderItems.Count)</span>
+            <span class="h-actions">
                 @* A full page rather than a modal - this is the same form as wizard step 2.
                    Leaves the popup, so any staged-but-unconfirmed edits are left behind on
                    purpose: they are still in the session when the order is reopened. *@
                 @if (!orderIsTerminal)
                 {
-                    <a class="btn btn-outline btn-sm" asp-action="AddItem" asp-route-id="@order.OrderId">➕ إضافة بند</a>
+                    <a class="btn btn-outline btn-sm" asp-action="AddItem" asp-route-id="@order.OrderId"><partial name="_Icon" model='"plus"' /> إضافة بند</a>
                 }
                 @if (nextStatuses.Any())
                 {
-                    <button type="button" class="btn btn-outline btn-sm" onclick="openStatusModal()">🔄 تحديث الحالة</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openStatusModal()"><partial name="_Icon" model='"refresh"' /> تحديث الحالة</button>
                 }
             </span>
         </h4>
@@ -258,7 +258,7 @@
                 </div>
                 @if (invoiceRx is null)
                 {
-                    <div class="lo-empty">مفيش كشف مسجّل للفاتورة</div>
+                    <div class="lo-empty">لا يوجد كشف مسجّل للفاتورة</div>
                 }
                 else
                 {
@@ -266,7 +266,7 @@
                 }
                 @if (rxDiffer && hasRxItem)
                 {
-                    <div class="lo-note">بنود الفاتورة دي عليها كشوف مختلفة — الحفظ هيخلّيهم كشف واحد.</div>
+                    <div class="lo-note">على بنود هذه الفاتورة كشوف مختلفة؛ سيجعلها الحفظ كشفًا واحدًا.</div>
                 }
             </div>
         }
@@ -277,8 +277,8 @@
                 ? "إطار تعويضي من المخزون"
                 : (!string.IsNullOrWhiteSpace(it.ExternalFrameNotes) ? $"{it.ExternalFrameNotes}" : (it.FrameId.HasValue ? "إطار من المخزون" : null));
             var itemCancelled = it.Status != OrderItemStatus.Active;
-            <div style="background:@(itemCancelled ? "#f9fafb" : "#f8fafc");border-radius:8px;padding:12px;margin-bottom:10px;border:1px solid #e2e8f0;@(itemCancelled ? "opacity:.65" : "")">
-                <div class="flex items-center gap-2 flex-wrap mb-2">
+            <div class="order-item@(itemCancelled ? " is-cancelled" : "")">
+                <div class="order-item-head">
                     <span class="badge @TypeBadgeClass(it.ItemType)">@TypeLabel(it.ItemType)</span>
                     @if (itemCancelled)
                     {
@@ -288,7 +288,7 @@
                     {
                         <span class="info-chip">@frameInfo</span>
                     }
-                    <span style="margin-right:auto;font-size:16px;font-weight:800;color:@(itemCancelled ? "#9ca3af" : "#1a56db");@(itemCancelled ? "text-decoration:line-through" : "")">@Money(it.ItemTotal)</span>
+                    <span class="order-item-total">@Money(it.ItemTotal)</span>
                 </div>
                 @if (it.FrameId.HasValue || it.CompensationFrameId.HasValue || !string.IsNullOrWhiteSpace(it.ExternalFrameNotes))
                 {
@@ -305,7 +305,7 @@
                             سعر الإطار
                             @if (barcode is not null)
                             {
-                                <span class="badge" style="background:#eef2ff;color:#4338ca;margin-inline-start:6px"><bdi>@barcode</bdi></span>
+                                <span class="badge barcode-badge"><bdi>@barcode</bdi></span>
                             }
                         </span>
                         <span class="detail-val">@Money(it.FrameAgreedPrice)</span>
@@ -313,7 +313,7 @@
                 }
                 @if (!itemCancelled && !orderIsTerminal)
                 {
-                    <div class="flex items-center gap-2 flex-wrap mt-2">
+                    <div class="order-item-actions">
                         @* Correcting what the frame was charged, without changing what was
                            sold - a mistyped price, or a discount agreed after the fact. The
                            other buttons all replace something; this one only touches money.
@@ -356,7 +356,7 @@
                         }
                         @if (canCancelItems)
                         {
-                        <button type="button" class="btn btn-outline btn-sm" onclick="openCancelItemModal(@it.ItemId, '@TypeLabel(it.ItemType)', @it.ItemTotal.ToString(System.Globalization.CultureInfo.InvariantCulture), @(activeItemCount == 1 ? "true" : "false"), @(it.FrameId.HasValue || it.CompensationFrameId.HasValue ? "true" : "false"))" style="color:#dc2626">إلغاء البند</button>
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="openCancelItemModal(@it.ItemId, '@TypeLabel(it.ItemType)', @it.ItemTotal.ToString(System.Globalization.CultureInfo.InvariantCulture), @(activeItemCount == 1 ? "true" : "false"), @(it.FrameId.HasValue || it.CompensationFrameId.HasValue ? "true" : "false"))">إلغاء البند</button>
                         }
                     </div>
                 }
@@ -367,7 +367,7 @@
                 }
                 @if (!string.IsNullOrWhiteSpace(it.DiscountReason))
                 {
-                    <div class="detail-row"><span class="detail-label">ملاحظة</span><span class="detail-val text-sm" style="color:#b45309">@it.DiscountReason</span></div>
+                    <div class="detail-row"><span class="detail-label">ملاحظة</span><span class="detail-val text-sm note-amber">@it.DiscountReason</span></div>
                 }
                 @* The prescription and the lens order of the item, one calm block. The prescription
                    shows only the figures the glasses use (distance for مسافات, reading for قراءة,
@@ -407,7 +407,7 @@
                                 </div>
                                 @if (rx is null)
                                 {
-                                    <div class="lo-empty">@(invoiceRx is null ? "لسه مفيش كشف للفاتورة" : "البند ده لسه من غير كشف — احفظ كشف الفاتورة")</div>
+                                    <div class="lo-empty">هذا البند بلا كشف بعد</div>
                                 }
                                 else
                                 {
@@ -457,11 +457,11 @@
                                         <span class="lo-company">@live.SupplierName — @LensEyes.Label(live.Eyes)@(live.Kind != LensLineKinds.Reorder && LensEyes.OtherFromStock(live.Eyes, HanyOptics.BusinessLogic.Models.PrescriptionInput.From(it.Prescription)) is { } otherEye ? " · " + otherEye + " من المخزن" : "")</span>
                                         @if (live.IsPending)
                                         {
-                                            <span class="lo-pill lo-wait">لسه ما اتبعتتش</span>
+                                            <span class="lo-pill lo-wait">لم تُرسَل بعد</span>
                                         }
                                         else
                                         {
-                                            <span class="lo-pill lo-sent">اتبعتت @ShortDate(live.SentAt)@(live.SentVia == "phone" ? " (بالتليفون)" : "")</span>
+                                            <span class="lo-pill lo-sent">أُرسلت @ShortDate(live.SentAt)@(live.SentVia == "phone" ? " (بالهاتف)" : "")</span>
                                         }
                                     }
                                     else if (lensInfo.Status == LensOrderStatuses.Stock)
@@ -470,7 +470,7 @@
                                     }
                                     else
                                     {
-                                        <span class="lo-company lo-muted">@(lensInfo.Status is null ? "لسه ما اتحددش" : LensOrderStatuses.Label(lensInfo.Status))</span>
+                                        <span class="lo-company lo-muted">@(lensInfo.Status is null ? "لم يُحدَّد بعد" : LensOrderStatuses.Label(lensInfo.Status))</span>
                                     }
                                     @if (canEditLensOrder)
                                     {
@@ -486,7 +486,7 @@
                                                 data-lo-item-id="@it.ItemId" data-lo-version="@version" data-lo-use="@lensInfo.LensUse"
                                                 data-lo-supplier="@live?.SupplierId"
                                                 data-lo-can-reorder="@(canReorder ? "1" : "0")" data-lo-can-switch="@(canSwitch ? "1" : "0")"
-                                                onclick="openLensLineModal(this)">اطلب تاني</button>
+                                                onclick="openLensLineModal(this)">طلب مرة أخرى</button>
                                     }
                                 </div>
                                 @if (history.Count > 0)
@@ -495,10 +495,10 @@
                                         <summary>السجل (@history.Count)</summary>
                                         @foreach (var line in history)
                                         {
-                                            <div class="lo-history-row" style="@(line.CancelledAt is not null ? "text-decoration:line-through" : "")">
+                                            <div class="lo-history-row@(line.CancelledAt is not null ? " is-cancelled" : "")">
                                                 @LensLineKinds.Label(line.Kind) — @line.SupplierName — @LensEyes.Label(line.Eyes) — @ShortDate(line.CreatedAt)
                                                 @if (!string.IsNullOrWhiteSpace(line.Reason)) { <span>(@line.Reason)</span> }
-                                                @if (line.CancelledAt is not null) { <span>— اتشال: @line.CancelReason</span> }
+                                                @if (line.CancelledAt is not null) { <span>— أُلغي: @line.CancelReason</span> }
                                             </div>
                                         }
                                     </details>
@@ -513,24 +513,24 @@
 
     <div class="detail-section">
         <h4>
-            <span>💳 المدفوعات</span>
+            <span class="h-title"><partial name="_Icon" model='"credit-card"' /> المدفوعات</span>
             @* The order-detail popup was read-only for money until now: the only payment
                screen was step 3 of the new-order wizard, so a customer returning to settle
                the rest had nowhere to be recorded. sp_add_payment always supported it. *@
-            <span class="flex items-center gap-2">
+            <span class="h-actions">
                 @if (canTakePayment)
                 {
-                    <button type="button" class="btn btn-outline btn-sm" onclick="openPaymentModal()">➕ تسجيل دفعة</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openPaymentModal()"><partial name="_Icon" model='"plus"' /> تسجيل دفعة</button>
                 }
                 @if (canRefund)
                 {
-                    <button type="button" class="btn btn-outline btn-sm" onclick="openRefundModal()" style="color:#dc2626">↩️ استرداد</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="openRefundModal()"><partial name="_Icon" model='"undo"' /> استرداد</button>
                 }
             </span>
         </h4>
         @if (canTakePayment)
         {
-            <div class="alert alert-warning mb-2">💰 المتبقي على الزبون: <b>@Money(order.RemainingAmount)</b></div>
+            <div class="alert alert-warning mb-2"><partial name="_Icon" model='"banknote"' /><span>المتبقي على العميل: <b>@Money(order.RemainingAmount)</b></span></div>
         }
         @if (!order.Payments.Any())
         {
@@ -552,7 +552,7 @@
     </div>
 
     <div class="detail-section">
-        <h4>📅 سجل الحالات</h4>
+        <h4><span class="h-title"><partial name="_Icon" model='"clock"' /> سجل الحالات</span></h4>
         <div class="timeline">
             @foreach (var l in order.StatusLogs.OrderBy(l => l.ChangedAt))
             {
@@ -584,11 +584,11 @@
 
 @if (nextStatuses.Any())
 {
-    <div class="overlay" id="statusModalOverlay" style="z-index:110" onclick="closeStatusModal()"></div>
-    <div class="modal modal-sm" id="statusModal" style="z-index:111" onclick="event.stopPropagation()">
+    <div class="overlay overlay-top" id="statusModalOverlay" onclick="closeStatusModal()"></div>
+    <div class="modal modal-sm modal-top" id="statusModal" onclick="event.stopPropagation()">
         <div class="modal-header">
-            <span class="modal-title">🔄 تغيير الحالة</span>
-            <button type="button" class="modal-close" onclick="closeStatusModal()">✕</button>
+            <span class="modal-title"><partial name="_Icon" model='"refresh"' /> تغيير الحالة</span>
+            <button type="button" class="modal-close" onclick="closeStatusModal()" aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
         </div>
         <div class="modal-body">
             <form id="statusForm" asp-action="StageStatusChange" method="post" onsubmit="stageEdit(event)">
@@ -596,7 +596,7 @@
                 <div class="form-group">
                     <label>الحالة الجديدة</label>
                     <select name="newStatus" id="statusSelect" required onchange="updateStatusPayment()">
-                        <option value="" selected disabled>-- اختر الحالة --</option>
+                        <option value="" selected disabled>— اختر الحالة —</option>
                         @foreach (var s in nextStatuses)
                         {
                             <option value="@s">@StatusLabel(s)</option>
@@ -611,25 +611,26 @@
                 {
                     <div id="statusPaymentSection" style="display:none">
                         <div class="alert alert-warning mb-2">
-                            💰 متبقي على الطلب <b>@Money(order.RemainingAmount)</b>
+                            <partial name="_Icon" model='"banknote"' />
+                            <span>متبقي على الطلب <b>@Money(order.RemainingAmount)</b></span>
                         </div>
 
                         <div class="form-group">
-                            <label class="flex items-center gap-2" style="cursor:pointer">
+                            <label class="check-row">
                                 <input type="checkbox" name="collectPayment" value="true" id="collectPaymentCheck"
-                                       checked onchange="updateStatusPayment()" style="width:auto" />
-                                <span>تحصيل المتبقي دلوقتي</span>
+                                       checked onchange="updateStatusPayment()" />
+                                <span>تحصيل المتبقي الآن</span>
                             </label>
                             @* Delivering with a balance is allowed - the shop does hand orders
                                over on a promise to pay - so this can be turned off. *@
-                            <div class="form-hint">لو شيلت العلامة، هيتسلّم من غير تحصيل والمبلغ يفضل عليه.</div>
+                            <div class="form-hint">إذا أزلت العلامة يُسلَّم الطلب دون تحصيل، ويبقى المبلغ على العميل.</div>
                         </div>
 
                         <div class="form-group" id="statusPaymentMethodGroup">
                             <label>طريقة الدفع</label>
                             <select name="paymentMethod">
-                                <option value="@PaymentMethod.Cash">💵 كاش</option>
-                                <option value="@PaymentMethod.Visa">💳 فيزا</option>
+                                <option value="@PaymentMethod.Cash">نقدي</option>
+                                <option value="@PaymentMethod.Visa">فيزا</option>
                             </select>
                         </div>
                     </div>
@@ -637,24 +638,24 @@
 
                 <div class="form-group">
                     <label>ملاحظة (اختياري)</label>
-                    <input type="text" name="notes" placeholder="مثال: العدسات وصلت من المورد" />
+                    <input type="text" name="notes" placeholder="مثال: وصلت العدسات من المورّد" />
                 </div>
             </form>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn btn-outline" onclick="closeStatusModal()">إلغاء</button>
-            <button type="submit" form="statusForm" class="btn btn-primary">إضافة للتغييرات المعلقة</button>
+            <button type="submit" form="statusForm" class="btn btn-primary">إضافة للتغييرات المعلّقة</button>
         </div>
     </div>
 }
 
 @if (hasSwappableItem)
 {
-    <div class="overlay" id="swapModalOverlay" style="z-index:110" onclick="closeSwapModal()"></div>
-    <div class="modal modal-sm" id="swapModal" style="z-index:111" onclick="event.stopPropagation()">
+    <div class="overlay overlay-top" id="swapModalOverlay" onclick="closeSwapModal()"></div>
+    <div class="modal modal-sm modal-top" id="swapModal" onclick="event.stopPropagation()">
         <div class="modal-header">
-            <span class="modal-title">🔄 تغيير الإطار</span>
-            <button type="button" class="modal-close" onclick="closeSwapModal()">✕</button>
+            <span class="modal-title"><partial name="_Icon" model='"refresh"' /> تغيير الإطار</span>
+            <button type="button" class="modal-close" onclick="closeSwapModal()" aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
         </div>
         <div class="modal-body">
             <div class="alert alert-info mb-2" id="swapItemLabel"></div>
@@ -668,10 +669,10 @@
                    should be chosen deliberately, not fallen into. Hidden for compensation
                    items, which have no old frame to dispose of. *@
                 <div class="form-group" id="swapReasonGroup">
-                    <label>سبب التغيير *</label>
+                    <label>سبب التغيير <span class="req">*</span></label>
                     <select name="returnOldFrameToStock" id="swapReason" onchange="updateSwapReasonHint()" required>
-                        <option value="true" selected>🔄 الزبون غيّر رأيه — الإطار سليم</option>
-                        <option value="false">⚠️ الإطار تالف</option>
+                        <option value="true" selected>العميل غيّر رأيه — الإطار سليم</option>
+                        <option value="false">الإطار تالف</option>
                     </select>
                     <div class="text-sm text-muted mt-1" id="swapReasonHint"></div>
                 </div>
@@ -681,22 +682,22 @@
                    supplies the frame, sp_swap_frame takes @new_frame_id = NULL, dropping the
                    item off inventory and turning it into استبدال عدسات. *@
                 <div class="form-group" id="swapSourceGroup">
-                    <label>مصدر الإطار الجديد *</label>
+                    <label>مصدر الإطار الجديد <span class="req">*</span></label>
                     <select id="swapSource" onchange="updateSwapSource()">
-                        <option value="stock" selected>🗃️ إطار من المخزون</option>
-                        <option value="external">📦 إطار الزبون (جابه معاه)</option>
+                        <option value="stock" selected>إطار من المخزون</option>
+                        <option value="external">إطار العميل (أحضره معه)</option>
                     </select>
                 </div>
 
                 <div id="swapInventoryGroup">
                     <div class="form-group">
-                        <label>باركود الإطار البديل *</label>
+                        <label>باركود الإطار البديل <span class="req">*</span></label>
                         <div class="input-group">
-                            <input type="text" id="swapBarcodeInput" placeholder="HO-2026-XXXXX أو اسكان الباركود" />
-                            <button type="button" class="btn btn-primary" onclick="searchSwapFrame()">🔍 بحث</button>
+                            <input type="text" id="swapBarcodeInput" placeholder="امسح الباركود أو اكتبه" />
+                            <button type="button" class="btn btn-primary" onclick="searchSwapFrame()"><partial name="_Icon" model='"search"' /> بحث</button>
                         </div>
                         <div class="frame-result" id="swapFrameResult">
-                            <div class="frame-result-title">✅ إطار موجود ومتاح</div>
+                            <div class="frame-result-title"><partial name="_Icon" model='"check-circle"' /> إطار موجود ومتاح</div>
                             <div class="frame-meta" id="swapFrameMeta"></div>
                         </div>
                         <div class="frame-error" id="swapFrameError"></div>
@@ -705,9 +706,9 @@
 
                 <div id="swapExternalGroup" style="display:none">
                     <div class="form-group">
-                        <label>وصف إطار الزبون (اختياري)</label>
-                        <input type="text" name="externalFrameNotes" id="swapExternalNotesInput" placeholder="مثال: إطار Gucci أسود — جابه من عنده" />
-                        <div class="form-hint">البند هيتحول إلى «استبدال عدسات» ومش هياخد إطار من المخزون.</div>
+                        <label>وصف إطار العميل (اختياري)</label>
+                        <input type="text" name="externalFrameNotes" id="swapExternalNotesInput" placeholder="مثال: إطار أسود أحضره العميل معه" />
+                        <div class="form-hint">سيتحوّل البند إلى «استبدال عدسات» ولن يأخذ إطارًا من المخزون.</div>
                     </div>
                 </div>
 
@@ -715,40 +716,41 @@
                    so there is no price to agree. sp_swap_frame still needs the parameter,
                    and 0 is what it is sent. *@
                 <div class="form-group" id="swapPriceGroup">
-                    <label>💰 السعر المتفق مع الزبون (ج) *</label>
+                    <label>السعر المتفق عليه مع العميل (ج) <span class="req">*</span></label>
                     <input type="number" name="newFrameAgreedPrice" id="swapPriceInput" min="0" step="0.01" required />
                 </div>
                 <div class="form-group">
                     <label>ملاحظة (اختياري)</label>
-                    <input type="text" name="notes" id="swapNotesInput" placeholder="مثال: الزبون فضّل موديل أخف" />
+                    <input type="text" name="notes" id="swapNotesInput" placeholder="مثال: فضّل العميل موديلًا أخف" />
                 </div>
             </form>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn btn-outline" onclick="closeSwapModal()">إلغاء</button>
-            <button type="submit" form="swapForm" id="swapConfirmBtn" class="btn btn-primary" disabled>إضافة للتغييرات المعلقة</button>
+            <button type="submit" form="swapForm" id="swapConfirmBtn" class="btn btn-primary" disabled>إضافة للتغييرات المعلّقة</button>
         </div>
     </div>
 }
 
 @if (canTakePayment)
 {
-    <div class="overlay" id="paymentModalOverlay" style="z-index:110" onclick="closePaymentModal()"></div>
-    <div class="modal modal-sm" id="paymentModal" style="z-index:111" onclick="event.stopPropagation()">
+    <div class="overlay overlay-top" id="paymentModalOverlay" onclick="closePaymentModal()"></div>
+    <div class="modal modal-sm modal-top" id="paymentModal" onclick="event.stopPropagation()">
         <div class="modal-header">
-            <span class="modal-title">💳 تسجيل دفعة</span>
-            <button type="button" class="modal-close" onclick="closePaymentModal()">✕</button>
+            <span class="modal-title"><partial name="_Icon" model='"credit-card"' /> تسجيل دفعة</span>
+            <button type="button" class="modal-close" onclick="closePaymentModal()" aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
         </div>
         <div class="modal-body">
             <div class="alert alert-info mb-2">
-                الإجمالي: <b>@Money(order.TotalAmount)</b> — المدفوع: <b>@Money(order.PaidAmount)</b> — المتبقي: <b>@Money(order.RemainingAmount)</b>
+                <partial name="_Icon" model='"info"' />
+                <span>الإجمالي: <b>@Money(order.TotalAmount)</b> — المدفوع: <b>@Money(order.PaidAmount)</b> — المتبقي: <b>@Money(order.RemainingAmount)</b></span>
             </div>
 
             <form id="paymentForm" asp-action="StagePayment" method="post" onsubmit="stageEdit(event)">
                 <input type="hidden" name="orderId" value="@order.OrderId" />
 
                 <div class="form-group">
-                    <label>💰 المبلغ (ج) *</label>
+                    <label>المبلغ (ج) <span class="req">*</span></label>
                     <input type="number" name="amount" id="paymentAmountInput" min="0.01" step="0.01"
                            max="@order.RemainingAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
                     @* Saves retyping the common case - the customer settling up in full. *@
@@ -759,10 +761,10 @@
                 </div>
 
                 <div class="form-group">
-                    <label>طريقة الدفع *</label>
+                    <label>طريقة الدفع <span class="req">*</span></label>
                     <select name="paymentMethod" required>
-                        <option value="Cash" selected>💵 نقدي</option>
-                        <option value="Visa">💳 فيزا</option>
+                        <option value="Cash" selected>نقدي</option>
+                        <option value="Visa">فيزا</option>
                     </select>
                 </div>
 
@@ -770,24 +772,24 @@
                    what is actually owed then - staff never pick it, same as the wizard. *@
                 <div class="form-group">
                     <label>ملاحظة (اختياري)</label>
-                    <input type="text" name="notes" placeholder="مثال: استلم الأوردر ودفع الباقي" />
+                    <input type="text" name="notes" placeholder="مثال: استلم الطلب ودفع الباقي" />
                 </div>
             </form>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn btn-outline" onclick="closePaymentModal()">إلغاء</button>
-            <button type="submit" form="paymentForm" class="btn btn-primary">إضافة للتغييرات المعلقة</button>
+            <button type="submit" form="paymentForm" class="btn btn-primary">إضافة للتغييرات المعلّقة</button>
         </div>
     </div>
 }
 
 @if (hasPriceEditableItem)
 {
-    <div class="overlay" id="priceModalOverlay" style="z-index:110" onclick="closePriceModal()"></div>
-    <div class="modal modal-sm" id="priceModal" style="z-index:111" onclick="event.stopPropagation()">
+    <div class="overlay overlay-top" id="priceModalOverlay" onclick="closePriceModal()"></div>
+    <div class="modal modal-sm modal-top" id="priceModal" onclick="event.stopPropagation()">
         <div class="modal-header">
-            <span class="modal-title">💰 تعديل سعر الإطار</span>
-            <button type="button" class="modal-close" onclick="closePriceModal()">✕</button>
+            <span class="modal-title"><partial name="_Icon" model='"banknote"' /> تعديل سعر الإطار</span>
+            <button type="button" class="modal-close" onclick="closePriceModal()" aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
         </div>
         <div class="modal-body">
             <div class="alert alert-info mb-2" id="priceItemLabel"></div>
@@ -800,7 +802,7 @@
                    the lenses themselves, in تغيير العدسات - changing what was fitted and
                    what it cost are one decision, not two. *@
                 <div class="form-group">
-                    <label>💰 سعر الإطار (ج)</label>
+                    <label>سعر الإطار (ج)</label>
                     <input type="number" name="frameAgreedPrice" id="priceFrameInput" min="0" step="0.01" />
                 </div>
 
@@ -808,24 +810,24 @@
 
                 <div class="form-group">
                     <label>سبب التعديل (اختياري)</label>
-                    <input type="text" name="notes" id="priceNotesInput" placeholder="مثال: خصم متفق عليه مع الزبون" />
+                    <input type="text" name="notes" id="priceNotesInput" placeholder="مثال: خصم متفق عليه مع العميل" />
                 </div>
             </form>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn btn-outline" onclick="closePriceModal()">إلغاء</button>
-            <button type="submit" form="priceForm" class="btn btn-primary">إضافة للتغييرات المعلقة</button>
+            <button type="submit" form="priceForm" class="btn btn-primary">إضافة للتغييرات المعلّقة</button>
         </div>
     </div>
 }
 
 @if (hasLensItem)
 {
-    <div class="overlay" id="lensModalOverlay" style="z-index:110" onclick="closeLensModal()"></div>
-    <div class="modal modal-sm" id="lensModal" style="z-index:111" onclick="event.stopPropagation()">
+    <div class="overlay overlay-top" id="lensModalOverlay" onclick="closeLensModal()"></div>
+    <div class="modal modal-sm modal-top" id="lensModal" onclick="event.stopPropagation()">
         <div class="modal-header">
             <span class="modal-title">تغيير العدسات</span>
-            <button type="button" class="modal-close" onclick="closeLensModal()">✕</button>
+            <button type="button" class="modal-close" onclick="closeLensModal()" aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
         </div>
         <div class="modal-body">
             <div class="alert alert-info mb-2" id="lensItemLabel"></div>
@@ -839,28 +841,28 @@
                 <div class="form-group">
                     <label id="lensDescriptionLabel">نوع العدسات *</label>
                     <input type="text" name="lensDescription" id="lensDescriptionInput" maxlength="200" autocomplete="off"
-                           class="combo" list="lens-suggestions" placeholder="اختر من القايمة أو اكتب" required />
+                           class="combo" list="lens-suggestions" placeholder="اختر من القائمة أو اكتب" required />
                 </div>
                 @* «كل عين نوع مختلف»: the box above is then the right eye's. Either way the change
                    replaces what the item had, so an item with two types can go back to one. *@
                 <div class="form-group">
-                    <label class="flex items-center gap-2" style="cursor:pointer">
+                    <label class="check-row">
                         <input type="checkbox" name="lensPerEye" value="true" id="lensPerEyeInput"
-                               onchange="syncLensPerEye()" style="width:auto" />
+                               onchange="syncLensPerEye()" />
                         <span>كل عين نوع مختلف</span>
                     </label>
                 </div>
                 <div class="form-group" id="lensLeftGroup" style="display:none">
-                    <label>الشمال *</label>
+                    <label>اليسار <span class="req">*</span></label>
                     <input type="text" name="lensDescriptionLeft" id="lensDescriptionLeftInput" maxlength="200" autocomplete="off"
-                           class="combo" list="lens-suggestions" placeholder="اختر من القايمة أو اكتب" disabled />
+                           class="combo" list="lens-suggestions" placeholder="اختر من القائمة أو اكتب" disabled />
                 </div>
 
                 @* The price lives here rather than in تعديل سعر الإطار: new lenses almost
                    always cost something different, and asking for the type in one dialog
                    and the price in another is how the two end up disagreeing. *@
                 <div class="form-group">
-                    <label>سعر العدسات الجديد (ج) *</label>
+                    <label>سعر العدسات الجديد (ج) <span class="req">*</span></label>
                     <input type="number" name="lensSellPrice" id="lensSellPriceInput"
                            min="0" step="0.01" required />
                     <div class="form-hint" id="lensOldPriceHint"></div>
@@ -868,13 +870,13 @@
 
                 <div class="form-group">
                     <label>ملاحظة (اختياري)</label>
-                    <input type="text" name="notes" id="lensNotesInput" placeholder="مثال: الزبون طلب خامة أعلى" />
+                    <input type="text" name="notes" id="lensNotesInput" placeholder="مثال: طلب العميل خامة أعلى جودة" />
                 </div>
             </form>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn btn-outline" onclick="closeLensModal()">إلغاء</button>
-            <button type="submit" form="lensForm" class="btn btn-primary">إضافة للتغييرات المعلقة</button>
+            <button type="submit" form="lensForm" class="btn btn-primary">إضافة للتغييرات المعلّقة</button>
         </div>
     </div>
     <partial name="_LensSuggestions" />
@@ -891,11 +893,11 @@
     var rxOthers = rxLens.Skip(1).ToList();
     var rxInput = HanyOptics.BusinessLogic.Models.PrescriptionInput.OfInvoice(order.OrderItems) ?? new HanyOptics.BusinessLogic.Models.PrescriptionInput();
     var rxSameValue = string.Join(",", rxOthers.Select(o => o.ItemId + ":" + Model.ItemVersions.GetValueOrDefault(o.ItemId)));
-    <div class="overlay" id="rxModalOverlay" style="z-index:110" onclick="closeRxModal()"></div>
-    <div class="modal" data-rx-modal="invoice" style="z-index:111" onclick="event.stopPropagation()">
+    <div class="overlay overlay-top" id="rxModalOverlay" onclick="closeRxModal()"></div>
+    <div class="modal modal-top" data-rx-modal="invoice" onclick="event.stopPropagation()">
         <div class="modal-header">
             <span class="modal-title">كشف الفاتورة</span>
-            <button type="button" class="modal-close" onclick="closeRxModal()">✕</button>
+            <button type="button" class="modal-close" onclick="closeRxModal()" aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
         </div>
         <div class="modal-body">
             <form id="rxForm-invoice" asp-action="SavePrescription" method="post" onsubmit="stageEdit(event)">
@@ -910,7 +912,7 @@
                     <input type="hidden" name="applyToSame" value="true" />
                 }
                 <partial name="_PrescriptionFields" model="rxInput" />
-                <div class="form-hint mt-2">بيتحفظ فورًا@(rxOthers.Count > 0 ? $" لكل بنود العدسات في الفاتورة ({rxLens.Count})" : "") — مش بيستنى «تأكيد». سيب كل الخانات فاضية لو عايز تمسح الكشف.</div>
+                <div class="form-hint mt-2">يُحفظ فورًا@(rxOthers.Count > 0 ? $" لكل بنود العدسات في الفاتورة ({rxLens.Count})" : "") ولا ينتظر «تأكيد». اترك كل الخانات فارغة إن أردت مسح الكشف.</div>
             </form>
         </div>
         <div class="modal-footer">
@@ -926,12 +928,12 @@
        تغيير العدسات is), and two actions: «طلب العدسات» saves the item's choice, the other adds a
        line (re-order, or a change of company after the lenses were sent). Both are saved at once
        and carry the item's version. *@
-    <div class="overlay" id="lensOrderModalOverlay" style="z-index:110" onclick="closeLensOrderModals()"></div>
+    <div class="overlay overlay-top" id="lensOrderModalOverlay" onclick="closeLensOrderModals()"></div>
 
-    <div class="modal modal-sm" id="lensOrderModal" style="z-index:111" onclick="event.stopPropagation()">
+    <div class="modal modal-sm modal-top" id="lensOrderModal" onclick="event.stopPropagation()">
         <div class="modal-header">
             <span class="modal-title">طلب العدسات</span>
-            <button type="button" class="modal-close" onclick="closeLensOrderModals()">✕</button>
+            <button type="button" class="modal-close" onclick="closeLensOrderModals()" aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
         </div>
         <div class="modal-body">
             <form id="lensOrderForm" asp-action="SaveLensOrder" method="post" onsubmit="stageEdit(event)">
@@ -941,7 +943,7 @@
                 <div class="form-group">
                     <label>نوع النظارة</label>
                     <select name="lensUse" id="loUse">
-                        <option value="">— اختار —</option>
+                        <option value="">— اختر —</option>
                         <option value="distance">مسافات</option>
                         <option value="reading">قراءة</option>
                         <option value="multifocal">ملتي فوكال</option>
@@ -952,14 +954,14 @@
                     <select name="lensOrderStatus" id="loStatus" onchange="syncLensOrderForm()">
                         <option value="order">تُطلب من شركة</option>
                         <option value="stock">من المخزن</option>
-                        <option value="phone">طُلبت بالتليفون</option>
+                        <option value="phone">طُلبت هاتفيًا</option>
                     </select>
                 </div>
                 <div id="loDetails">
                     <div class="form-group">
                         <label>شركة العدسات</label>
                         <select name="lensSupplierId" id="loSupplier">
-                            <option value="">— اختار الشركة —</option>
+                            <option value="">— اختر الشركة —</option>
                             @foreach (var company in Model.LensCompanies)
                             {
                                 <option value="@company.SupplierId">@company.Name</option>
@@ -970,12 +972,12 @@
                         <label>العين المطلوبة</label>
                         <select name="lensEyes" id="loEyes">
                             <option value="both">العينين</option>
-                            <option value="right">اليمين بس</option>
-                            <option value="left">اليسار بس</option>
+                            <option value="right">اليمين فقط</option>
+                            <option value="left">اليسار فقط</option>
                         </select>
                     </div>
                 </div>
-                <div class="form-hint">بيتحفظ فورًا — مش بيستنى «تأكيد».</div>
+                <div class="form-hint">يُحفظ فورًا ولا ينتظر «تأكيد».</div>
             </form>
         </div>
         <div class="modal-footer">
@@ -984,10 +986,10 @@
         </div>
     </div>
 
-    <div class="modal modal-sm" id="lensLineModal" style="z-index:111" onclick="event.stopPropagation()">
+    <div class="modal modal-sm modal-top" id="lensLineModal" onclick="event.stopPropagation()">
         <div class="modal-header">
-            <span class="modal-title" id="llTitle">اطلب تاني</span>
-            <button type="button" class="modal-close" onclick="closeLensOrderModals()">✕</button>
+            <span class="modal-title" id="llTitle">إعادة طلب</span>
+            <button type="button" class="modal-close" onclick="closeLensOrderModals()" aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
         </div>
         <div class="modal-body">
             <form id="lensLineForm" asp-action="AddLensOrderLine" method="post" onsubmit="stageEdit(event)">
@@ -996,16 +998,16 @@
                 <input type="hidden" name="version" id="llVersion" />
                 <input type="hidden" name="kind" id="llKind" />
                 <div class="form-group" id="llKindGroup" style="display:none">
-                    <label>إيه اللي حصل؟</label>
+                    <label>ما الذي حدث؟</label>
                     <select id="llKindPick" onchange="syncLensLineKind()">
-                        <option value="reorder">إعادة طلب (العدسة اتكسرت أو اتغيرت)</option>
+                        <option value="reorder">إعادة طلب (انكسرت العدسة أو تغيّرت)</option>
                         <option value="switch">تغيير الشركة</option>
                     </select>
                 </div>
                 <div class="form-group">
                     <label>نوع النظارة</label>
                     <select name="lensUse" id="llUse">
-                        <option value="">زي ما هو</option>
+                        <option value="">كما هو</option>
                         <option value="distance">مسافات</option>
                         <option value="reading">قراءة</option>
                         <option value="multifocal">ملتي فوكال</option>
@@ -1014,7 +1016,7 @@
                 <div class="form-group">
                     <label>الشركة</label>
                     <select name="lensSupplierId" id="llSupplier" required>
-                        <option value="">— اختار الشركة —</option>
+                        <option value="">— اختر الشركة —</option>
                         @foreach (var company in Model.LensCompanies)
                         {
                             <option value="@company.SupplierId">@company.Name</option>
@@ -1030,8 +1032,8 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>السبب *</label>
-                    <input type="text" name="reason" id="llReason" maxlength="200" required placeholder="مثال: العدسة اتكسرت عند الشركة" />
+                    <label>السبب <span class="req">*</span></label>
+                    <input type="text" name="reason" id="llReason" maxlength="200" required placeholder="مثال: انكسرت العدسة عند الشركة" />
                 </div>
                 <div class="form-hint" id="llHint"></div>
             </form>
@@ -1045,59 +1047,60 @@
 
 @if (canRefund)
 {
-    <div class="overlay" id="refundModalOverlay" style="z-index:110" onclick="closeRefundModal()"></div>
-    <div class="modal modal-sm" id="refundModal" style="z-index:111" onclick="event.stopPropagation()">
+    <div class="overlay overlay-top" id="refundModalOverlay" onclick="closeRefundModal()"></div>
+    <div class="modal modal-sm modal-top" id="refundModal" onclick="event.stopPropagation()">
         <div class="modal-header">
-            <span class="modal-title">↩️ استرداد مبلغ</span>
-            <button type="button" class="modal-close" onclick="closeRefundModal()">✕</button>
+            <span class="modal-title"><partial name="_Icon" model='"undo"' /> استرداد مبلغ</span>
+            <button type="button" class="modal-close" onclick="closeRefundModal()" aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
         </div>
         <div class="modal-body">
             <div class="alert alert-info mb-2">
-                المدفوع فعلاً: <b>@Money(order.PaidAmount)</b> — الإجمالي: <b>@Money(order.TotalAmount)</b>
+                <partial name="_Icon" model='"info"' />
+                <span>المدفوع فعلًا: <b>@Money(order.PaidAmount)</b> — الإجمالي: <b>@Money(order.TotalAmount)</b></span>
             </div>
 
             <form id="refundForm" asp-action="StageRefund" method="post" onsubmit="stageEdit(event)">
                 <input type="hidden" name="orderId" value="@order.OrderId" />
 
                 <div class="form-group">
-                    <label>💰 مبلغ الاسترداد (ج) *</label>
+                    <label>مبلغ الاسترداد (ج) <span class="req">*</span></label>
                     <input type="number" name="amount" id="refundAmountInput" min="0.01" step="0.01"
                            max="@order.PaidAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
                     <button type="button" class="btn btn-outline btn-sm mt-1"
                             onclick="document.getElementById('refundAmountInput').value = '@order.PaidAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)'">
                         رد كامل المدفوع (@Money(order.PaidAmount))
                     </button>
-                    <div class="form-hint">لا يمكن رد أكثر من المدفوع فعلاً.</div>
+                    <div class="form-hint">لا يمكن رد أكثر من المدفوع فعلًا.</div>
                 </div>
 
                 <div class="form-group">
-                    <label>طريقة الرد *</label>
+                    <label>طريقة الرد <span class="req">*</span></label>
                     <select name="paymentMethod" required>
-                        <option value="Cash" selected>💵 نقدي</option>
-                        <option value="Visa">💳 فيزا</option>
+                        <option value="Cash" selected>نقدي</option>
+                        <option value="Visa">فيزا</option>
                     </select>
                 </div>
 
                 <div class="form-group">
                     <label>سبب الاسترداد (اختياري)</label>
-                    <input type="text" name="notes" placeholder="مثال: إلغاء الطلب بناءً على طلب الزبون" />
+                    <input type="text" name="notes" placeholder="مثال: إلغاء الطلب بناءً على طلب العميل" />
                 </div>
             </form>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn btn-outline" onclick="closeRefundModal()">إلغاء</button>
-            <button type="submit" form="refundForm" class="btn btn-danger">إضافة للتغييرات المعلقة</button>
+            <button type="submit" form="refundForm" class="btn btn-danger">إضافة للتغييرات المعلّقة</button>
         </div>
     </div>
 }
 
 @if (hasCancellableItem)
 {
-    <div class="overlay" id="cancelItemModalOverlay" style="z-index:110" onclick="closeCancelItemModal()"></div>
-    <div class="modal modal-sm" id="cancelItemModal" style="z-index:111" onclick="event.stopPropagation()">
+    <div class="overlay overlay-top" id="cancelItemModalOverlay" onclick="closeCancelItemModal()"></div>
+    <div class="modal modal-sm modal-top" id="cancelItemModal" onclick="event.stopPropagation()">
         <div class="modal-header">
-            <span class="modal-title">🗑️ إلغاء بند</span>
-            <button type="button" class="modal-close" onclick="closeCancelItemModal()">✕</button>
+            <span class="modal-title"><partial name="_Icon" model='"trash"' /> إلغاء بند</span>
+            <button type="button" class="modal-close" onclick="closeCancelItemModal()" aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
         </div>
         <div class="modal-body">
             <div class="alert alert-info mb-2" id="cancelItemLabel"></div>
@@ -1105,7 +1108,8 @@
             @* Shown only when this is the order's last active item - sp_cancel_order_item
                cancels the whole order at that point, which is worth saying before staging. *@
             <div class="alert alert-warning mb-2" id="cancelItemLastWarning" style="display:none">
-                ⚠️ هذا آخر بند نشط في الطلب — إلغاؤه سيؤدي إلى إلغاء الطلب بالكامل.
+                <partial name="_Icon" model='"alert"' />
+                <span>هذا آخر بند نشط في الطلب، وإلغاؤه سيؤدي إلى إلغاء الطلب بالكامل.</span>
             </div>
 
             <form id="cancelItemForm" asp-action="StageItemCancellation" method="post" onsubmit="stageEdit(event)">
@@ -1116,23 +1120,23 @@
                    no frame either choice is a no-op on stock, so the picker is hidden and
                    the SP's default ('return') applies. *@
                 <div class="form-group" id="cancelDispositionGroup">
-                    <label>ماذا يحدث للإطار؟ *</label>
+                    <label>ماذا يحدث للإطار؟ <span class="req">*</span></label>
                     <select name="disposition" id="cancelDisposition" onchange="updateCancelDispositionHint()" required>
-                        <option value="Return" selected>↩️ إرجاع الإطار للمخزون (سليم)</option>
-                        <option value="Damage">💥 الإطار تالف — شطب من المخزون</option>
+                        <option value="Return" selected>إرجاع الإطار للمخزون (سليم)</option>
+                        <option value="Damage">الإطار تالف — شطب من المخزون</option>
                     </select>
                     <div class="text-sm text-muted mt-1" id="cancelDispositionHint"></div>
                 </div>
 
                 <div class="form-group">
-                    <label>سبب الإلغاء / ملاحظة (اختياري)</label>
-                    <input type="text" name="notes" placeholder="مثال: الزبون غيّر رأيه" />
+                    <label>سبب الإلغاء أو ملاحظة (اختياري)</label>
+                    <input type="text" name="notes" placeholder="مثال: العميل غيّر رأيه" />
                 </div>
             </form>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn btn-outline" onclick="closeCancelItemModal()">تراجع</button>
-            <button type="submit" form="cancelItemForm" class="btn btn-danger">إضافة للتغييرات المعلقة</button>
+            <button type="submit" form="cancelItemForm" class="btn btn-danger">إضافة للتغييرات المعلّقة</button>
         </div>
     </div>
 }

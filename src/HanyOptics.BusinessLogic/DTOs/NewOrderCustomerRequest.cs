@@ -12,7 +12,7 @@ public class NewOrderCustomerRequest : IValidatableObject
 
     // Pre-filled from the phone lookup if the customer already exists; otherwise
     // whatever the user types is used to create a new customer (optional either way).
-    [Display(Name = "اسم الزبون")]
+    [Display(Name = "اسم العميل")]
     public string? CustomerName { get; set; }
 
     // A one-off customer who gave neither phone nor name. The service substitutes the

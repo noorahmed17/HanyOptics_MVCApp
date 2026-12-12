@@ -9,51 +9,58 @@
             ? "nav-item active" : "nav-item";
     var inExpenses = new[] { "Drawer", "Expenses", "Suppliers" }
         .Contains(currentController, StringComparer.OrdinalIgnoreCase);
+    var isAdmin = User.IsInRole(HanyOptics.BusinessLogic.Auth.Roles.Admin);
+    var userName = User.Identity?.Name ?? "";
+    var userInitial = userName.Length > 0 ? char.ToUpperInvariant(userName[0]).ToString() : "";
 }
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - هاني أوبتكس</title>
+    <partial name="_Brand" model='"head"' />
+    <link rel="preload" href="~/fonts/IBMPlexSansArabic-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @* In the head and not deferred: it applies the saved theme before the page is drawn,
+       so a dark-mode user never sees a flash of the light page. *@
+    <script src="~/js/ui.js" asp-append-version="true"></script>
 </head>
 <body>
 <div id="app">
 
-    <button type="button" id="menu-toggle" class="menu-toggle" aria-label="القائمة">☰</button>
-
-    <aside id="sidebar">
+    <aside id="sidebar" aria-label="القائمة الرئيسية">
+        @* Tablet and phone only (site.css). The top bar's menu button is inert while the menu is
+           open, so the menu carries its own way out; it is first, so focus lands on it. *@
+        <button type="button" id="menu-close" class="btn btn-outline btn-icon sb-close" aria-label="إغلاق القائمة"><partial name="_Icon" model='"close"' /></button>
         <div class="sb-logo">
-            <h1>👓 هاني أوبتكس</h1>
-            <p>نظام إدارة المحل</p>
+            <partial name="_Brand" model='"sidebar"' />
         </div>
         <nav class="sb-nav">
             <div class="sb-section">الرئيسية</div>
-            <a class="@NavClass("Home")" asp-controller="Home" asp-action="Index"><span class="nav-icon">📊</span> لوحة التحكم</a>
+            <a class="@NavClass("Home")" asp-controller="Home" asp-action="Index"><partial name="_Icon" model='"dashboard"' /> لوحة التحكم</a>
             @if (orderInProgress)
             {
-                <span class="nav-item disabled" title="أكمل الطلب الحالي أو ألغه أولاً لبدء طلب جديد"><span class="nav-icon">➕</span> طلب جديد</span>
+                <span class="nav-item nav-cta disabled" aria-disabled="true" title="أكمل الطلب الحالي أو ألغه أولًا لبدء طلب جديد"><partial name="_Icon" model='"plus"' /> طلب جديد</span>
             }
             else
             {
-                <a class="@NavClassFor("Orders", "New")" asp-controller="Orders" asp-action="New"><span class="nav-icon">➕</span> طلب جديد</a>
+                <a class="@NavClassFor("Orders", "New") nav-cta" asp-controller="Orders" asp-action="New"><partial name="_Icon" model='"plus"' /> طلب جديد</a>
             }
             <div class="sb-section">الإدارة</div>
-            <a class="@NavClassFor("Orders", "Index")" asp-controller="Orders" asp-action="Index"><span class="nav-icon">📋</span> الطلبات</a>
-            <a class="@NavClass("LensOrders")" asp-controller="LensOrders" asp-action="Index"><span class="nav-icon">🧪</span> طلبية العدسات</a>
-            <a class="@NavClass("Customers")" asp-controller="Customers" asp-action="Index"><span class="nav-icon">👥</span> العملاء</a>
-            <a class="@NavClass("Inventory")" asp-controller="Inventory" asp-action="Index"><span class="nav-icon">📦</span> المخزون</a>
+            <a class="@NavClassFor("Orders", "Index")" asp-controller="Orders" asp-action="Index"><partial name="_Icon" model='"orders"' /> الطلبات</a>
+            <a class="@NavClass("LensOrders")" asp-controller="LensOrders" asp-action="Index"><partial name="_Icon" model='"lens-orders"' /> طلبية العدسات</a>
+            <a class="@NavClass("Customers")" asp-controller="Customers" asp-action="Index"><partial name="_Icon" model='"customers"' /> العملاء</a>
+            <a class="@NavClass("Inventory")" asp-controller="Inventory" asp-action="Index"><partial name="_Icon" model='"inventory"' /> المخزون</a>
             @* قفلة اليوم stays open to everyone: whoever is closing up needs it, and that is
                not always the owner. التقارير is admin-only - it carries costs and margins. *@
-            <a class="@NavClass("DailyClose")" asp-controller="DailyClose" asp-action="Index"><span class="nav-icon">🌙</span> قفلة اليوم</a>
+            <a class="@NavClass("DailyClose")" asp-controller="DailyClose" asp-action="Index"><partial name="_Icon" model='"daily-close"' /> قفلة اليوم</a>
             @* المصروفات opens into its own pages. حركة الدرج is for whoever is at the till; the
                other three move the shop's money and are the admin's. Open while any of them
                is the current page, so the user can see where they are. *@
             <details class="nav-group" open="@(inExpenses ? "open" : null)">
-                <summary class="nav-item@(inExpenses ? " active" : "")"><span class="nav-icon">💸</span> المصروفات <span class="nav-caret">‹</span></summary>
+                <summary class="nav-item@(inExpenses ? " active" : "")"><partial name="_Icon" model='"expenses"' /> المصروفات <span class="nav-caret"><partial name="_Icon" model='"chevron-left"' /></span></summary>
                 <a class="@NavClass("Drawer") nav-sub" asp-controller="Drawer" asp-action="Index">حركة الدرج</a>
-                @if (User.IsInRole(HanyOptics.BusinessLogic.Auth.Roles.Admin))
+                @if (isAdmin)
                 {
                     <a class="@NavClass("Expenses") nav-sub" asp-controller="Expenses" asp-action="Index">المصروفات والإيرادات</a>
                     <a class="@NavClass("Suppliers") nav-sub" asp-controller="Suppliers" asp-action="Index">الموردون</a>
@@ -64,29 +71,45 @@
                     <a class="@NavClass("Suppliers") nav-sub" asp-controller="Suppliers" asp-action="Index">شركات العدسات</a>
                 }
             </details>
-            <a class="@NavClass("Corrections")" asp-controller="Corrections" asp-action="Index"><span class="nav-icon">✏️</span> التصحيحات</a>
-            <a class="@NavClass("DoctorsAdmin")" asp-controller="DoctorsAdmin" asp-action="Index"><span class="nav-icon">🩺</span> الأطباء</a>
-            @if (User.IsInRole(HanyOptics.BusinessLogic.Auth.Roles.Admin))
+            <a class="@NavClass("Corrections")" asp-controller="Corrections" asp-action="Index"><partial name="_Icon" model='"corrections"' /> التصحيحات</a>
+            <a class="@NavClass("DoctorsAdmin")" asp-controller="DoctorsAdmin" asp-action="Index"><partial name="_Icon" model='"doctors"' /> الأطباء</a>
+            @if (isAdmin)
             {
-                <a class="@NavClass("Reports")" asp-controller="Reports" asp-action="Index"><span class="nav-icon">📊</span> التقارير</a>
-                <a class="@NavClass("Admin")" asp-controller="Admin" asp-action="Index"><span class="nav-icon">🛠️</span> لوحة الأدمن</a>
-                @* <a class="@NavClass("DoctorsAdmin")" asp-controller="DoctorsAdmin" asp-action="Index"><span class="nav-icon">🩺</span> الأطباء</a> *@
+                <a class="@NavClass("Reports")" asp-controller="Reports" asp-action="Index"><partial name="_Icon" model='"reports"' /> التقارير</a>
+                <a class="@NavClass("Admin")" asp-controller="Admin" asp-action="Index"><partial name="_Icon" model='"admin"' /> لوحة الأدمن</a>
+                @* <a class="@NavClass("DoctorsAdmin")" asp-controller="DoctorsAdmin" asp-action="Index"><partial name="_Icon" model='"doctors"' /> الأطباء</a> *@
             }
         </nav>
         <div class="sb-footer">
-            مسجّل دخول: <span>@User.Identity?.Name</span>
-            <form asp-controller="Account" asp-action="Logout" method="post">
-                <button type="submit" class="sb-logout">تسجيل الخروج</button>
-            </form>
+            <div class="sb-user">
+                <span class="sb-avatar" aria-hidden="true">@userInitial</span>
+                <div class="sb-user-text">
+                    <div class="sb-user-name" title="@userName">@userName</div>
+                    <div class="sb-user-role">@(isAdmin ? "مدير النظام" : "موظف")</div>
+                </div>
+            </div>
+            <div class="sb-actions">
+                <button type="button" id="themeToggle" class="btn btn-outline btn-sm btn-icon theme-toggle" aria-label="تبديل المظهر الداكن" aria-pressed="false" title="المظهر الداكن">
+                    <span class="icon-moon"><partial name="_Icon" model='"moon"' /></span>
+                    <span class="icon-sun"><partial name="_Icon" model='"sun"' /></span>
+                </button>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="btn btn-outline btn-sm sb-logout"><partial name="_Icon" model='"logout"' /> تسجيل الخروج</button>
+                </form>
+            </div>
         </div>
     </aside>
 
-    @* No topbar: it only repeated the page title, which every page already prints in its
-       own page-header, and the browser tab still carries it from ViewData["Title"]. *@
     <div id="content">
-        <div class="page">
+        @* Tablet and phone only (site.css): the sidebar is off-screen there, and this bar's
+           button brings it in. On a desktop the sidebar is always showing and this is hidden. *@
+        <header class="mobile-bar">
+            <button type="button" id="menu-toggle" class="menu-toggle" aria-label="فتح القائمة" aria-controls="sidebar" aria-expanded="false"><partial name="_Icon" model='"menu"' /></button>
+            <partial name="_Brand" model='"mobile"' />
+        </header>
+        <main class="page">
             @RenderBody()
-        </div>
+        </main>
     </div>
 
     <div id="sidebar-overlay" class="sidebar-overlay"></div>

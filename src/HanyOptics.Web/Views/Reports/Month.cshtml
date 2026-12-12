@@ -25,14 +25,14 @@
 }
 
 <div class="page-header">
-    <h2>📅 التقرير الشهري</h2>
-    <a class="btn btn-outline" asp-action="Index">→ كل التقارير</a>
+    <div>
+        <h2>التقرير الشهري</h2>
+        <p class="page-subtitle">صافي الشهر: جميع الإيرادات المحصَّلة مطروحًا منها جميع المصروفات.</p>
+    </div>
+    <a class="btn btn-outline" asp-action="Index"><partial name="_Icon" model='"arrow-right"' /> كل التقارير</a>
 </div>
 
 <div class="rep-head">
-    <div>
-        <p>صافي الشهر: جميع الإيرادات المحصَّلة مطروحًا منها جميع المصروفات.</p>
-    </div>
     <form method="get" class="rep-picker">
         <label for="month">الشهر</label>
         <select id="month" name="month" onchange="this.form.submit()">
@@ -45,8 +45,11 @@
     </form>
 </div>
 <div class="rep-window">
-    📅 من <b>@ExpenseDisplay.DayMonth(Model.From)</b> حتى <b>@ExpenseDisplay.DayMonth(Model.To)</b>.
-    @if (Model.IsCurrentMonth) { <text>الشهر لم ينتهِ بعد.</text> }
+    <partial name="_Icon" model='"calendar"' />
+    <span>
+        من <b>@ExpenseDisplay.DayMonth(Model.From)</b> حتى <b>@ExpenseDisplay.DayMonth(Model.To)</b>.
+        @if (Model.IsCurrentMonth) { <text>الشهر لم ينتهِ بعد.</text> }
+    </span>
 </div>
 
 <div class="rep-hero @(s.Net < 0 ? "neg" : "")">
@@ -67,29 +70,29 @@
 
 <div class="rep-flows">
     <div>
-        <div class="rep-flow-title"><span class="in">⬇</span> الإيرادات</div>
+        <div class="rep-flow-title"><span class="in"><partial name="_Icon" model='"arrow-down"' /></span> الإيرادات</div>
         <div class="rep-kpis">
             <div class="stat-card main"><div class="stat-label">إجمالي الإيرادات</div><div class="stat-value">@M(s.IncomeTotal)</div><div class="stat-sub">نقدي وفيزا بعد خصم المرتجعات</div></div>
-            <div class="stat-card"><div class="stat-label"><span class="dot" style="background:#057a55"></span>إيرادات نقدية</div><div class="stat-value">@M(s.IncomeCash)</div><div class="stat-sub">بعد خصم مرتجعات @M(s.RefundsCash)</div></div>
-            <div class="stat-card"><div class="stat-label"><span class="dot" style="background:#1d4ed8"></span>إيرادات الفيزا</div><div class="stat-value">@M(s.IncomeVisa)</div><div class="stat-sub">@ExpenseDisplay.Percent(visaShare) من الإيرادات</div></div>
+            <div class="stat-card"><div class="stat-label"><span class="dot dot-success"></span>إيرادات نقدية</div><div class="stat-value">@M(s.IncomeCash)</div><div class="stat-sub">بعد خصم مرتجعات @M(s.RefundsCash)</div></div>
+            <div class="stat-card"><div class="stat-label"><span class="dot dot-info"></span>إيرادات الفيزا</div><div class="stat-value">@M(s.IncomeVisa)</div><div class="stat-sub">@ExpenseDisplay.Percent(visaShare) من الإيرادات</div></div>
         </div>
     </div>
     <div>
-        <div class="rep-flow-title"><span class="out">⬆</span> المصروفات والمسحوبات</div>
+        <div class="rep-flow-title"><span class="out"><partial name="_Icon" model='"arrow-up"' /></span> المصروفات والمسحوبات</div>
         <div class="rep-kpis">
-            <div class="stat-card"><div class="stat-label"><span class="dot" style="background:#057a55"></span>مصروفات من الإيرادات</div><div class="stat-value">@M(s.ExpenseFromDrawer)</div><div class="stat-sub">دُفعت من نقدية الدرج</div></div>
-            <div class="stat-card"><div class="stat-label"><span class="dot" style="background:#d97706"></span>مصروفات من خارج الإيرادات</div><div class="stat-value">@M(s.ExpenseFromOutside)</div><div class="stat-sub">إيجار ورواتب وتحويلات</div></div>
-            <div class="stat-card"><div class="stat-label"><span class="dot" style="background:#6d28d9"></span>مسحوبات المالك</div><div class="stat-value">@M(s.OwnerDraw)</div><div class="stat-sub">ليست مصروفًا، ولا تُخصم من الصافي</div></div>
+            <div class="stat-card"><div class="stat-label"><span class="dot dot-success"></span>مصروفات من الإيرادات</div><div class="stat-value">@M(s.ExpenseFromDrawer)</div><div class="stat-sub">دُفعت من نقدية الدرج</div></div>
+            <div class="stat-card"><div class="stat-label"><span class="dot dot-warning"></span>مصروفات من خارج الإيرادات</div><div class="stat-value">@M(s.ExpenseFromOutside)</div><div class="stat-sub">إيجار ورواتب وتحويلات</div></div>
+            <div class="stat-card"><div class="stat-label"><span class="dot dot-primary"></span>مسحوبات المالك</div><div class="stat-value">@M(s.OwnerDraw)</div><div class="stat-sub">ليست مصروفًا، ولا تُخصم من الصافي</div></div>
         </div>
     </div>
 </div>
 
 <div class="card">
-    <div class="card-header"><span class="card-title">صافي كل يوم</span><span class="text-muted text-sm">اضغط على اليوم لعرض إغلاقه</span></div>
+    <div class="card-header"><span class="card-title">صافي كل يوم</span></div>
     <div class="card-pad">
         @if (Model.Days.Count == 0)
         {
-            <div class="empty-state" style="padding:20px">لا توجد أيام عمل في هذا الشهر.</div>
+            <div class="empty-state empty-state-sm">لا توجد أيام عمل في هذا الشهر.</div>
         }
         else
         {
@@ -117,7 +120,7 @@
 </div>
 
 <div class="card">
-    <div class="card-header"><span class="card-title">تفاصيل الأيام</span><span class="text-muted text-sm">اضغط على اليوم لعرض إغلاقه</span></div>
+    <div class="card-header"><span class="card-title">تفاصيل الأيام</span><span class="text-muted text-sm">انقر على اليوم لعرض إغلاقه</span></div>
     <div class="card-body table-scroll">
         @if (Model.Days.Count == 0)
         {
@@ -125,27 +128,27 @@
         }
         else
         {
-            <table>
+            <table class="table-cards">
                 <thead><tr><th>اليوم</th><th class="num">الإيرادات</th><th class="num">نقدي</th><th class="num">فيزا</th><th class="num">مصروفات من الإيرادات</th><th class="num">من خارجها</th><th class="num">مسحوبات المالك</th><th class="num">صافي اليوم</th><th class="num">النقدية في الدرج</th></tr></thead>
                 <tbody>
                 @foreach (var d in Model.Days)
                 {
                     var url = Url.Action("Index", "DailyClose", new { date = d.BusinessDate.ToString("yyyy-MM-dd") });
                     <tr class="row-link" data-href="@url" tabindex="0">
-                        <td><a href="@url" style="color:inherit;text-decoration:none"><b>@ExpenseDisplay.DayLabel(d.BusinessDate)</b></a></td>
-                        <td class="num">@N(d.IncomeTotal)</td>
-                        <td class="num">@N(d.IncomeCash)</td>
-                        <td class="num">@N(d.IncomeVisa)</td>
-                        <td class="num">@N(d.ExpenseFromDrawer)</td>
-                        <td class="num">@(d.ExpenseFromOutside != 0 ? N(d.ExpenseFromOutside) : "—")</td>
-                        <td class="num c-purple">@(d.OwnerDraw != 0 ? N(d.OwnerDraw) : "—")</td>
-                        <td class="num fw-bold @(d.Net < 0 ? "c-red" : "")">@(d.Net < 0 ? "− " : "")@N(Math.Abs(d.Net))</td>
-                        <td class="num">@N(d.DrawerCash)</td>
+                        <td class="tc-primary" data-label="اليوم"><a href="@url" class="link-plain"><b>@ExpenseDisplay.DayLabel(d.BusinessDate)</b></a></td>
+                        <td class="num" data-label="الإيرادات">@N(d.IncomeTotal)</td>
+                        <td class="num" data-label="نقدي">@N(d.IncomeCash)</td>
+                        <td class="num" data-label="فيزا">@N(d.IncomeVisa)</td>
+                        <td class="num" data-label="مصروفات من الإيرادات">@N(d.ExpenseFromDrawer)</td>
+                        <td class="num" data-label="من خارجها">@(d.ExpenseFromOutside != 0 ? N(d.ExpenseFromOutside) : "—")</td>
+                        <td class="num c-purple" data-label="مسحوبات المالك">@(d.OwnerDraw != 0 ? N(d.OwnerDraw) : "—")</td>
+                        <td class="num fw-bold tc-amount @(d.Net < 0 ? "c-red" : "")" data-label="صافي اليوم">@(d.Net < 0 ? "− " : "")@N(Math.Abs(d.Net))</td>
+                        <td class="num" data-label="النقدية في الدرج">@N(d.DrawerCash)</td>
                     </tr>
                 }
                 </tbody>
                 <tfoot>
-                    <tr><td>الشهر</td><td class="num">@N(s.IncomeTotal)</td><td class="num">@N(s.IncomeCash)</td><td class="num">@N(s.IncomeVisa)</td><td class="num">@N(s.ExpenseFromDrawer)</td><td class="num">@N(s.ExpenseFromOutside)</td><td class="num">@N(s.OwnerDraw)</td><td class="num">@ExpenseDisplay.Signed(s.Net).Replace(" ج", "")</td><td class="num">@N(s.DrawerCash)</td></tr>
+                    <tr><td class="tc-primary">الشهر</td><td class="num" data-label="الإيرادات">@N(s.IncomeTotal)</td><td class="num" data-label="نقدي">@N(s.IncomeCash)</td><td class="num" data-label="فيزا">@N(s.IncomeVisa)</td><td class="num" data-label="مصروفات من الإيرادات">@N(s.ExpenseFromDrawer)</td><td class="num" data-label="من خارجها">@N(s.ExpenseFromOutside)</td><td class="num" data-label="مسحوبات المالك">@N(s.OwnerDraw)</td><td class="num tc-amount" data-label="صافي اليوم">@ExpenseDisplay.Signed(s.Net).Replace(" ج", "")</td><td class="num" data-label="النقدية في الدرج">@N(s.DrawerCash)</td></tr>
                 </tfoot>
             </table>
         }

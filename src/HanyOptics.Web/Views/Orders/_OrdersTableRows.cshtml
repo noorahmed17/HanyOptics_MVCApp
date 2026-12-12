@@ -15,16 +15,16 @@
 
     static string StatusLabel(OrderStatus s) => s switch
     {
-        OrderStatus.Sold => "بيع",
-        OrderStatus.Ready => "جاهز",
-        OrderStatus.Delivered => "تسليم",
+        OrderStatus.Sold => "قيد التجهيز",
+        OrderStatus.Ready => "جاهز للاستلام",
+        OrderStatus.Delivered => "تم التسليم",
         OrderStatus.Cancelled => "ملغي",
         _ => s.ToString()
     };
 
     static string TypeLabel(OrderItemType t) => t switch
     {
-        OrderItemType.FrameLenses => "إطار+عدسات",
+        OrderItemType.FrameLenses => "إطار وعدسات",
         OrderItemType.FrameOnly => "إطار فقط",
         OrderItemType.LensesReplace => "استبدال عدسات",
         _ => t.ToString()
@@ -43,7 +43,7 @@
 }
 @if (!Model.Any())
 {
-    <tr><td colspan="8" class="empty-state">لا توجد طلبات مطابقة</td></tr>
+    <tr><td colspan="8" class="empty-state">لا توجد طلبات مطابقة.</td></tr>
 }
 else
 {
@@ -52,32 +52,32 @@ else
         <tr class="clickable" onclick="openOrderDetail(@o.OrderId)">
             @* data-invoice lets the toolbar name an order that is selected but filtered out
                of the current view - the id alone would be meaningless on screen. *@
-            <td onclick="event.stopPropagation()"><input type="checkbox" class="order-select-checkbox" value="@o.OrderId" data-invoice="@o.InvoiceNumber" onchange="onOrderCheckboxChange(this)" /></td>
-            <td><b><bdi>@o.InvoiceNumber</bdi></b><br /><span class="text-sm text-muted">@FormatDate(o.OrderDate)</span></td>
-            <td>@o.CustomerName<br /><span class="text-sm text-muted">@(o.CustomerPhone ?? "—")</span></td>
-            <td>@foreach (var t in o.ItemTypes)
+            <td class="tc-select" onclick="event.stopPropagation()"><input type="checkbox" class="order-select-checkbox" value="@o.OrderId" data-invoice="@o.InvoiceNumber" onchange="onOrderCheckboxChange(this)" aria-label="تحديد الطلب" /></td>
+            <td class="tc-primary" data-label="الفاتورة"><b><bdi>@o.InvoiceNumber</bdi></b><span class="cell-sub">@FormatDate(o.OrderDate)</span></td>
+            <td class="tc-secondary" data-label="العميل">@o.CustomerName<span class="cell-sub">@(o.CustomerPhone ?? "—")</span></td>
+            <td data-label="النوع"><span class="badge-stack">@foreach (var t in o.ItemTypes)
                 {
                     <span class="badge @TypeBadgeClass(t)">@TypeLabel(t)</span>
-                }</td>
-            <td class="fw-bold c-blue">@Money(o.TotalAmount)</td>
-            <td class="fw-bold c-green">@Money(o.PaidAmount)</td>
+                }</span></td>
+            <td class="num total-val" data-label="الإجمالي">@Money(o.TotalAmount)</td>
+            <td class="num paid-val" data-label="المدفوع">@Money(o.PaidAmount)</td>
             @* Negative means the shop owes the customer (a paid order that was cancelled,
                not yet refunded) - that is a debt, not a settled row. *@
-            <td class="fw-bold @(o.RemainingAmount == 0 ? "c-green" : "c-red")">
+            <td class="num tc-amount" data-label="المتبقي">
                 @if (o.RemainingAmount > 0)
                 {
-                    @Money(o.RemainingAmount)
+                    <span class="remain-owed">@Money(o.RemainingAmount)</span>
                 }
                 else if (o.RemainingAmount < 0)
                 {
-                    <text>↩️ @Money(-o.RemainingAmount)</text>
+                    <span class="remain-refund"><partial name="_Icon" model='"undo"' />@Money(-o.RemainingAmount)</span>
                 }
                 else
                 {
-                    <text>✅ مكتمل</text>
+                    <span class="remain-done"><partial name="_Icon" model='"check-circle"' />مكتمل</span>
                 }
             </td>
-            <td><span class="badge @StatusBadgeClass(o.Status)">@StatusLabel(o.Status)</span></td>
+            <td class="tc-badge" data-label="الحالة"><span class="badge @StatusBadgeClass(o.Status)">@StatusLabel(o.Status)</span></td>
         </tr>
     }
 }

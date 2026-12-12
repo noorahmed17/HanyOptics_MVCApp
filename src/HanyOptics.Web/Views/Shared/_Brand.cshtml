@@ -1,0 +1,84 @@
+@model string
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
+@*
+    The shop's identity, in one place. Everything comes from the "Branding" section of
+    appsettings.json, so the same system can carry another shop's name and logo without a
+    change to any view, stylesheet or script.
+
+    Model = where it is drawn:
+      "head"    <title> ("page | shop") and the favicon - inside <head>
+      "sidebar" the logo at the top of the sidebar, with the system name under it
+      "auth"    the larger, centred logo on the sign-in page
+      "mobile"  the small icon and the shop name in the phone/tablet top bar
+
+    A logo path that is empty, or names a file that is not in wwwroot, falls back to the shop
+    name as text. The light logo shows in the light theme and the dark one in the dark theme
+    (site.css, .brand-light / .brand-dark), each falling back on its own.
+*@
+@{
+    var branding = Config.GetSection("Branding");
+    var shopName = branding["ShopName"]?.Trim() ?? "";
+    var systemName = branding["SystemName"]?.Trim() ?? "";
+
+    // The site-relative URL of a file that really is in wwwroot, or null.
+    string? Asset(string? configured)
+    {
+        if (string.IsNullOrWhiteSpace(configured)) return null;
+        var relative = configured.Trim().TrimStart('~').TrimStart('/');
+        return Env.WebRootFileProvider.GetFileInfo(relative).Exists ? Url.Content("~/" + relative) : null;
+    }
+
+    var logo = Asset(branding["LogoPath"]);
+    var logoDark = Asset(branding["LogoDarkPath"]);
+    var icon = Asset(branding["IconPath"]);
+    var pageTitle = ViewData["Title"] as string;
+}
+@switch (Model)
+{
+    case "head":
+        <title>@(string.IsNullOrWhiteSpace(pageTitle) ? shopName : $"{pageTitle} | {shopName}")</title>
+        if (icon is not null)
+        {
+            <link rel="icon" type="image/png" href="@icon" />
+        }
+        break;
+
+    case "sidebar":
+    case "auth":
+        <div class="brand brand-@Model">
+            <span class="brand-logo">
+                @if (logo is not null)
+                {
+                    <img class="brand-img brand-light" src="@logo" asp-append-version="true" alt="@shopName" />
+                }
+                else
+                {
+                    <span class="brand-text brand-light">@shopName</span>
+                }
+                @if (logoDark is not null)
+                {
+                    <img class="brand-img brand-dark" src="@logoDark" asp-append-version="true" alt="@shopName" />
+                }
+                else
+                {
+                    <span class="brand-text brand-dark">@shopName</span>
+                }
+            </span>
+            @if (systemName.Length > 0)
+            {
+                <span class="brand-system">@systemName</span>
+            }
+        </div>
+        break;
+
+    case "mobile":
+        <span class="brand brand-mobile">
+            @if (icon is not null)
+            {
+                <span class="brand-icon"><img src="@icon" asp-append-version="true" alt="" /></span>
+            }
+            <span class="brand-text">@shopName</span>
+        </span>
+        break;
+}

@@ -312,7 +312,7 @@ public class OrderService : IOrderService
         // staging this edit and pressing تأكيد.
         var taken = await _dbContext.Orders.AsNoTracking().AnyAsync(o => o.OrderId != orderId && o.InvoiceNumber == trimmed);
         if (taken)
-            return StagedEditOutcome.Failure("رقم الفاتورة مستخدم من قبل — اختر رقماً آخر");
+            return StagedEditOutcome.Failure("رقم الفاتورة مستخدم من قبل — اختر رقمًا آخر");
 
         // Isolated the same way OrdersController.Isolate() wraps invoice numbers in its own
         // messages: an invoice number mixes digits and letters, both weak/neutral under the
@@ -351,11 +351,11 @@ public class OrderService : IOrderService
             // makes sense while it still has lenses to fit. A إطار فقط item with no frame
             // has nothing left in it - that is a cancellation, not a frame change.
             if (item.ItemType == OrderItemType.FrameOnly)
-                return StagedEditOutcome.Failure("بند «إطار فقط» لا يمكن تحويله لإطار الزبون — ألغِ البند بدلاً من ذلك");
+                return StagedEditOutcome.Failure("بند «إطار فقط» لا يمكن تحويله لإطار العميل — ألغِ البند بدلًا من ذلك");
 
             replacementLabel = string.IsNullOrWhiteSpace(externalFrameNotes)
-                ? "إطار الزبون"
-                : $"إطار الزبون ({externalFrameNotes})";
+                ? "إطار العميل"
+                : $"إطار العميل ({externalFrameNotes})";
         }
         else
         {
@@ -535,9 +535,9 @@ public class OrderService : IOrderService
         {
             var typed = lensDescriptionLeft?.Trim();
             if (string.IsNullOrEmpty(typed))
-                return StagedEditOutcome.Failure("اكتب نوع العين الشمال");
+                return StagedEditOutcome.Failure("اكتب نوع عدسة العين اليسرى");
             if (typed.Length > 200)
-                return StagedEditOutcome.Failure("نوع العين الشمال أطول من 200 حرف");
+                return StagedEditOutcome.Failure("نوع عدسة العين اليسرى أطول من 200 حرف");
             if (!string.Equals(typed, lensDescription.Trim(), StringComparison.OrdinalIgnoreCase))
                 left = typed;
         }
@@ -651,7 +651,7 @@ public class OrderService : IOrderService
 
         if (orderStatus == OrderStatus.Ready)
             return StagedEditOutcome.Failure(
-                "الطلب جاهز للتسليم — إلغاء بند في الحالة دي قرار إداري ولازم يتعمل يدوياً");
+                "الطلب جاهز للاستلام — إلغاء بند في هذه الحالة قرار إداري ويجب إجراؤه يدويًا");
 
         // Worth saying up front rather than letting it come as a surprise after تأكيد:
         // sp_cancel_order_item cancels the whole order once nothing active is left in it.
@@ -663,7 +663,7 @@ public class OrderService : IOrderService
             + (disposition == CancelledFrameDisposition.Damage ? " (الإطار تالف)" : " (إرجاع الإطار للمخزون)");
 
         if (otherActiveItems == 0)
-            summary += " ⚠️ آخر بند نشط — سيُلغى الطلب بالكامل";
+            summary += " — تنبيه: هذا آخر بند نشط، وسيُلغى الطلب بالكامل";
 
         if (!string.IsNullOrWhiteSpace(notes))
             summary += $" ({notes})";
@@ -993,13 +993,13 @@ public class OrderService : IOrderService
 
     // Whole pounds as the rest of the app shows them; piasters only when there are any -
     // the same rule as ExpenseDisplay.Money - so a pending edit never shows 800 for 799.50.
-    private static string Pounds(decimal value) => value.ToString(value % 1 == 0 ? "N0" : "N2");
+    private static string Pounds(decimal value) => DisplayNumber.Amount(value);
 
     private static string StatusLabel(OrderStatus s) => s switch
     {
-        OrderStatus.Sold => "بيع",
-        OrderStatus.Ready => "جاهز",
-        OrderStatus.Delivered => "تسليم",
+        OrderStatus.Sold => "قيد التجهيز",
+        OrderStatus.Ready => "جاهز للاستلام",
+        OrderStatus.Delivered => "تم التسليم",
         OrderStatus.Cancelled => "ملغي",
         _ => s.ToString()
     };

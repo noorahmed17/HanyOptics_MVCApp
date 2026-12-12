@@ -1,0 +1,28 @@
+@model int
+@*
+    The bar across the top of a new order: customer, items and prescription, payment. The model
+    is the step being shown (1-3); the steps before it are marked done.
+*@
+@{
+    var steps = new[] { "العميل", "البيانات والروشتة", "الدفع والتأكيد" };
+    var digits = new[] { "1", "2", "3" };
+}
+<ol class="wizard-steps" aria-label="خطوات الطلب">
+    @for (var i = 0; i < steps.Length; i++)
+    {
+        var state = i + 1 < Model ? "done" : i + 1 == Model ? "active" : "";
+        <li class="wizard-step @state" aria-current="@(i + 1 == Model ? "step" : null)">
+            <div class="step-num">
+                @if (state == "done")
+                {
+                    <partial name="_Icon" model='"check"' />
+                }
+                else
+                {
+                    @digits[i]
+                }
+            </div>
+            <div class="step-label">@steps[i]</div>
+        </li>
+    }
+</ol>

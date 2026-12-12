@@ -12,19 +12,18 @@
 }
 
 <div class="page-header">
-    <h2>➕ إضافة بند للطلب <bdi>@order.InvoiceNumber</bdi></h2>
+    <div>
+        <h2>إضافة بند للطلب <bdi>@order.InvoiceNumber</bdi></h2>
+        <p class="page-subtitle">أدخل بيانات البند ثم احفظه.</p>
+    </div>
 </div>
 
 <div class="wizard-content">
-    <div class="flex items-center gap-2 flex-wrap mb-3">
-        <span class="info-chip">📋 <bdi>@order.InvoiceNumber</bdi></span>
-        <span class="info-chip">👤 @(order.CustomerName ?? "بدون اسم")</span>
-        <span class="info-chip">📦 @activeItems بند حالي</span>
-        <span class="info-chip">💰 الإجمالي @Money(order.TotalAmount)</span>
-    </div>
-
-    <div class="alert alert-info mb-3">
-        ℹ️ البند هيتضاف للطلب فورًا عند الحفظ، وإجمالي الطلب هيتحدث تلقائيًا.
+    <div class="order-chips">
+        <span class="info-chip"><partial name="_Icon" model='"file-text"' /> <bdi>@order.InvoiceNumber</bdi></span>
+        <span class="info-chip"><partial name="_Icon" model='"user"' /> @(order.CustomerName ?? "بدون اسم")</span>
+        <span class="info-chip"><partial name="_Icon" model='"inventory"' /> @activeItems بند حالي</span>
+        <span class="info-chip"><partial name="_Icon" model='"banknote"' /> الإجمالي @Money(order.TotalAmount)</span>
     </div>
 
     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
@@ -37,8 +36,8 @@
         <partial name="_ItemFormFields" model="Model" />
 
         <div class="wizard-footer">
-            <a class="btn btn-outline" asp-action="Index" asp-route-openOrder="@order.OrderId">→ رجوع للطلب</a>
-            <button type="submit" class="btn btn-primary btn-lg">حفظ البند</button>
+            <a class="btn btn-outline" asp-action="Index" asp-route-openOrder="@order.OrderId"><partial name="_Icon" model='"arrow-right"' /> رجوع للطلب</a>
+            <button type="submit" class="btn btn-primary btn-lg"><partial name="_Icon" model='"check"' /> حفظ البند</button>
         </div>
     </form>
 </div>

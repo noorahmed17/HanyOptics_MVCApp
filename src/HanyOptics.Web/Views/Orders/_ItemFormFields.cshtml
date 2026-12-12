@@ -7,58 +7,81 @@
     validated by the same INewOrderService.ValidateItemAsync, so one copy of the markup is
     what stops the screens accepting different things.
 
-    Nothing here carries an element id. The edit popup puts a second copy of these fields
-    on a page that already has one, and ids would collide - with the modal's controls
-    silently driving the form underneath it. The behaviour in ~/js/order-item-form.js finds
-    everything through the data-role attributes below, scoped to this container, so the two
-    copies stay independent. Duplicate `name` attributes are harmless: the copies live in
-    separate <form> elements.
+    No behaviour goes by element id. The edit popup puts a second copy of these fields on a
+    page that already has one, so an id (asp-for emits them) can be on the page twice. The
+    behaviour in ~/js/order-item-form.js finds everything through the data-role attributes
+    below, scoped to this container, so the two copies stay independent. Duplicate `name`
+    attributes are harmless: the copies live in separate <form> elements. The item-type
+    radios get an id of their own per copy (idPrefix).
 *@
+@{
+    var idPrefix = "item-" + Guid.NewGuid().ToString("N")[..8];
+}
 <div data-item-form data-lookup-frame-url="@Url.Action("LookupFrame")">
     <div class="section-divider"><span>بيانات البند</span></div>
 
+    @* The type of item: three cards that are real radio buttons. The form posts ItemType as
+       before; the wrapper carries data-role="itemType" and order-item-form.js reads the
+       checked radio inside it. *@
     <div class="form-group">
         <label>نوع البند</label>
-        <select asp-for="ItemType" data-role="itemType">
-            <option value="FrameLenses">إطار + عدسات (الأكثر شيوعاً)</option>
-            <option value="FrameOnly">إطار فقط</option>
-            <option value="LensesReplace">استبدال عدسات (إطار الزبون)</option>
-        </select>
+        <div class="type-cards" data-role="itemType" role="radiogroup" aria-label="نوع البند">
+            <label class="type-card">
+                <input type="radio" asp-for="ItemType" id="@(idPrefix)-FrameLenses" value="FrameLenses" />
+                <span class="type-card-body">
+                    <span class="type-card-icon"><partial name="_Icon" model='"glasses"' /></span>
+                    <span class="type-card-title">إطار وعدسات</span>
+                </span>
+            </label>
+            <label class="type-card">
+                <input type="radio" asp-for="ItemType" id="@(idPrefix)-FrameOnly" value="FrameOnly" />
+                <span class="type-card-body">
+                    <span class="type-card-icon"><partial name="_Icon" model='"sun"' /></span>
+                    <span class="type-card-title">إطار فقط</span>
+                </span>
+            </label>
+            <label class="type-card">
+                <input type="radio" asp-for="ItemType" id="@(idPrefix)-LensesReplace" value="LensesReplace" />
+                <span class="type-card-body">
+                    <span class="type-card-icon"><partial name="_Icon" model='"refresh"' /></span>
+                    <span class="type-card-title">استبدال العدسات — إطار العميل</span>
+                </span>
+            </label>
+        </div>
     </div>
 
     <div data-role="frameSection">
         <div class="section-divider"><span>الإطار من المخزون</span></div>
         <div class="form-group">
-            <label>باركود الإطار *</label>
+            <label>باركود الإطار <span class="req">*</span></label>
             <div class="input-group">
-                <input type="text" asp-for="FrameBarcode" data-role="barcodeInput" placeholder="HO-2026-XXXXX أو اسكان الباركود" />
-                <button type="button" class="btn btn-primary" data-role="searchFrameBtn">بحث</button>
+                <input type="text" asp-for="FrameBarcode" data-role="barcodeInput" placeholder="امسح الباركود أو اكتبه" />
+                <button type="button" class="btn btn-primary" data-role="searchFrameBtn"><partial name="_Icon" model='"search"' /> بحث</button>
             </div>
             <span asp-validation-for="FrameBarcode" class="field-error"></span>
             <div class="frame-result" data-role="frameResult">
-                <div class="frame-result-title">إطار موجود ومتاح</div>
+                <div class="frame-result-title"><partial name="_Icon" model='"check-circle"' /> إطار موجود ومتاح</div>
                 <div class="frame-meta" data-role="frameMeta"></div>
             </div>
             <div class="frame-error" data-role="frameError"></div>
         </div>
         <div class="form-group">
-            <label>السعر المتفق مع الزبون (ج) *</label>
+            <label>السعر المتفق عليه مع العميل (ج) <span class="req">*</span></label>
             <input type="number" asp-for="FrameAgreedPrice" data-role="framePriceInput" min="0" step="0.01" />
             <span asp-validation-for="FrameAgreedPrice" class="field-error"></span>
         </div>
     </div>
 
     <div data-role="extFrameSection" style="display:none">
-        <div class="section-divider"><span>إطار الزبون</span></div>
-        <button type="button" class="collapsible-btn" data-role="extFrameToggleBtn">
-            <span>وصف إطار الزبون (اختياري)</span><span data-role="extFrameArrow">▼</span>
+        <div class="section-divider"><span>إطار العميل</span></div>
+        <button type="button" class="collapsible-btn" data-role="extFrameToggleBtn" aria-expanded="false">
+            <span>وصف إطار العميل (اختياري)</span><span class="chevron"><partial name="_Icon" model='"chevron-down"' /></span>
         </button>
         <div class="collapsible-content" data-role="extFrameContent">
             <div class="form-group">
-                <label>وصف إطار الزبون</label>
-                <input asp-for="ExternalFrameNotes" data-role="extFrameInput" placeholder="مثال: إطار Gucci أسود — جاب من عنده" />
+                <label>وصف إطار العميل</label>
+                <input asp-for="ExternalFrameNotes" data-role="extFrameInput" placeholder="مثال: إطار أسود أحضره العميل معه" />
                 <span asp-validation-for="ExternalFrameNotes" class="field-error"></span>
-                <div class="form-hint">اختياري — المهم هنا هو بيانات العدسات</div>
             </div>
         </div>
     </div>
@@ -77,32 +100,32 @@
         <div class="section-divider"><span>العدسات</span></div>
             @{ var perEye = Model.LensPerEye || !string.IsNullOrWhiteSpace(Model.LensDescriptionLeft); }
             <div class="form-group">
-                <label data-role="lensDescLabel">@(perEye ? "اليمين *" : "وصف العدسات *")</label>
+                <label><span data-role="lensDescLabel">@(perEye ? "اليمين" : "وصف العدسات")</span> <span class="req">*</span></label>
                 <input asp-for="LensDescription" data-role="lensDescInput" class="combo" list="lens-suggestions" maxlength="200" autocomplete="off"
                        data-suggest-url="@Url.Action("SuggestLensSupplier", "Orders")"
-                       placeholder="اختر من القايمة أو اكتب" />
+                       placeholder="اختر من القائمة أو اكتب" />
                 <span asp-validation-for="LensDescription" class="field-error"></span>
             </div>
             @* «كل عين نوع مختلف»: the box above becomes the right eye's and a second one appears for
                the left. One price and one company for the item either way. Unticked, the second box
                is disabled (order-item-form.js) so it posts nothing. *@
             <div class="form-group">
-                <label class="flex items-center gap-2" style="cursor:pointer">
-                    <input type="checkbox" name="LensPerEye" value="true" data-role="lensPerEye" checked="@perEye" style="width:auto" />
+                <label class="check-row">
+                    <input type="checkbox" name="LensPerEye" value="true" data-role="lensPerEye" checked="@perEye" />
                     <span>كل عين نوع مختلف</span>
                 </label>
             </div>
             <div class="form-group" data-role="lensLeftBox" style="@(perEye ? "" : "display:none")">
-                <label>الشمال *</label>
+                <label>اليسار <span class="req">*</span></label>
                 <input asp-for="LensDescriptionLeft" data-role="lensDescLeftInput" class="combo" list="lens-suggestions" maxlength="200"
-                       autocomplete="off" placeholder="اختر من القايمة أو اكتب" disabled="@(!perEye)" />
+                       autocomplete="off" placeholder="اختر من القائمة أو اكتب" disabled="@(!perEye)" />
                 <span asp-validation-for="LensDescriptionLeft" class="field-error"></span>
             </div>
             <div class="form-group">
-                <label>سعر البيع (ج) *</label>
+                <label>سعر البيع (ج) <span class="req">*</span></label>
                 <input type="number" asp-for="LensSellPrice" data-role="lensSellInput" min="0" step="0.01" />
                 <span asp-validation-for="LensSellPrice" class="field-error"></span>
-            </div>        
+            </div>
     </div>
 
     <div data-role="doctorSection">
@@ -131,25 +154,25 @@
             <div class="lo-card rx-summary-card">
                 <div class="lo-card-head"><span class="lo-card-title">كشف الفاتورة</span></div>
                 <partial name="_RxSummary" model="invoiceRx" />
-                <div class="lo-empty">البند ده بياخد نفس الكشف تلقائيًا.</div>
+                <div class="lo-empty">يأخذ هذا البند كشف الفاتورة نفسه تلقائيًا.</div>
             </div>
             <input type="checkbox" asp-for="UseOrderPrescription" data-role="sameRx" hidden />
         }
         @* Edit-item popup on the wizard: a change of the prescription goes to every lens item. *@
         @if (ViewBag.OtherLensCount is int otherLens && otherLens > 0)
         {
-            <div class="form-hint rx-same">تعديل الكشف هنا بيتطبّق على باقي بنود العدسات في الطلب (@otherLens).</div>
+            <div class="form-hint rx-same">أي تعديل على الكشف هنا يُطبَّق على بقية بنود العدسات في الطلب (@otherLens).</div>
         }
         @if (ViewBag.RxInheritHint is true)
         {
             @* Edit popup redrawn after a refused save of a frame-only item turned into lenses: the
                figures copied from the invoice were taken out on purpose (see EditDraftItem). *@
-            <div class="form-hint rx-same">خانات الكشف فاضية عن قصد — البند هياخد كشف الفاتورة لما تحفظ.</div>
+            <div class="form-hint rx-same">سيأخذ البند كشف الفاتورة عند الحفظ.</div>
         }
         <div class="form-group">
-            <label>نوع النظارة <span class="form-hint" style="display:inline" data-role="lensUseNeed" hidden>(لازم لما فيه كشف)</span></label>
+            <label>نوع النظارة <span class="form-hint" style="display:inline" data-role="lensUseNeed" hidden>(مطلوب عند وجود كشف)</span></label>
             <select name="LensUse" data-role="lensUse">
-                <option value="" selected="@(string.IsNullOrEmpty(Model.LensUse))">— اختار —</option>
+                <option value="" selected="@(string.IsNullOrEmpty(Model.LensUse))">— اختر —</option>
                 <option value="distance" selected="@(Model.LensUse == "distance")">مسافات</option>
                 <option value="reading" selected="@(Model.LensUse == "reading")">قراءة</option>
                 <option value="multifocal" selected="@(Model.LensUse == "multifocal")">ملتي فوكال</option>
@@ -161,15 +184,15 @@
             @* A saved order whose lens items have no prescription yet: it is written once for the
                whole invoice from «كشف الفاتورة» in the order popup, which gives it to every lens
                item. Typed here it would reach the new item only, so there are no boxes. *@
-            <div class="form-hint rx-same">الكشف بيتكتب مرة واحدة للفاتورة كلها — ضيف البند، وبعدين اكتبه من «كشف الفاتورة» في نافذة الطلب.</div>
+            <partial name="_InfoTip" model='"يُكتب الكشف مرة واحدة للفاتورة كلها: أضف البند، ثم اكتبه من «كشف الفاتورة» في نافذة الطلب."' />
         }
         else
         {
             if (invoiceRx is null && !rxHasText)
             {
                 <div class="form-group" data-role="rxOpenBox">
-                    <button type="button" class="btn btn-outline btn-sm" data-role="rxOpenBtn">➕ إضافة كشف</button>
-                    <div class="form-hint">اختياري — ممكن تضيف الكشف بعدين من تفاصيل الطلب.</div>
+                    <button type="button" class="btn btn-outline btn-sm" data-role="rxOpenBtn"><partial name="_Icon" model='"plus"' /> إضافة كشف</button>
+                    <div class="form-hint">اختياري، ويمكن إضافة الكشف لاحقًا من تفاصيل الطلب.</div>
                 </div>
             }
             <div data-role="rxSection" hidden="@(invoiceRx is not null || !rxHasText)">
@@ -186,14 +209,14 @@
                 <select name="LensOrderStatus" data-role="lensOrderStatus">
                     <option value="order" selected="@(lensStatusValue == "order")">تُطلب من شركة</option>
                     <option value="stock" selected="@(lensStatusValue == "stock")">من المخزن</option>
-                    <option value="phone" selected="@(lensStatusValue == "phone")">طُلبت بالتليفون</option>
+                    <option value="phone" selected="@(lensStatusValue == "phone")">طُلبت هاتفيًا</option>
                 </select>
                 <span asp-validation-for="LensOrderStatus" class="field-error"></span>
             </div>
             <div class="form-group" data-role="lensSupplierBox">
-                <label>شركة العدسات <span data-role="lensSupplierNeed" hidden>*</span></label>
+                <label>شركة العدسات <span class="req" data-role="lensSupplierNeed" hidden>*</span></label>
                 <select name="LensSupplierId" data-role="lensSupplier">
-                    <option value="" selected="@(!Model.LensSupplierId.HasValue)">— اختار الشركة —</option>
+                    <option value="" selected="@(!Model.LensSupplierId.HasValue)">— اختر الشركة —</option>
                     @foreach (var company in lensCompanies)
                     {
                         <option value="@company.SupplierId" selected="@(Model.LensSupplierId == company.SupplierId)">@company.Name</option>
@@ -206,11 +229,11 @@
             <label>العين المطلوبة</label>
             <select name="LensEyes" data-role="lensEyes">
                 <option value="both" selected="@(Model.LensEyes is null or "both")">العينين</option>
-                <option value="right" selected="@(Model.LensEyes == "right")">اليمين بس</option>
-                <option value="left" selected="@(Model.LensEyes == "left")">اليسار بس</option>
+                <option value="right" selected="@(Model.LensEyes == "right")">اليمين فقط</option>
+                <option value="left" selected="@(Model.LensEyes == "left")">اليسار فقط</option>
             </select>
             <span asp-validation-for="LensEyes" class="field-error"></span>
-            <div class="form-hint">لو الكشف ناحية واحدة، العين بتتحدد منه. لو الكشف للعينين، اختار العين اللي هتتطلب من الشركة — التانية هتظهر إنها من المخزن.</div>
+            <partial name="_InfoTip" model='"إذا كان الكشف لعين واحدة فتُحدَّد العين منه. وإذا كان للعينين فاختر العين التي ستُطلب من الشركة، وتظهر الأخرى على أنها من المخزن."' />
         </div>
         @* No supplier cost box. Nobody at the counter knows what the lab will charge at the
            moment the order is taken, so it was being left blank or guessed - and a guessed
@@ -220,12 +243,12 @@
 
     <div class="form-group mt-3">
         <label>ملاحظات (اختياري)</label>
-        <input asp-for="Notes" placeholder="أي تعليمات إضافية..." />
+        <input asp-for="Notes" placeholder="أي تعليمات إضافية" />
     </div>
 
     <div class="amount-box mt-3">
-        <div class="amount-row"><span class="a-label">سعر الإطار</span><span class="a-val" data-role="previewFrame">٠ ج</span></div>
-        <div class="amount-row"><span class="a-label">سعر العدسات</span><span class="a-val" data-role="previewLens">٠ ج</span></div>
-        <div class="amount-row total"><span class="a-label">إجمالي البند</span><span class="a-val" data-role="previewTotal">٠ ج</span></div>
+        <div class="amount-row"><span class="a-label">سعر الإطار</span><span class="a-val" data-role="previewFrame">0 ج</span></div>
+        <div class="amount-row"><span class="a-label">سعر العدسات</span><span class="a-val" data-role="previewLens">0 ج</span></div>
+        <div class="amount-row total"><span class="a-label">إجمالي البند</span><span class="a-val" data-role="previewTotal">0 ج</span></div>
     </div>
 </div>

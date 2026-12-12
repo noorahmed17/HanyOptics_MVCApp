@@ -15,7 +15,7 @@ public static class WalkInCustomer
 
     // Shown when the user submits step 1 without identifying the customer in any way.
     public const string MissingIdentityMessage =
-        "أدخل رقم الهاتف أو اسم الزبون — أو اضغط \"زبون عابر\" لو الزبون مش هيتسجل";
+        "أدخل رقم الهاتف أو اسم العميل — أو اضغط «زبون عابر» إن لم يكن العميل سيُسجَّل";
 
     public static bool IsWalkInPhone(string? phone) =>
         string.Equals(phone?.Trim(), Phone, StringComparison.Ordinal);

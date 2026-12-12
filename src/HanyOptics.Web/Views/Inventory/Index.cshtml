@@ -14,8 +14,6 @@
     var showMoney = User.IsInRole(HanyOptics.BusinessLogic.Auth.Roles.Admin);
     var isAdmin = showMoney;
 
-    var arEg = new CultureInfo("ar-EG");
-
     string Money(decimal n) => HanyOptics.Web.Models.ExpenseDisplay.Money(n);
 
     static string StatusLabel(FrameStatus s) => s switch
@@ -38,8 +36,10 @@
         _ => ""
     };
 
-    static string CategoryLabel(FrameCategory c) => c == FrameCategory.Sun ? "☀️ شمس" : "👓 طبي";
-    static string TrackingLabel(FrameTrackingType t) => t == FrameTrackingType.Bulk ? "📦 بالكمية" : "🏷️ قطعة";
+    static string CategoryLabel(FrameCategory c) => c == FrameCategory.Sun ? "شمس" : "طبي";
+    static string CategoryIcon(FrameCategory c) => c == FrameCategory.Sun ? "sun" : "glasses";
+    static string TrackingLabel(FrameTrackingType t) => t == FrameTrackingType.Bulk ? "بالكمية" : "قطعة";
+    static string TrackingIcon(FrameTrackingType t) => t == FrameTrackingType.Bulk ? "layers" : "tag";
 
     string TabUrl(FrameStatus? s) => Url.Action("Index", new
     {
@@ -51,7 +51,7 @@
 }
 
 <div class="page-header">
-    <h2>📦 المخزون — الإطارات</h2>
+    <h2>المخزون — الإطارات</h2>
     <div class="flex items-center gap-2">
         @if (isAdmin)
         {
@@ -59,30 +59,30 @@
            Only tracking_type='bulk' frames accept a restock (sp_restock_bulk_frame refuses an
            individual one outright), so only they get a selectable checkbox in the table below. *@
             <button type="button" class="btn btn-outline" id="bulkRestockBtn" onclick="openRestockModal()" disabled>
-                ➕ زيادة الكمية (<span id="restockSelectedCount">0</span>)
+                <partial name="_Icon" model='"plus"' /> زيادة الكمية (<span id="restockSelectedCount">0</span>)
             </button>
-            <a class="btn btn-primary" asp-action="AddFrame">➕ إضافة إطار</a>
+            <a class="btn btn-primary" asp-action="AddFrame"><partial name="_Icon" model='"plus"' /> إضافة إطار</a>
         }
     </div>
 </div>
 
 @if (TempData["BulkRestockMessage"] is string restockMessage)
 {
-    <div class="alert alert-success">✅ @restockMessage</div>
+    <div class="alert alert-success"><partial name="_Icon" model='"check-circle"' /><span>@restockMessage</span></div>
 }
 @if (TempData["RestockError"] is string restockError)
 {
-    <div class="alert alert-danger">⚠️ @restockError</div>
+    <div class="alert alert-danger"><partial name="_Icon" model='"alert"' /><span>@restockError</span></div>
 }
 
-<div class="stats-grid mb-3">
+<div class="stats-grid stats-fit mb-3">
     <div class="stat-card">
         <div class="stat-label">عدد الأصناف</div>
-        <div class="stat-value">@summary.LineCount.ToString("N0", arEg)</div>
+        <div class="stat-value">@HanyOptics.Web.Models.ExpenseDisplay.Count(summary.LineCount)</div>
     </div>
     <div class="stat-card">
         <div class="stat-label">القطع المتاحة</div>
-        <div class="stat-value c-green">@summary.TotalUnitsAvailable.ToString("N0", arEg)</div>
+        <div class="stat-value c-green">@HanyOptics.Web.Models.ExpenseDisplay.Count(summary.TotalUnitsAvailable)</div>
     </div>
     @if (showMoney)
     {
@@ -100,51 +100,47 @@
 <form asp-action="Index" method="get" id="inventoryFilterForm">
     <input type="hidden" name="status" value="@statusFilter" />
 
-    <div style="margin-bottom:14px">
-        <div class="input-group" style="max-width:420px">
-            <input type="text" name="q" value="@searchTerm" placeholder="بحث بالباركود أو الماركة أو الموديل أو اللون..." />
-            <button type="submit" class="btn btn-primary">🔍 بحث</button>
+    <div class="list-toolbar">
+        <div class="input-icon list-search">
+            <partial name="_Icon" model='"search"' />
+            <input type="text" name="q" value="@searchTerm" placeholder="ابحث بالباركود أو الماركة أو الموديل أو اللون" aria-label="بحث في المخزون" autocomplete="off" />
         </div>
+        <button type="submit" class="btn btn-primary">بحث</button>
+        <select name="category" class="filter-select" aria-label="النوع" onchange="document.getElementById('inventoryFilterForm').submit()">
+            <option value="">كل الأنواع</option>
+            <option value="Optical" selected="@(categoryFilter == FrameCategory.Optical)">طبي</option>
+            <option value="Sun" selected="@(categoryFilter == FrameCategory.Sun)">شمس</option>
+        </select>
+        <select name="tracking" class="filter-select" aria-label="طريقة التتبع" onchange="document.getElementById('inventoryFilterForm').submit()">
+            <option value="">كل طرق التتبع</option>
+            <option value="Individual" selected="@(trackingFilter == FrameTrackingType.Individual)">قطعة</option>
+            <option value="Bulk" selected="@(trackingFilter == FrameTrackingType.Bulk)">بالكمية</option>
+        </select>
     </div>
 
-    <div class="flex items-center gap-2 flex-wrap" style="justify-content:space-between">
-        <div class="tabs">
-            <a class="tab @(statusFilter is null ? "active" : "")" href="@TabUrl(null)">الكل</a>
-            <a class="tab @(statusFilter == FrameStatus.Available ? "active" : "")" href="@TabUrl(FrameStatus.Available)">متاح</a>
-            <a class="tab @(statusFilter == FrameStatus.Reserved ? "active" : "")" href="@TabUrl(FrameStatus.Reserved)">محجوز</a>
-            <a class="tab @(statusFilter == FrameStatus.Sold ? "active" : "")" href="@TabUrl(FrameStatus.Sold)">مباع</a>
-            <a class="tab @(statusFilter == FrameStatus.Damaged ? "active" : "")" href="@TabUrl(FrameStatus.Damaged)">تالف</a>
-        </div>
-
-        <div class="flex items-center gap-2">
-            <select name="category" onchange="document.getElementById('inventoryFilterForm').submit()" style="width:150px">
-                <option value="">كل الأنواع</option>
-                <option value="Optical" selected="@(categoryFilter == FrameCategory.Optical)">👓 طبي</option>
-                <option value="Sun" selected="@(categoryFilter == FrameCategory.Sun)">☀️ شمس</option>
-            </select>
-            <select name="tracking" onchange="document.getElementById('inventoryFilterForm').submit()" style="width:160px">
-                <option value="">كل طرق التتبع</option>
-                <option value="Individual" selected="@(trackingFilter == FrameTrackingType.Individual)">🏷️ قطعة</option>
-                <option value="Bulk" selected="@(trackingFilter == FrameTrackingType.Bulk)">📦 بالكمية</option>
-            </select>
-        </div>
+    <div class="tabs">
+        <a class="tab @(statusFilter is null ? "active" : "")" href="@TabUrl(null)">الكل</a>
+        <a class="tab @(statusFilter == FrameStatus.Available ? "active" : "")" href="@TabUrl(FrameStatus.Available)">متاح</a>
+        <a class="tab @(statusFilter == FrameStatus.Reserved ? "active" : "")" href="@TabUrl(FrameStatus.Reserved)">محجوز</a>
+        <a class="tab @(statusFilter == FrameStatus.Sold ? "active" : "")" href="@TabUrl(FrameStatus.Sold)">مباع</a>
+        <a class="tab @(statusFilter == FrameStatus.Damaged ? "active" : "")" href="@TabUrl(FrameStatus.Damaged)">تالف</a>
     </div>
 </form>
 
 <div class="card">
-    <div class="card-body">
+    <div class="card-body table-scroll">
         @if (Model.TotalCount == 0)
         {
-            <div class="empty-state">لا توجد إطارات مطابقة</div>
+            <div class="empty-state">لا توجد إطارات مطابقة.</div>
         }
         else
         {
-            <table>
+            <table class="table-cards">
                 <thead>
                     <tr>
                         @if (isAdmin)
                         {
-                            <th style="width:32px"><input type="checkbox" id="selectAllFramesCheckbox" onclick="toggleSelectAllFrames(this)" /></th>
+                            <th class="col-check"><input type="checkbox" id="selectAllFramesCheckbox" onclick="toggleSelectAllFrames(this)" aria-label="تحديد كل الإطارات القابلة للزيادة" /></th>
                         }
                         <th>الباركود</th>
                         <th>الماركة / الموديل</th>
@@ -165,42 +161,41 @@
                         <tr>
                             @if (isAdmin)
                             {
-                                <td>
+                                <td class="tc-select col-check">
                                     @if (f.TrackingType == FrameTrackingType.Bulk)
                                     {
-                                        <input type="checkbox" class="frame-select-checkbox" value="@f.FrameId" data-barcode="@f.Barcode" onchange="onFrameCheckboxChange(this)" />
+                                        <input type="checkbox" class="frame-select-checkbox" value="@f.FrameId" data-barcode="@f.Barcode" onchange="onFrameCheckboxChange(this)" aria-label="تحديد @f.Barcode" />
                                     }
                                     else
                                     {
-                                        <input type="checkbox" disabled title="التتبع بالقطعة — زيادة الكمية بالجملة غير متاحة له" />
+                                        <input type="checkbox" disabled title="التتبع بالقطعة — زيادة الكمية بالجملة غير متاحة له" aria-label="غير متاح للتحديد" />
                                     }
                                 </td>
                             }
-                            <td><b><bdi>@f.Barcode</bdi></b></td>
-                            <td>
+                            <td class="tc-primary" data-label="الباركود"><b><bdi>@f.Barcode</bdi></b></td>
+                            <td class="tc-secondary" data-label="الماركة / الموديل">
                                 @f.Brand @f.ModelName
-                                <br />
-                                <span class="text-sm text-muted">
+                                <span class="cell-sub">
                                     @(string.IsNullOrWhiteSpace(f.Color) ? "—" : f.Color)@(string.IsNullOrWhiteSpace(f.Size) || f.Size == "-" ? "" : $" — {f.Size}")
                                 </span>
                             </td>
-                            <td>@CategoryLabel(f.Category)</td>
-                            <td><span class="text-sm">@TrackingLabel(f.TrackingType)</span></td>
+                            <td data-label="النوع"><span class="with-icon"><partial name="_Icon" model="CategoryIcon(f.Category)" />@CategoryLabel(f.Category)</span></td>
+                            <td data-label="التتبع"><span class="with-icon"><partial name="_Icon" model="TrackingIcon(f.TrackingType)" />@TrackingLabel(f.TrackingType)</span></td>
                             @if (showMoney)
                             {
-                                <td>@Money(f.CostPrice)</td>
+                                <td data-label="التكلفة">@Money(f.CostPrice)</td>
                             }
-                            <td class="fw-bold c-blue">@Money(f.SellPrice)</td>
+                            <td class="fw-bold c-blue tc-amount" data-label="سعر البيع">@Money(f.SellPrice)</td>
                             @* A bulk line that has run down to zero is easy to miss when the
                                number is styled the same as a healthy one. *@
-                            <td class="fw-bold @(f.QtyAvailable > 0 ? "c-green" : "c-red")">
-                                @f.QtyAvailable.ToString("N0", arEg)
+                            <td class="fw-bold @(f.QtyAvailable > 0 ? "c-green" : "c-red")" data-label="المتاح">
+                                @HanyOptics.Web.Models.ExpenseDisplay.Count(f.QtyAvailable)
                                 @if (f.TrackingType == FrameTrackingType.Bulk)
                                 {
-                                    <span class="text-sm text-muted"> / @f.QtyInitial.ToString("N0", arEg)</span>
+                                    <span class="text-sm text-muted"> / @HanyOptics.Web.Models.ExpenseDisplay.Count(f.QtyInitial)</span>
                                 }
                             </td>
-                            <td><span class="badge @StatusBadgeClass(f.Status)">@StatusLabel(f.Status)</span></td>
+                            <td class="tc-badge" data-label="الحالة"><span class="badge @StatusBadgeClass(f.Status)">@StatusLabel(f.Status)</span></td>
                         </tr>
                     }
                 </tbody>
@@ -212,18 +207,17 @@
 
 @if (isAdmin)
 {
-
     <div class="overlay" id="restockModalOverlay" onclick="closeRestockModal()"></div>
     <div class="modal modal-sm" id="restockModal" onclick="event.stopPropagation()">
         <div class="modal-header">
-            <span class="modal-title">➕ زيادة كمية المخزون</span>
-            <button type="button" class="modal-close" onclick="closeRestockModal()">✕</button>
+            <span class="modal-title"><partial name="_Icon" model='"plus"' /> زيادة كمية المخزون</span>
+            <button type="button" class="modal-close" onclick="closeRestockModal()" aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
         </div>
         <div class="modal-body">
             <div class="text-sm text-muted mb-2">
-                سيتم إضافة نفس الكمية لكل إطار من الإطارات المحددة (<b id="restockModalCount">0</b>)
+                ستُضاف الكمية نفسها لكل إطار من الإطارات المحددة (<b id="restockModalCount">0</b>)
             </div>
-            <div class="flex items-center gap-2 flex-wrap mb-2" id="restockSelectedChips"></div>
+            <div class="bulk-chips mb-2" id="restockSelectedChips"></div>
 
             <form id="restockForm" asp-action="BulkRestock" method="post" onsubmit="submitBulkRestock(event)">
                 <input type="hidden" name="status" value="@statusFilter" />
@@ -242,6 +236,7 @@
         </div>
     </div>
 }
+
 
 @section Scripts {
 @if (isAdmin)
@@ -328,9 +323,9 @@
             selectedFrames.forEach(function (barcode, id) {
             const chip = document.createElement('span');
             chip.className = 'info-chip';
-            chip.innerHTML = '<bdi></bdi> <b style="cursor:pointer;color:#dc2626">✕</b>';
+            chip.innerHTML = '<bdi></bdi> <button type="button" class="chip-remove" aria-label="إزالة من التحديد"></button>';
             chip.querySelector('bdi').textContent = barcode;
-            chip.querySelector('b').onclick = function () { deselectFrame(id); };
+            chip.querySelector('button').onclick = function () { deselectFrame(id); };
             chips.appendChild(chip);
             });
 

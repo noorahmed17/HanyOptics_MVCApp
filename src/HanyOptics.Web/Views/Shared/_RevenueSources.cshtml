@@ -10,45 +10,51 @@
     var todayHint = ViewData["TodayHint"] as string ?? "عربون أو سداد كامل لفواتير صدرت في اليوم نفسه";
     string Cell(decimal v, bool neg = false) => v == 0 ? "—" : (neg ? "− " : "") + ExpenseDisplay.Number(v);
     string Css(decimal v) => v == 0 ? "z" : "";
+    // ViewData["HideTotal"]: the page already shows these totals elsewhere (قفلة اليوم), so the closing row is left out.
+    var hideTotal = ViewData["HideTotal"] is true;
 }
-<div class="table-scroll" style="max-height:none">
-    <table class="rec">
+<div class="table-scroll table-scroll-flat">
+    @* table-cards: on a phone each source becomes a small card (name and total on top, cash and visa underneath). *@
+    <table class="rec table-cards">
         <colgroup><col><col class="cash"><col><col></colgroup>
         <thead><tr><th>البند</th><th>نقدي</th><th>فيزا</th><th>الإجمالي</th></tr></thead>
         <tbody>
             <tr>
-                <td>المحصَّل من فواتير اليوم<small>@todayHint</small></td>
-                <td class="@Css(Model.TodayInvoicesCash)">@Cell(Model.TodayInvoicesCash)</td>
-                <td class="@Css(Model.TodayInvoicesVisa)">@Cell(Model.TodayInvoicesVisa)</td>
-                <td class="@Css(Model.TodayInvoicesCash + Model.TodayInvoicesVisa)">@Cell(Model.TodayInvoicesCash + Model.TodayInvoicesVisa)</td>
+                <td class="tc-primary" data-label="البند">المحصَّل من فواتير اليوم<small>@todayHint</small></td>
+                <td class="@Css(Model.TodayInvoicesCash)" data-label="نقدي">@Cell(Model.TodayInvoicesCash)</td>
+                <td class="@Css(Model.TodayInvoicesVisa)" data-label="فيزا">@Cell(Model.TodayInvoicesVisa)</td>
+                <td class="tc-amount @Css(Model.TodayInvoicesCash + Model.TodayInvoicesVisa)" data-label="الإجمالي">@Cell(Model.TodayInvoicesCash + Model.TodayInvoicesVisa)</td>
             </tr>
             <tr>
-                <td>المحصَّل من التسليمات والفواتير السابقة<small>المتبقي على فواتير أيام سابقة</small></td>
-                <td class="@Css(Model.OldInvoicesCash)">@Cell(Model.OldInvoicesCash)</td>
-                <td class="@Css(Model.OldInvoicesVisa)">@Cell(Model.OldInvoicesVisa)</td>
-                <td class="@Css(Model.OldInvoicesCash + Model.OldInvoicesVisa)">@Cell(Model.OldInvoicesCash + Model.OldInvoicesVisa)</td>
+                <td class="tc-primary" data-label="البند">المحصَّل من التسليمات والفواتير السابقة<small>المتبقي على فواتير أيام سابقة</small></td>
+                <td class="@Css(Model.OldInvoicesCash)" data-label="نقدي">@Cell(Model.OldInvoicesCash)</td>
+                <td class="@Css(Model.OldInvoicesVisa)" data-label="فيزا">@Cell(Model.OldInvoicesVisa)</td>
+                <td class="tc-amount @Css(Model.OldInvoicesCash + Model.OldInvoicesVisa)" data-label="الإجمالي">@Cell(Model.OldInvoicesCash + Model.OldInvoicesVisa)</td>
             </tr>
             @if (Model.RefundsTotal != 0)
             {
                 <tr class="minus">
-                    <td>مرتجعات العملاء</td>
-                    <td class="@Css(Model.RefundsCash)">@Cell(Model.RefundsCash, true)</td>
-                    <td class="@Css(Model.RefundsVisa)">@Cell(Model.RefundsVisa, true)</td>
-                    <td>@Cell(Model.RefundsTotal, true)</td>
+                    <td class="tc-primary" data-label="البند">مرتجعات العملاء</td>
+                    <td class="@Css(Model.RefundsCash)" data-label="نقدي">@Cell(Model.RefundsCash, true)</td>
+                    <td class="@Css(Model.RefundsVisa)" data-label="فيزا">@Cell(Model.RefundsVisa, true)</td>
+                    <td class="tc-amount" data-label="الإجمالي">@Cell(Model.RefundsTotal, true)</td>
                 </tr>
             }
             <tr>
-                <td>إيرادات أخرى<small>إصلاحات وإكسسوارات بدون فاتورة</small></td>
-                <td class="@Css(Model.OtherIncomeCash)">@Cell(Model.OtherIncomeCash)</td>
-                <td class="@Css(Model.OtherIncomeCard)">@Cell(Model.OtherIncomeCard)</td>
-                <td class="@Css(Model.OtherIncomeTotal)">@Cell(Model.OtherIncomeTotal)</td>
+                <td class="tc-primary" data-label="البند">إيرادات أخرى<small>إصلاحات وإكسسوارات بدون فاتورة</small></td>
+                <td class="@Css(Model.OtherIncomeCash)" data-label="نقدي">@Cell(Model.OtherIncomeCash)</td>
+                <td class="@Css(Model.OtherIncomeCard)" data-label="فيزا">@Cell(Model.OtherIncomeCard)</td>
+                <td class="tc-amount @Css(Model.OtherIncomeTotal)" data-label="الإجمالي">@Cell(Model.OtherIncomeTotal)</td>
             </tr>
-            <tr class="total">
-                <td>إجمالي الإيرادات</td>
-                <td>@ExpenseDisplay.Number(Model.IncomeCash)</td>
-                <td>@ExpenseDisplay.Number(Model.IncomeVisa)</td>
-                <td>@ExpenseDisplay.Number(Model.IncomeTotal)</td>
-            </tr>
+            @if (!hideTotal)
+            {
+                <tr class="total">
+                    <td class="tc-primary" data-label="البند">إجمالي الإيرادات</td>
+                    <td data-label="نقدي">@ExpenseDisplay.Number(Model.IncomeCash)</td>
+                    <td data-label="فيزا">@ExpenseDisplay.Number(Model.IncomeVisa)</td>
+                    <td class="tc-amount" data-label="الإجمالي">@ExpenseDisplay.Number(Model.IncomeTotal)</td>
+                </tr>
+            }
         </tbody>
     </table>
 </div>

@@ -11,12 +11,12 @@ public static class PrescriptionRules
 {
     public const string UnreadableNumberMessage = "القيمة المكتوبة غير مفهومة — اكتب رقمًا فقط";
 
-    private const string SphereMessage = "الكروي (SPH) لازم يكون بين -30 و+30 ومن مضاعفات 0.25";
-    private const string CylinderMessage = "الأسطواني (CYL) لازم يكون بين -10 و+10 ومن مضاعفات 0.25";
-    private const string AxisMessage = "المحور (AXIS) لازم يكون بين 0 و180";
-    private const string AxisMissingMessage = "فيه أسطواني من غير محور — اكتب المحور";
-    private const string AddMessage = "الإضافة (ADD) لازم تكون بين 0.25 و4.00 ومن مضاعفات 0.25";
-    private const string PdMessage = "PD لازم يكون بين 40 و80 ومن مضاعفات 0.5";
+    private const string SphereMessage = "يجب أن يكون الكروي (SPH) بين -30 و+30 ومن مضاعفات 0.25";
+    private const string CylinderMessage = "يجب أن يكون الأسطواني (CYL) بين -10 و+10 ومن مضاعفات 0.25";
+    private const string AxisMessage = "يجب أن يكون المحور (AXIS) بين 0 و180";
+    private const string AxisMissingMessage = "يوجد أسطواني بلا محور — اكتب المحور";
+    private const string AddMessage = "يجب أن تكون الإضافة (ADD) بين 0.25 و4.00 ومن مضاعفات 0.25";
+    private const string PdMessage = "يجب أن يكون PD بين 40 و80 ومن مضاعفات 0.5";
 
     // Field name -> message, empty when everything is fine. Names are the property names,
     // the same ones the form fields post under, so ModelState can show each next to its box.

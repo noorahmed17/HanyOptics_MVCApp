@@ -5,10 +5,8 @@
 (function () {
     "use strict";
 
-    // Same digits as the server renders (.NET's ar-EG uses 0-9 with Arabic separators), so a
-    // total rewritten by a filter looks like the figures around it.
-    var nf = new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2, numberingSystem: "latn" });
-    function money(v) { return (v < 0 ? "− " : "") + nf.format(Math.abs(v)) + " ج"; }
+    // Figures the script writes follow the same rule as the server ones (ui.js).
+    var money = window.formatMoney;
 
     // ── Rows that open something (a day, a category) ─────────────────────
     function activate(row) {
@@ -48,8 +46,8 @@
             if (show) { count++; total += parseFloat(tr.getAttribute("data-amount")) || 0; }
         });
         document.getElementById("logEmpty").hidden = count > 0;
-        document.getElementById("logCount").textContent = nf.format(count);
-        document.getElementById("logTotal").textContent = nf.format(Math.round(total * 100) / 100);
+        document.getElementById("logCount").textContent = formatNumber(count);
+        document.getElementById("logTotal").textContent = formatNumber(total);
     }
     if (log) {
         document.getElementById("logSource").addEventListener("change", filterLog);
@@ -91,7 +89,7 @@
     for (var v = bot; v <= top + 0.001; v += step) {
         svg.appendChild(el("line", { "class": v === 0 ? "zero" : "gl", x1: padL, x2: W - padR, y1: y(v), y2: y(v) }));
         var t = el("text", { x: W - padR + 8, y: y(v) + 4, "text-anchor": "start" });
-        t.textContent = v ? (v < 0 ? "− " : "") + nf.format(Math.abs(v) / 1000) + " ألف" : nf.format(0);
+        t.textContent = v ? formatNumber(v / 1000) + " ألف" : formatNumber(0);
         svg.appendChild(t);
     }
 
@@ -99,14 +97,13 @@
         var cx = W - padR - (i + 0.5) * slot, h = Math.max(1, Math.abs(y(d.net) - y(0)));
         if (d.net !== 0) {
             svg.appendChild(el("rect", {
-                "class": "bar", "data-i": i, x: cx - bw / 2, width: bw, rx: 3,
-                y: d.net >= 0 ? y(0) - h : y(0), height: h,
-                fill: d.net < 0 ? "#dc2626" : "#057a55"
+                "class": d.net < 0 ? "bar neg" : "bar pos", "data-i": i, x: cx - bw / 2, width: bw, rx: 3,
+                y: d.net >= 0 ? y(0) - h : y(0), height: h
             }));
         }
         if (d.day === 1 || d.day % 5 === 0 || i === days.length - 1) {
             var lbl = el("text", { x: cx, y: H - 8, "text-anchor": "middle" });
-            lbl.textContent = nf.format(d.day);
+            lbl.textContent = formatNumber(d.day);
             svg.appendChild(lbl);
         }
         var hit = el("rect", { "class": "hit", "data-i": i, x: cx - slot / 2, y: padT, width: slot, height: H - padT - padB });

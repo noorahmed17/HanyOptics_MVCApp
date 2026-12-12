@@ -7,18 +7,18 @@
 }
 else
 {
-    <table>
+    <table class="table-cards">
         <thead><tr><th>التاريخ</th><th>التصحيح</th><th>قبل</th><th>بعد</th><th>السبب</th><th>المستخدم</th></tr></thead>
         <tbody>
         @foreach (var l in Model)
         {
             <tr>
-                <td class="num">@ExpenseDisplay.DateTimeShort(l.ChangedAt)</td>
-                <td>@l.ActionLabel</td>
-                <td class="text-sm">@(l.Before ?? "—")</td>
-                <td class="text-sm">@(l.After ?? "—")</td>
-                <td>@l.Reason</td>
-                <td>@(l.ChangedBy ?? "—")</td>
+                <td class="num tc-primary" data-label="التاريخ">@ExpenseDisplay.DateTimeShort(l.ChangedAt)</td>
+                <td class="tc-badge" data-label="التصحيح"><span class="badge">@l.ActionLabel</span></td>
+                <td class="text-sm" data-label="قبل">@(l.Before ?? "—")</td>
+                <td class="text-sm" data-label="بعد">@(l.After ?? "—")</td>
+                <td class="tc-secondary" data-label="السبب">@l.Reason</td>
+                <td data-label="المستخدم">@(l.ChangedBy ?? "—")</td>
             </tr>
         }
         </tbody>

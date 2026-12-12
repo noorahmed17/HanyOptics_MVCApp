@@ -4,11 +4,11 @@
     Layout = "_AuthLayout";
 }
 
-<h2 style="font-size:16px;font-weight:700;margin-bottom:16px;text-align:center">تسجيل الدخول</h2>
+<h2 class="auth-title">تسجيل الدخول</h2>
 
 @if (!ViewData.ModelState.IsValid)
 {
-    <div class="validation-summary">
+    <div class="validation-summary" role="alert">
         <ul>
             @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
             {
@@ -22,19 +22,25 @@
     <input type="hidden" asp-for="ReturnUrl" />
     <div class="form-group">
         <label asp-for="Email"></label>
-        <input asp-for="Email" autocomplete="username" placeholder="example@hanyoptics.com" />
+        <div class="input-icon">
+            <partial name="_Icon" model='"mail"' />
+            <input asp-for="Email" autocomplete="username" placeholder="name@example.com" dir="ltr" />
+        </div>
         <span asp-validation-for="Email" class="field-error"></span>
     </div>
     <div class="form-group">
         <label asp-for="Password"></label>
-        <input asp-for="Password" autocomplete="current-password" placeholder="••••••••" />
+        <div class="input-icon">
+            <partial name="_Icon" model='"lock"' />
+            <input asp-for="Password" autocomplete="current-password" placeholder="••••••••" dir="ltr" />
+        </div>
         <span asp-validation-for="Password" class="field-error"></span>
     </div>
-    <button type="submit" class="btn btn-primary btn-lg btn-block">دخول</button>
+    <button type="submit" class="btn btn-primary btn-lg btn-block"><partial name="_Icon" model='"login"' /> دخول</button>
 </form>
 
 @* No "create an account" link: accounts are handed out by the shop's admin, not opened
    by whoever reaches this page. *@
 <div class="auth-footer">
-    الحسابات بتتفتح من إدارة المحل — كلّم المسؤول لو مش عندك حساب.
+    يُنشئ مسؤول المحل حسابات الدخول. إن لم يكن لديك حساب، فتواصل معه.
 </div>

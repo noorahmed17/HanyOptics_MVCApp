@@ -32,7 +32,7 @@ internal static class LensTypeRules
                 return null;
 
             var row = rows[0];
-            return $"نوع اليمين ({row.Right}) تبع {row.RightCompany} ونوع الشمال ({row.Left}) تبع {row.LeftCompany} — لازم النوعين من نفس الشركة";
+            return $"نوع العين اليمنى ({row.Right}) من شركة {row.RightCompany}، ونوع العين اليسرى ({row.Left}) من شركة {row.LeftCompany} — يجب أن يكون النوعان من الشركة نفسها";
         });
     }
 }

@@ -396,7 +396,7 @@ public class CorrectionService : ICorrectionService
 
         // Piasters only when there are any, so 799.50 and 800 never look the same here.
         if ((key is "amount" or "stated_balance") && value.TryGetDecimal(out var amount))
-            return amount.ToString(amount % 1 == 0 ? "N0" : "N2", ArEg) + " ج";
+            return DisplayNumber.Amount(amount) + " ج";
 
         if ((key is "purchase_date" or "return_date") && value.TryGetDateTime(out var day))
             return day.ToString("d MMM yyyy", ArEg);
@@ -408,19 +408,19 @@ public class CorrectionService : ICorrectionService
         var text = value.ToString();
         return text switch
         {
-            "cash" => "نقدًا",
-            "visa" => "بطاقة",
+            "cash" => "نقدي",
+            "visa" => "فيزا",
             "drawer" => "من الدرج",
             "outside" => "من خارج الدرج",
             "expense" => "مصروف",
             "owner_draw" => "مسحوبات المالك",
             "income" => "إيراد آخر",
             "deposit" => "عربون",
-            "final" => "باقي",
-            "full" => "كامل",
-            "refund" => "استرجاع",
-            "sold" => "تم البيع",
-            "ready" => "جاهز",
+            "final" => "دفعة نهائية",
+            "full" => "دفع كامل",
+            "refund" => "استرداد",
+            "sold" => "قيد التجهيز",
+            "ready" => "جاهز للاستلام",
             "delivered" => "تم التسليم",
             "cancelled" => "ملغي",
             _ => text

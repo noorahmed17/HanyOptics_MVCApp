@@ -10,56 +10,58 @@
 }
 
 <div class="page-header">
-    <h2>الطلبات</h2>
-    <a class="btn btn-primary" asp-action="New">➕ طلب جديد</a>
+    <div>
+        <h2>الطلبات</h2>
+        <p class="page-subtitle">طلبات آخر 4 أيام. ابحث عن أي طلب لفتحه.</p>
+    </div>
+    <a class="btn btn-primary" asp-action="New"><partial name="_Icon" model='"plus"' /> طلب جديد</a>
 </div>
-
-<div class="text-sm text-muted" style="margin-bottom:10px">🕐 يعرض طلبات آخر 4 أيام فقط</div>
 
 @if (TempData["StatusUpdateError"] is string statusError)
 {
-    <div class="alert alert-danger">⚠️ @statusError</div>
+    <div class="alert alert-danger"><partial name="_Icon" model='"alert"' /><span>@statusError</span></div>
 }
 
 @if (TempData["BulkStatusMessage"] is string bulkMessage)
 {
-    <div class="alert alert-success">✅ @bulkMessage</div>
+    <div class="alert alert-success"><partial name="_Icon" model='"check-circle"' /><span>@bulkMessage</span></div>
 }
 
-<div style="margin-bottom:14px">
-    <input type="text" id="orderSearch" placeholder="بحث بالفاتورة أو الاسم أو التليفون..." style="max-width:340px" />
-</div>
-
-<div class="flex items-center gap-2 flex-wrap" style="justify-content:space-between">
-    <div class="tabs">
-        <a class="tab @(statusFilter is null ? "active" : "")" href="@TabUrl(null)">الكل</a>
-        <a class="tab @(statusFilter == OrderStatus.Sold ? "active" : "")" href="@TabUrl(OrderStatus.Sold)">بيع</a>
-        <a class="tab @(statusFilter == OrderStatus.Ready ? "active" : "")" href="@TabUrl(OrderStatus.Ready)">جاهز</a>
-        <a class="tab @(statusFilter == OrderStatus.Delivered ? "active" : "")" href="@TabUrl(OrderStatus.Delivered)">تسليم</a>
-        <a class="tab @(statusFilter == OrderStatus.Cancelled ? "active" : "")" href="@TabUrl(OrderStatus.Cancelled)">ملغي</a>
+<div class="list-toolbar">
+    <div class="input-icon list-search">
+        <partial name="_Icon" model='"search"' />
+        <input type="text" id="orderSearch" placeholder="ابحث برقم الفاتورة أو الاسم أو الهاتف" aria-label="بحث في الطلبات" />
     </div>
 
-    <form asp-action="Index" method="get" id="deliveryFilterForm" class="mb-3">
+    <form asp-action="Index" method="get" id="deliveryFilterForm" class="list-filter">
         <input type="hidden" name="status" value="@statusFilter" />
-        <select name="deliveryType" onchange="document.getElementById('deliveryFilterForm').submit()" style="width:170px">
+        <select name="deliveryType" onchange="document.getElementById('deliveryFilterForm').submit()" aria-label="نوع التسليم">
             <option value="">كل أنواع التسليم</option>
-            <option value="Normal" selected="@(deliveryFilter == DeliveryType.Normal)">🚚 عادي</option>
-            <option value="Immediate" selected="@(deliveryFilter == DeliveryType.Immediate)">⚡ فوري</option>
+            <option value="Normal" selected="@(deliveryFilter == DeliveryType.Normal)">عادي</option>
+            <option value="Immediate" selected="@(deliveryFilter == DeliveryType.Immediate)">فوري</option>
         </select>
     </form>
 </div>
 
-<div id="bulkToolbar" class="card" style="display:none; margin-bottom:14px">
-    <div class="card-body" style="padding:10px 16px">
-        <div class="flex items-center gap-2" style="justify-content:space-between">
+<div class="tabs">
+    <a class="tab @(statusFilter is null ? "active" : "")" href="@TabUrl(null)">الكل</a>
+    <a class="tab @(statusFilter == OrderStatus.Sold ? "active" : "")" href="@TabUrl(OrderStatus.Sold)">قيد التجهيز</a>
+    <a class="tab @(statusFilter == OrderStatus.Ready ? "active" : "")" href="@TabUrl(OrderStatus.Ready)">جاهز للاستلام</a>
+    <a class="tab @(statusFilter == OrderStatus.Delivered ? "active" : "")" href="@TabUrl(OrderStatus.Delivered)">تم التسليم</a>
+    <a class="tab @(statusFilter == OrderStatus.Cancelled ? "active" : "")" href="@TabUrl(OrderStatus.Cancelled)">ملغي</a>
+</div>
+
+<div id="bulkToolbar" class="card bulk-bar" style="display:none">
+    <div class="card-pad">
+        <div class="bulk-bar-row">
             <span><b id="bulkSelectedCount">0</b> طلب محدد</span>
-            <div class="flex items-center gap-2">
-            <select id="bulkStatusSelect" style="width:150px">
-                <option value="Sold">بيع</option>
-                <option value="Ready">جاهز</option>
-                @* <option value="Delivered">تسليم</option> *@
-                <option value="Cancelled">ملغي</option>
-            </select>
+            <div class="bulk-bar-actions">
+                <select id="bulkStatusSelect" aria-label="الحالة الجديدة">
+                    <option value="Sold">قيد التجهيز</option>
+                    <option value="Ready">جاهز للاستلام</option>
+                    @* <option value="Delivered">تم التسليم</option> *@
+                    <option value="Cancelled">ملغي</option>
+                </select>
                 <button type="button" class="btn btn-primary btn-sm" onclick="submitBulkStatusUpdate()">تحديث الحالة</button>
                 <button type="button" class="btn btn-outline btn-sm" onclick="clearBulkSelection()">إلغاء التحديد</button>
             </div>
@@ -68,7 +70,7 @@
         @* The selection outlives both the search and the status tabs, so some of what is
            selected is usually not on screen. Listing the invoices makes the batch about to
            be updated visible in full, instead of a count for rows the user cannot see. *@
-        <div class="flex items-center gap-2 flex-wrap mt-2" id="bulkSelectedChips"></div>
+        <div class="bulk-chips" id="bulkSelectedChips"></div>
     </div>
 </div>
 
@@ -81,10 +83,10 @@
 
 <div class="card">
     <div class="card-body">
-        <table id="ordersTable">
+        <table id="ordersTable" class="table-cards">
             <thead>
                 <tr>
-                    <th style="width:32px"><input type="checkbox" id="selectAllCheckbox" onclick="toggleSelectAll(this)" /></th>
+                    <th class="col-check"><input type="checkbox" id="selectAllCheckbox" onclick="toggleSelectAll(this)" aria-label="تحديد كل الطلبات" /></th>
                     <th>الفاتورة</th>
                     <th>العميل</th>
                     <th>النوع</th>
@@ -209,7 +211,7 @@
                             syncCheckboxesWithSelection();
                         })
                         .catch(function () {
-                            tbody.innerHTML = '<tr><td colspan="8" class="empty-state">تعذر البحث — حاول مرة أخرى</td></tr>';
+                            tbody.innerHTML = '<tr><td colspan="8" class="empty-state">تعذّر البحث، حاول مرة أخرى.</td></tr>';
                         });
                 }, 300);
             });
@@ -242,9 +244,9 @@
             selectedOrders.forEach(function (invoice, id) {
                 const chip = document.createElement('span');
                 chip.className = 'info-chip';
-                chip.innerHTML = '<bdi></bdi> <b style="cursor:pointer;color:#dc2626">✕</b>';
+                chip.innerHTML = '<bdi></bdi> <button type="button" class="chip-remove" aria-label="إزالة من التحديد"></button>';
                 chip.querySelector('bdi').textContent = invoice;
-                chip.querySelector('b').onclick = function () { deselectOrder(id); };
+                chip.querySelector('button').onclick = function () { deselectOrder(id); };
                 chips.appendChild(chip);
             });
         }
@@ -278,7 +280,7 @@
             updateBulkToolbar();
         }
 
-        const BULK_STATUS_LABELS = { Sold: 'بيع', Ready: 'جاهز', Delivered: 'تسليم', Cancelled: 'ملغي' };
+        const BULK_STATUS_LABELS = { Sold: 'قيد التجهيز', Ready: 'جاهز للاستلام', Delivered: 'تم التسليم', Cancelled: 'ملغي' };
 
         function submitBulkStatusUpdate() {
             if (selectedOrders.size === 0) return;
@@ -416,9 +418,9 @@
             const frameInput = document.getElementById('priceFrameInput');
             const f = +frameInput.value || 0;
             const l = +frameInput.dataset.lensPart || 0;
-            const note = l > 0 ? ' (منها ' + l.toLocaleString('ar-EG') + ' ج عدسات)' : '';
+            const note = l > 0 ? ' (منها ' + formatMoney(l) + ' عدسات)' : '';
             document.getElementById('priceNewTotal').textContent =
-                'إجمالي البند بعد التعديل: ' + (f + l).toLocaleString('ar-EG') + ' ج' + note;
+                'إجمالي البند بعد التعديل: ' + formatMoney(f + l) + note;
         }
 
         function closePriceModal() {
@@ -451,7 +453,7 @@
             // it, and an empty required box would make "no change" the hardest option.
             document.getElementById('lensSellPriceInput').value = current;
             document.getElementById('lensOldPriceHint').textContent =
-                'السعر الحالي: ' + current.toLocaleString('ar-EG') + ' ج';
+                'السعر الحالي: ' + formatMoney(current);
 
             document.getElementById('lensNotesInput').value = '';
             document.getElementById('lensModalOverlay').classList.add('show');
@@ -525,7 +527,7 @@
             document.getElementById('llEyes').value = 'both';
             document.getElementById('llReason').value = '';
             document.getElementById('llKindPick').innerHTML = '';
-            if (canReorder) document.getElementById('llKindPick').add(new Option('إعادة طلب (العدسة اتكسرت أو اتغيرت)', 'reorder'));
+            if (canReorder) document.getElementById('llKindPick').add(new Option('إعادة طلب (انكسرت العدسة أو تغيّرت)', 'reorder'));
             if (canSwitch) document.getElementById('llKindPick').add(new Option('تغيير الشركة', 'switch'));
             document.getElementById('llKindGroup').style.display = (canReorder && canSwitch) ? 'block' : 'none';
             document.getElementById('llSupplier').dataset.current = d.loSupplier || '';
@@ -544,8 +546,8 @@
             // A change of company keeps the eye of the line that was sent (one side only in the prescription: that eye).
             document.getElementById('llEyesGroup').style.display = isSwitch ? 'none' : 'block';
             document.getElementById('llHint').textContent = isSwitch
-                ? 'السطر اللي اتبعت بيتقفل بالسبب ده، وبيتفتح سطر جديد للشركة الجديدة لنفس العين اللي كانت مطلوبة (أو للناحية اللي في الكشف لو مكتوب ناحية واحدة بس).'
-                : 'بيتفتح سطر جديد في طلبية الشركة. فاتورة الزبون ما بتتغيّرش.';
+                ? 'يُغلق السطر المُرسَل بهذا السبب، ويُفتح سطر جديد للشركة الجديدة للعين المطلوبة نفسها (أو للجهة المذكورة في الكشف إن كان لعين واحدة فقط).'
+                : 'يُفتح سطر جديد في طلبية الشركة، ولا تتغيّر فاتورة العميل.';
         }
 
         function closeLensOrderModals() {
@@ -611,7 +613,7 @@
 
             document.getElementById('swapItemLabel').textContent =
                 (compensating ? 'تعيين إطار للبند: ' : 'تغيير إطار البند: ')
-                + itemLabel + ' — السعر الحالي: ' + Number(currentPrice).toLocaleString('ar-EG') + ' ج';
+                + itemLabel + ' — السعر الحالي: ' + formatMoney(currentPrice);
             document.getElementById('swapForm').action = compensating ? ASSIGN_COMPENSATION_FRAME_URL : SWAP_DAMAGED_FRAME_URL;
             document.getElementById('swapItemId').value = itemId;
             document.getElementById('swapNewFrameId').value = '';
@@ -719,7 +721,7 @@
         // looking consequential when it isn't (the SP's 'return' default is a no-op then).
         function openCancelItemModal(itemId, itemLabel, itemTotal, isLastActiveItem, hasFrame) {
             document.getElementById('cancelItemLabel').textContent =
-                'إلغاء البند: ' + itemLabel + ' — ' + Number(itemTotal).toLocaleString('ar-EG') + ' ج';
+                'إلغاء البند: ' + itemLabel + ' — ' + formatMoney(itemTotal);
             document.getElementById('cancelItemId').value = itemId;
             document.getElementById('cancelItemLastWarning').style.display = isLastActiveItem ? '' : 'none';
 
@@ -776,7 +778,7 @@
                          document.getElementById('swapFrameMeta').replaceChildren(
                             metaLine(null, (data.brand || '') + ' ' + (data.modelName || ''), true),
                             metaLine(null, (data.color || '') + ' — ' + (data.size || '')),
-                            metaLine('السعر: ', Number(data.sellPrice || 0).toLocaleString('ar-EG') + ' ج', true),
+                            metaLine('السعر: ', formatMoney(data.sellPrice), true),
                             metaLine('المتاح: ', data.qtyAvailable, true)
                         );
                         resultBox.classList.add('show');

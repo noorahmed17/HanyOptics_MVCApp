@@ -1,8 +1,9 @@
 @{
     ViewData["Title"] = "خطأ";
 }
-<div class="empty-state">
-    <div style="font-size:40px;margin-bottom:10px">❌</div>
-    <h1 style="font-size:18px;color:#dc2626;margin-bottom:12px">حدث خطأ غير متوقع</h1>
-    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">الرجوع للوحة التحكم</a>
+<div class="empty-state status-page">
+    <div class="status-icon status-danger"><partial name="_Icon" model='"error"' /></div>
+    <h1 class="status-title">حدث خطأ غير متوقع</h1>
+    <p>يمكنك الرجوع إلى الصفحة الرئيسية والمحاولة مرة أخرى.</p>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">الرجوع إلى الصفحة الرئيسية</a>
 </div>
