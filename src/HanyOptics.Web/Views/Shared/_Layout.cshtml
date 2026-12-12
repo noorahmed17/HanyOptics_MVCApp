@@ -29,6 +29,9 @@
 <div id="app">
 
     <aside id="sidebar" aria-label="القائمة الرئيسية">
+        @* Tablet and phone only (site.css). The top bar's menu button is inert while the menu is
+           open, so the menu carries its own way out; it is first, so focus lands on it. *@
+        <button type="button" id="menu-close" class="btn btn-outline btn-icon sb-close" aria-label="إغلاق القائمة"><partial name="_Icon" model='"close"' /></button>
         <div class="sb-logo">
             <partial name="_Brand" model='"sidebar"' />
         </div>

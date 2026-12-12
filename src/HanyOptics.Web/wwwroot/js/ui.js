@@ -78,17 +78,18 @@ window.formatMoney = function (value) {
 
     // ── Sidebar on a tablet or phone ─────────────────────────────────────
     // Below 1024px the sidebar sits off-screen (site.css). The menu button in the top bar
-    // slides it in over the page; the dark backdrop or Escape slides it back, and so does
-    // widening the window to desktop size. While it is open the page behind it is inert, so
-    // Tab stays in the menu. Following a link needs nothing here - the next page loads with
-    // the sidebar closed.
+    // slides it in over the page; its own close button, the dark backdrop or Escape slides it
+    // back, and so does widening the window to desktop size. While it is open the page behind
+    // it is inert, so Tab stays in the menu. Following a link closes it too: Back can bring
+    // the page back from the browser's cache exactly as it was left.
     whenReady(function () {
         var app = document.getElementById("app");
         var menuButton = document.getElementById("menu-toggle");
         var overlay = document.getElementById("sidebar-overlay");
         var sidebar = document.getElementById("sidebar");
         var content = document.getElementById("content");
-        if (!app || !menuButton || !overlay || !sidebar || !content) return;
+        var closeButton = document.getElementById("menu-close");
+        if (!app || !menuButton || !overlay || !sidebar || !content || !closeButton) return;
 
         // The same width as the off-screen sidebar in site.css.
         var narrow = window.matchMedia("(max-width: 1023px)");
@@ -116,6 +117,14 @@ window.formatMoney = function (value) {
 
         menuButton.addEventListener("click", function () { setOpen(!isOpen(), false); });
         overlay.addEventListener("click", function () { setOpen(false, false); });
+        closeButton.addEventListener("click", function () { setOpen(false, true); });
+        sidebar.addEventListener("click", function (e) {
+            if (isOpen() && e.target.closest("a[href]")) setOpen(false, false);
+        });
+        // A page restored from the back/forward cache keeps the menu and inert as they were.
+        window.addEventListener("pageshow", function () {
+            if (isOpen()) setOpen(false, false);
+        });
         document.addEventListener("keydown", function (e) {
             if (e.key === "Escape" && isOpen()) setOpen(false, true);
         });

@@ -248,7 +248,7 @@ svg { flex-shrink: 0; }
 .page { padding: 28px 32px 40px; min-width: 0; }
 
 /* The phone/tablet bar: the menu button and the shop's name. Hidden on a desktop. */
-.mobile-bar, .sidebar-overlay { display: none; }
+.mobile-bar, .sidebar-overlay, #sidebar .sb-close { display: none; }
 .menu-toggle {
     width: 42px; height: 42px; border-radius: var(--radius-sm);
     border: 1px solid var(--border); background: var(--card); color: var(--foreground);
@@ -671,6 +671,8 @@ tr.clickable:hover td, tr.row-link:hover td { background: color-mix(in srgb, var
     #app.menu-open .sidebar-overlay {
         display: block; position: fixed; inset: 0; background: var(--overlay); z-index: 60;
     }
+    /* In the corner opposite the logo. */
+    #sidebar .sb-close { display: inline-flex; position: absolute; top: 8px; left: 8px; }
     #content { margin-right: 0; }
     .mobile-bar {
         display: flex; align-items: center; gap: 12px;

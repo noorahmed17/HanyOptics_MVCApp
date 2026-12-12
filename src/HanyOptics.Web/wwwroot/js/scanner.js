@@ -113,6 +113,10 @@
     // لحد Enter: لو السلسلة طويلة كفاية وكل حروفها جت بسرعة القارئ، ساعتها
     // بس بيتدخّل. الكتابة بإيدك مابيتلمسش فيها حاجة.
     document.addEventListener("keydown", function (e) {
+        // قائمة الموبايل مفتوحة والصفحة وراها inert: مفيش سكان يكتب فيها ولا ياخد Enter/Tab.
+        var content = document.getElementById("content");
+        if (content && content.inert) { resetBurst(); return; }
+
         if (synthetic || e.ctrlKey || e.metaKey) return;
 
         var now = (window.performance && performance.now) ? performance.now() : Date.now();
