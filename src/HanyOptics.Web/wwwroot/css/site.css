@@ -61,6 +61,7 @@
     --focus-ring: color-mix(in srgb, var(--primary) 35%, transparent);
     --overlay: rgba(10, 19, 22, .5);
     --row-hover: color-mix(in srgb, var(--primary) 10%, var(--card));
+    --list-hover: var(--row-hover);
     --shadow-sm: 0 1px 2px rgba(16, 40, 44, .05);
     --shadow-md: 0 4px 14px rgba(16, 40, 44, .08);
     --shadow-lg: 0 18px 48px rgba(16, 40, 44, .18);
@@ -108,6 +109,7 @@
     --focus-ring: color-mix(in srgb, var(--ring) 28%, transparent);
     --overlay: rgba(0, 0, 0, .6);
     --row-hover: color-mix(in srgb, var(--muted) 60%, transparent);
+    --list-hover: var(--muted);
     /* Cards are set apart by their border in the dark; a shadow would only muddy it. */
     --shadow-sm: none;
     --shadow-md: none;
@@ -845,7 +847,7 @@ td.num .sub {
 .customer-list { padding: 8px; }
 .customer-list-item { display: block; padding: 10px 12px; border-radius: var(--radius-sm); border-bottom: 1px solid var(--border); text-decoration: none; color: inherit; }
 .customer-list-item:last-child { border-bottom-color: transparent; }
-.customer-list-item:hover { background: var(--muted); }
+.customer-list-item:hover { background: var(--list-hover); }
 .customer-list-item.selected { background: var(--accent); }
 .cl-name { font-weight: 600; font-size: 14px; }
 .card-fit { height: fit-content; }
