@@ -10,7 +10,11 @@
 // never put in a field that is posted or read back.
 window.formatNumber = function (value) {
     "use strict";
-    var n = Math.round((Number(value) || 0) * 100) / 100;
+    // Halves round away from zero, as in C#. A binary float holds 1.005 as 1.00499999999999989,
+    // so the piasters are first cut back to 15 digits (100.5) and only then rounded.
+    var raw = Number(value) || 0;
+    var cents = Math.round(Number((Math.abs(raw) * 100).toPrecision(15)));
+    var n = (raw < 0 ? -cents : cents) / 100;
     var digits = Math.abs(n).toLocaleString("en-US", {
         minimumFractionDigits: n % 1 ? 2 : 0,
         maximumFractionDigits: 2
@@ -74,14 +78,20 @@ window.formatMoney = function (value) {
 
     // ── Sidebar on a tablet or phone ─────────────────────────────────────
     // Below 1024px the sidebar sits off-screen (site.css). The menu button in the top bar
-    // slides it in over the page; the dark backdrop or Escape slides it back. Following a
-    // link needs nothing here - the next page loads with the sidebar closed.
+    // slides it in over the page; the dark backdrop or Escape slides it back, and so does
+    // widening the window to desktop size. While it is open the page behind it is inert, so
+    // Tab stays in the menu. Following a link needs nothing here - the next page loads with
+    // the sidebar closed.
     whenReady(function () {
         var app = document.getElementById("app");
         var menuButton = document.getElementById("menu-toggle");
         var overlay = document.getElementById("sidebar-overlay");
         var sidebar = document.getElementById("sidebar");
-        if (!app || !menuButton || !overlay || !sidebar) return;
+        var content = document.getElementById("content");
+        if (!app || !menuButton || !overlay || !sidebar || !content) return;
+
+        // The same width as the off-screen sidebar in site.css.
+        var narrow = window.matchMedia("(max-width: 1023px)");
 
         function isOpen() {
             return app.classList.contains("menu-open");
@@ -89,6 +99,7 @@ window.formatMoney = function (value) {
 
         function setOpen(open, focusButton) {
             app.classList.toggle("menu-open", open);
+            content.inert = open; // before the focus below: the menu button is inside it
             menuButton.setAttribute("aria-expanded", open ? "true" : "false");
             menuButton.setAttribute("aria-label", open ? "إغلاق القائمة" : "فتح القائمة");
 
@@ -97,7 +108,7 @@ window.formatMoney = function (value) {
             if (open) {
                 var first = sidebar.querySelector("a[href], summary, button");
                 if (first) first.focus();
-            } else if (focusButton || sidebar.contains(document.activeElement)) {
+            } else if (narrow.matches && (focusButton || sidebar.contains(document.activeElement))) {
                 // Never leave the focus inside a sidebar that is now hidden.
                 menuButton.focus();
             }
@@ -107,6 +118,9 @@ window.formatMoney = function (value) {
         overlay.addEventListener("click", function () { setOpen(false, false); });
         document.addEventListener("keydown", function (e) {
             if (e.key === "Escape" && isOpen()) setOpen(false, true);
+        });
+        narrow.addEventListener("change", function () {
+            if (!narrow.matches && isOpen()) setOpen(false, false);
         });
     });
 
@@ -173,7 +187,8 @@ window.formatMoney = function (value) {
         }
 
         function fromHash() {
-            var id = decodeURIComponent(location.hash.replace(/^#/, ""));
+            // Read as it is: panel ids are plain ASCII, and decoding throws on a hash like "#%".
+            var id = location.hash.slice(1);
             if (!id) return;
             var tab = tabs.filter(function (t) { return t.getAttribute("aria-controls") === id; })[0];
             if (!tab) return;

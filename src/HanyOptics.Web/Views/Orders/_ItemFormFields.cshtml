@@ -7,13 +7,16 @@
     validated by the same INewOrderService.ValidateItemAsync, so one copy of the markup is
     what stops the screens accepting different things.
 
-    Nothing here carries an element id. The edit popup puts a second copy of these fields
-    on a page that already has one, and ids would collide - with the modal's controls
-    silently driving the form underneath it. The behaviour in ~/js/order-item-form.js finds
-    everything through the data-role attributes below, scoped to this container, so the two
-    copies stay independent. Duplicate `name` attributes are harmless: the copies live in
-    separate <form> elements.
+    No behaviour goes by element id. The edit popup puts a second copy of these fields on a
+    page that already has one, so an id (asp-for emits them) can be on the page twice. The
+    behaviour in ~/js/order-item-form.js finds everything through the data-role attributes
+    below, scoped to this container, so the two copies stay independent. Duplicate `name`
+    attributes are harmless: the copies live in separate <form> elements. The item-type
+    radios get an id of their own per copy (idPrefix).
 *@
+@{
+    var idPrefix = "item-" + Guid.NewGuid().ToString("N")[..8];
+}
 <div data-item-form data-lookup-frame-url="@Url.Action("LookupFrame")">
     <div class="section-divider"><span>بيانات البند</span></div>
 
@@ -24,21 +27,21 @@
         <label>نوع البند</label>
         <div class="type-cards" data-role="itemType" role="radiogroup" aria-label="نوع البند">
             <label class="type-card">
-                <input type="radio" asp-for="ItemType" value="FrameLenses" />
+                <input type="radio" asp-for="ItemType" id="@(idPrefix)-FrameLenses" value="FrameLenses" />
                 <span class="type-card-body">
                     <span class="type-card-icon"><partial name="_Icon" model='"glasses"' /></span>
                     <span class="type-card-title">إطار وعدسات</span>
                 </span>
             </label>
             <label class="type-card">
-                <input type="radio" asp-for="ItemType" value="FrameOnly" />
+                <input type="radio" asp-for="ItemType" id="@(idPrefix)-FrameOnly" value="FrameOnly" />
                 <span class="type-card-body">
                     <span class="type-card-icon"><partial name="_Icon" model='"sun"' /></span>
                     <span class="type-card-title">إطار فقط</span>
                 </span>
             </label>
             <label class="type-card">
-                <input type="radio" asp-for="ItemType" value="LensesReplace" />
+                <input type="radio" asp-for="ItemType" id="@(idPrefix)-LensesReplace" value="LensesReplace" />
                 <span class="type-card-body">
                     <span class="type-card-icon"><partial name="_Icon" model='"refresh"' /></span>
                     <span class="type-card-title">استبدال العدسات — إطار العميل</span>
