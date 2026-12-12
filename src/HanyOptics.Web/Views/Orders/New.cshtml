@@ -69,12 +69,12 @@
                 <span class="field-label" id="deliveryTypeLabel">نوع التسليم</span>
                 <div class="seg seg-full" role="radiogroup" aria-labelledby="deliveryTypeLabel">
                     <label>
-                        <input type="radio" asp-for="DeliveryType" value="Normal" id="DeliveryType_Normal" />
-                        <span>عادي (العدسات تحتاج وقت)</span>
+                        <input type="radio" asp-for="DeliveryType" value="Normal" id="DeliveryType_Normal" aria-labelledby="deliveryNormalText" />
+                        <span id="deliveryNormalText">عادي (العدسات تحتاج وقت)</span>
                     </label>
                     <label>
-                        <input type="radio" asp-for="DeliveryType" value="Immediate" id="DeliveryType_Immediate" />
-                        <span>فوري (شمس أو إطار فقط)</span>
+                        <input type="radio" asp-for="DeliveryType" value="Immediate" id="DeliveryType_Immediate" aria-labelledby="deliveryImmediateText" />
+                        <span id="deliveryImmediateText">فوري (شمس أو إطار فقط)</span>
                     </label>
                 </div>
             </div>

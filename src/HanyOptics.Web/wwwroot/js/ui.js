@@ -4,6 +4,24 @@
 // Loaded in <head> without defer (see _Layout and _AuthLayout): the saved theme has to be
 // on <html> before the first paint, or a dark-mode user sees the light page flash first.
 // Everything that needs the page's elements waits for them below.
+// ── Numbers on screen ────────────────────────────────────────────────
+// The same rule as the pages' DisplayNumber (C#): Western digits, "," between thousands,
+// "." before the piasters, and no decimals on a whole figure. Display only - the result is
+// never put in a field that is posted or read back.
+window.formatNumber = function (value) {
+    "use strict";
+    var n = Math.round((Number(value) || 0) * 100) / 100;
+    var digits = Math.abs(n).toLocaleString("en-US", {
+        minimumFractionDigits: n % 1 ? 2 : 0,
+        maximumFractionDigits: 2
+    });
+    return (n < 0 ? "− " : "") + digits;
+};
+window.formatMoney = function (value) {
+    "use strict";
+    return window.formatNumber(value) + " ج";
+};
+
 (function () {
     "use strict";
 

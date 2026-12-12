@@ -12,8 +12,8 @@ public static class ExpenseDisplay
 
     // Whole pounds as the rest of the app shows them; piasters only when there are any, so
     // a correction screen never hides the difference between 799.50 and 800.
-    public static string Money(decimal value) =>
-        value.ToString(value % 1 == 0 ? "N0" : "N2", ArEg) + " ج";
+    // ArEg above is for dates and month names only; numbers go through DisplayNumber.
+    public static string Money(decimal value) => Number(value) + " ج";
 
     public static string Time(DateTime value) => value.ToString("h:mm tt", ArEg);
 
@@ -33,9 +33,11 @@ public static class ExpenseDisplay
 
     // A figure without the currency: whole when it is whole, piasters when it has any - the
     // same rule as Money, so a table row and its total never disagree by a rounding.
-    public static string Number(decimal value) => value.ToString(value % 1 == 0 ? "N0" : "N2", ArEg);
+    public static string Number(decimal value) => DisplayNumber.Amount(value);
 
-    public static string Percent(decimal value) => Math.Round(value).ToString("N0", ArEg) + "٪";
+    public static string Count(decimal value) => DisplayNumber.Whole(value);
+
+    public static string Percent(decimal value) => Count(Math.Round(value)) + "٪";
 
     // vw_daily_close_orders lists an order's item types as "frame_lenses,frame_only".
     public static string ItemTypes(string? types) => string.IsNullOrWhiteSpace(types)

@@ -993,7 +993,7 @@ public class OrderService : IOrderService
 
     // Whole pounds as the rest of the app shows them; piasters only when there are any -
     // the same rule as ExpenseDisplay.Money - so a pending edit never shows 800 for 799.50.
-    private static string Pounds(decimal value) => value.ToString(value % 1 == 0 ? "N0" : "N2");
+    private static string Pounds(decimal value) => DisplayNumber.Amount(value);
 
     private static string StatusLabel(OrderStatus s) => s switch
     {

@@ -1501,6 +1501,7 @@ td.tc-primary > b { white-space: nowrap; }
 .lop-kind { font-size: 12px; font-weight: 600; color: var(--warning-text); margin-top: 2px; }
 .lop-rx { display: inline-grid; vertical-align: middle; grid-template-columns: 30px 52px 52px 34px; gap: 2px 6px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--foreground); font-variant-numeric: tabular-nums; text-align: right; }
 .lop-rx-eye { text-align: left; color: var(--muted-foreground); font-weight: 600; }
+.lop-rx-head { color: var(--muted-foreground); font-size: 10px; font-weight: 600; line-height: 1.2; }
 .lop-age-old { color: var(--warning-text); font-weight: 600; }
 .lop-actions { white-space: nowrap; text-align: left; }
 @media (min-width: 701px) {
@@ -1553,7 +1554,7 @@ td.tc-primary > b { white-space: nowrap; }
 
 /* ─── STOCK, CUSTOMERS, SUPPLIERS, LENS ORDERS ON A PHONE ─── */
 @media (max-width: 640px) {
-    /* A long money figure ("1٬034٬846 ج") has to fit its half-width card, not run past it. */
+    /* A long money figure ("1,034,846 ج") has to fit its half-width card, not run past it. */
     .stats-grid.stats-fit { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .stats-grid.stats-fit .stat-card { min-width: 0; }
     .stats-grid.stats-fit .stat-value { font-size: clamp(17px, 5.4vw, 22px); overflow-wrap: anywhere; }

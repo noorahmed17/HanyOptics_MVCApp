@@ -5,9 +5,6 @@
     var report = Model.Definition;
     ViewData["Title"] = report.Title;
 
-    // Arabic (Egypt) so thousands separators and digits match the rest of the app.
-    var arEg = CultureInfo.GetCultureInfo("ar-EG");
-
     string Cell(object? value, ReportColumn column)
     {
         if (value is null) { return "—"; }
@@ -15,12 +12,12 @@
         switch (column.Type)
         {
             case ReportColumnType.Money:
-                return Convert.ToDecimal(value).ToString("N2", arEg) + " ج";
+                return DisplayNumber.Amount(Convert.ToDecimal(value)) + " ج";
             case ReportColumnType.Number:
-                return Convert.ToDecimal(value).ToString("N0", arEg);
+                return DisplayNumber.Whole(Convert.ToDecimal(value));
             case ReportColumnType.Year:
                 // No group separator: a year is a label, not a quantity.
-                return Convert.ToDecimal(value).ToString("F0", arEg);
+                return Convert.ToDecimal(value).ToString("F0", CultureInfo.InvariantCulture);
             case ReportColumnType.Date:
                 return Convert.ToDateTime(value).ToString("yyyy-MM-dd");
             case ReportColumnType.DateTime:
@@ -32,8 +29,8 @@
     }
 
     string KpiNumber(ReportKpi kpi) => kpi.Format == ReportColumnType.Money
-        ? kpi.Value.ToString("N2", arEg)
-        : kpi.Value.ToString("N0", arEg);
+        ? DisplayNumber.Amount(kpi.Value)
+        : DisplayNumber.Whole(kpi.Value);
 }
 
 <div class="page-header">

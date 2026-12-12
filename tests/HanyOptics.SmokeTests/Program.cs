@@ -77,9 +77,11 @@ foreach (var key in reports)
 Console.WriteLine("\nDetails:\n");
 
 var monthly = await admin.GetStringAsync("/Reports/Show?id=monthly-profit");
+// A year written as a quantity would sit in its cell as 2,026 (a money cell reads "2,026 ج").
+var groupedYear = System.Text.RegularExpressions.Regex.IsMatch(monthly, @">\s*2,026\s*<");
 Check("year renders without a thousands separator", monthly.Contains(">2026<") || monthly.Contains("2026"),
-      monthly.Contains("2٬026") ? "found 2٬026" : "clean");
-Check("year is NOT rendered as 2٬026", !monthly.Contains("2٬026"));
+      groupedYear ? "found 2,026" : "clean");
+Check("year is NOT rendered as 2,026", !groupedYear);
 
 var paged = await admin.GetAsync("/Reports/Show?id=orders-summary&page=3");
 Check("a deep page renders", paged.StatusCode == HttpStatusCode.OK, paged.StatusCode.ToString());
@@ -184,8 +186,8 @@ Check("an Admin gets a link from قفلة اليوم to التقارير",
 using (var closeScope = factory.Services.CreateScope())
 {
     var closeDb = closeScope.ServiceProvider.GetRequiredService<HanyOptics.DataAccess.Persistence.HanyOpticsDbContext>();
-    var arEg = System.Globalization.CultureInfo.GetCultureInfo("ar-EG");
-    string Money(decimal v) => (v < 0 ? "− " : "") + Math.Abs(v).ToString(Math.Abs(v) % 1 == 0 ? "N0" : "N2", arEg) + " ج";
+    var numbers = System.Globalization.CultureInfo.InvariantCulture;
+    string Money(decimal v) => (v < 0 ? "− " : "") + Math.Abs(v).ToString(Math.Abs(v) % 1 == 0 ? "N0" : "N2", numbers) + " ج";
 
     var busiest = (await closeDb.Database.SqlQueryRaw<DateTime>(
         "SELECT TOP 1 business_date AS Value FROM dbo.vw_daily_summary ORDER BY income_total DESC").ToListAsync()).FirstOrDefault();

@@ -418,9 +418,9 @@
             const frameInput = document.getElementById('priceFrameInput');
             const f = +frameInput.value || 0;
             const l = +frameInput.dataset.lensPart || 0;
-            const note = l > 0 ? ' (منها ' + l.toLocaleString('ar-EG') + ' ج عدسات)' : '';
+            const note = l > 0 ? ' (منها ' + formatMoney(l) + ' عدسات)' : '';
             document.getElementById('priceNewTotal').textContent =
-                'إجمالي البند بعد التعديل: ' + (f + l).toLocaleString('ar-EG') + ' ج' + note;
+                'إجمالي البند بعد التعديل: ' + formatMoney(f + l) + note;
         }
 
         function closePriceModal() {
@@ -453,7 +453,7 @@
             // it, and an empty required box would make "no change" the hardest option.
             document.getElementById('lensSellPriceInput').value = current;
             document.getElementById('lensOldPriceHint').textContent =
-                'السعر الحالي: ' + current.toLocaleString('ar-EG') + ' ج';
+                'السعر الحالي: ' + formatMoney(current);
 
             document.getElementById('lensNotesInput').value = '';
             document.getElementById('lensModalOverlay').classList.add('show');
@@ -613,7 +613,7 @@
 
             document.getElementById('swapItemLabel').textContent =
                 (compensating ? 'تعيين إطار للبند: ' : 'تغيير إطار البند: ')
-                + itemLabel + ' — السعر الحالي: ' + Number(currentPrice).toLocaleString('ar-EG') + ' ج';
+                + itemLabel + ' — السعر الحالي: ' + formatMoney(currentPrice);
             document.getElementById('swapForm').action = compensating ? ASSIGN_COMPENSATION_FRAME_URL : SWAP_DAMAGED_FRAME_URL;
             document.getElementById('swapItemId').value = itemId;
             document.getElementById('swapNewFrameId').value = '';
@@ -721,7 +721,7 @@
         // looking consequential when it isn't (the SP's 'return' default is a no-op then).
         function openCancelItemModal(itemId, itemLabel, itemTotal, isLastActiveItem, hasFrame) {
             document.getElementById('cancelItemLabel').textContent =
-                'إلغاء البند: ' + itemLabel + ' — ' + Number(itemTotal).toLocaleString('ar-EG') + ' ج';
+                'إلغاء البند: ' + itemLabel + ' — ' + formatMoney(itemTotal);
             document.getElementById('cancelItemId').value = itemId;
             document.getElementById('cancelItemLastWarning').style.display = isLastActiveItem ? '' : 'none';
 
@@ -778,7 +778,7 @@
                          document.getElementById('swapFrameMeta').replaceChildren(
                             metaLine(null, (data.brand || '') + ' ' + (data.modelName || ''), true),
                             metaLine(null, (data.color || '') + ' — ' + (data.size || '')),
-                            metaLine('السعر: ', Number(data.sellPrice || 0).toLocaleString('ar-EG') + ' ج', true),
+                            metaLine('السعر: ', formatMoney(data.sellPrice), true),
                             metaLine('المتاح: ', data.qtyAvailable, true)
                         );
                         resultBox.classList.add('show');

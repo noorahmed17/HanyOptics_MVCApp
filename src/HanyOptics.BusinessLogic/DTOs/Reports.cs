@@ -11,7 +11,7 @@ public enum ReportColumnType
     DateTime,
 
     // Numeric but not a quantity, so it takes no thousands separator - a year rendered
-    // with one reads as "2٬026" rather than 2026.
+    // with one reads as "2,026" rather than 2026.
     Year
 }
 

@@ -58,9 +58,7 @@
         }
         if (lensPerEye) lensPerEye.addEventListener('change', syncPerEye);
 
-        function fmt(n) {
-            return Number(n || 0).toLocaleString('ar-EG') + ' ج';
-        }
+        const fmt = window.formatMoney;
 
         function updateTotal() {
             const f = currentType() === 'LensesReplace' ? 0 : (+framePriceInput.value || 0);

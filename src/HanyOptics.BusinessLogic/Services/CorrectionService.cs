@@ -396,7 +396,7 @@ public class CorrectionService : ICorrectionService
 
         // Piasters only when there are any, so 799.50 and 800 never look the same here.
         if ((key is "amount" or "stated_balance") && value.TryGetDecimal(out var amount))
-            return amount.ToString(amount % 1 == 0 ? "N0" : "N2", ArEg) + " ج";
+            return DisplayNumber.Amount(amount) + " ج";
 
         if ((key is "purchase_date" or "return_date") && value.TryGetDateTime(out var day))
             return day.ToString("d MMM yyyy", ArEg);

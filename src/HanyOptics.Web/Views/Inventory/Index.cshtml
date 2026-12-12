@@ -14,8 +14,6 @@
     var showMoney = User.IsInRole(HanyOptics.BusinessLogic.Auth.Roles.Admin);
     var isAdmin = showMoney;
 
-    var arEg = new CultureInfo("ar-EG");
-
     string Money(decimal n) => HanyOptics.Web.Models.ExpenseDisplay.Money(n);
 
     static string StatusLabel(FrameStatus s) => s switch
@@ -80,11 +78,11 @@
 <div class="stats-grid stats-fit mb-3">
     <div class="stat-card">
         <div class="stat-label">عدد الأصناف</div>
-        <div class="stat-value">@summary.LineCount.ToString("N0", arEg)</div>
+        <div class="stat-value">@HanyOptics.Web.Models.ExpenseDisplay.Count(summary.LineCount)</div>
     </div>
     <div class="stat-card">
         <div class="stat-label">القطع المتاحة</div>
-        <div class="stat-value c-green">@summary.TotalUnitsAvailable.ToString("N0", arEg)</div>
+        <div class="stat-value c-green">@HanyOptics.Web.Models.ExpenseDisplay.Count(summary.TotalUnitsAvailable)</div>
     </div>
     @if (showMoney)
     {
@@ -191,10 +189,10 @@
                             @* A bulk line that has run down to zero is easy to miss when the
                                number is styled the same as a healthy one. *@
                             <td class="fw-bold @(f.QtyAvailable > 0 ? "c-green" : "c-red")" data-label="المتاح">
-                                @f.QtyAvailable.ToString("N0", arEg)
+                                @HanyOptics.Web.Models.ExpenseDisplay.Count(f.QtyAvailable)
                                 @if (f.TrackingType == FrameTrackingType.Bulk)
                                 {
-                                    <span class="text-sm text-muted"> / @f.QtyInitial.ToString("N0", arEg)</span>
+                                    <span class="text-sm text-muted"> / @HanyOptics.Web.Models.ExpenseDisplay.Count(f.QtyInitial)</span>
                                 }
                             </td>
                             <td class="tc-badge" data-label="الحالة"><span class="badge @StatusBadgeClass(f.Status)">@StatusLabel(f.Status)</span></td>

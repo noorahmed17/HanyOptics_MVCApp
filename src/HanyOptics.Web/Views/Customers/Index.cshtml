@@ -97,7 +97,7 @@
                             <div class="cl-name">@(c.Name ?? "بدون اسم")</div>
                             <div class="flex gap-2 mt-1">
                                 <span class="text-sm text-muted">@(c.Phone ?? "—")</span>
-                                <span class="info-chip">@c.OrderCount طلب</span>
+                                <span class="info-chip">@HanyOptics.Web.Models.ExpenseDisplay.Count(c.OrderCount) طلب</span>
                             </div>
                         </a>
                     }
@@ -161,7 +161,7 @@
                     @* Aggregated over every order this customer has placed, not over the
                        recent ones listed below - a long-standing customer's spend and the
                        balance they still owe must not shrink just because the list is short. *@
-                    <div class="detail-row"><span class="detail-label">عدد الطلبات</span><span class="detail-val fw-bold">@Model.Totals.OrderCount.ToString("N0", arEg)</span></div>
+                    <div class="detail-row"><span class="detail-label">عدد الطلبات</span><span class="detail-val fw-bold">@HanyOptics.Web.Models.ExpenseDisplay.Count(Model.Totals.OrderCount)</span></div>
                     <div class="detail-row"><span class="detail-label">إجمالي المشتريات</span><span class="detail-val fw-bold c-blue">@Money(Model.Totals.TotalPurchased)</span></div>
                     <div class="detail-row"><span class="detail-label">إجمالي المدفوع</span><span class="detail-val fw-bold c-green">@Money(Model.Totals.TotalPaid)</span></div>
                     @if (Model.Totals.TotalRemaining > 0)
@@ -175,7 +175,7 @@
                     @if (Model.Totals.OrderCount > Model.RecentOrders.Count)
                     {
                         <span class="text-sm text-muted sub-title-note">
-                            — أحدث @Model.RecentOrders.Count.ToString("N0", arEg) من @Model.Totals.OrderCount.ToString("N0", arEg)
+                            — أحدث @HanyOptics.Web.Models.ExpenseDisplay.Count(Model.RecentOrders.Count) من @HanyOptics.Web.Models.ExpenseDisplay.Count(Model.Totals.OrderCount)
                         </span>
                     }
                 </h4>

@@ -6,9 +6,7 @@
 (function () {
     "use strict";
 
-    var money = function (n) {
-        return Number(n).toLocaleString("ar-EG", { maximumFractionDigits: 2 }) + " ج";
-    };
+    var money = window.formatMoney;
     var round2 = function (n) { return Math.round(n * 100) / 100; };
 
     function openerFields(e, modalId) {
