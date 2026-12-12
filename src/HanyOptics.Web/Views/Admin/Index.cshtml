@@ -25,7 +25,7 @@
         <div class="form-row">
             <div class="form-group">
                 <label>الاسم *</label>
-                <input asp-for="FullName" placeholder="مثال: الاسم الكامل للموظف" autocomplete="off" />
+                <input asp-for="FullName" autocomplete="off" />
                 <span asp-validation-for="FullName" class="field-error"></span>
             </div>
             <div class="form-group">
@@ -59,15 +59,9 @@
                 <option value="false">موظف — الطلبات والعملاء والمخزون وقفلة اليوم</option>
                 <option value="true">أدمن — يضيف إلى ذلك التقارير والأسعار وإنشاء المستخدمين</option>
             </select>
-            @* Spelled out because the difference is money: an admin sees cost prices, item
-               margins and what every colleague sold. *@
-            <div class="form-hint">
-                يرى الأدمن التكلفة وسعر البيع في المخزون، وكل التقارير، ويستطيع إنشاء مستخدمين.
-            </div>
         </div>
 
         <div class="wizard-footer">
-            <span class="text-muted text-sm">يستطيع المستخدم الدخول بهذا البريد وكلمة السر مباشرة.</span>
             <button type="submit" class="btn btn-primary btn-lg"><partial name="_Icon" model='"check"' /> إنشاء المستخدم</button>
         </div>
     </div>

@@ -19,7 +19,7 @@
 <div class="page-header">
     <div>
         <h2>@ViewData["Title"]</h2>
-        <p class="page-subtitle">@(isAdmin ? "تابع حساب كل مورد: ما اشتريته، وما أرجعته، وما دفعته، والمبلغ المستحق عليك." : "سجّل فواتير شركات العدسات ومرتجعاتها والمبالغ المدفوعة لها، وتابع المستحق لكل شركة.")</p>
+        <p class="page-subtitle">@(isAdmin ? "حساب كل مورد: المشتريات والمرتجعات والمدفوعات والمستحق." : "فواتير شركات العدسات ومرتجعاتها ومدفوعاتها والمستحق لكل شركة.")</p>
     </div>
 </div>
 
@@ -144,24 +144,20 @@
                     }
                 }
 
-                <div class="mini-title mini-title-rule mt-3">ماذا تريد أن تسجّل؟</div>
                 <div class="supplier-actions">
                     <button type="button" class="supplier-action tone-invoice" data-modal-open="invoiceModal">
                         <span class="sa-icon"><partial name="_Icon" model='"receipt"' /></span>
                         <span class="sa-title">فاتورة شراء</span>
-                        <span class="sa-desc">بضاعة استلمتها من المورد</span>
                         <span class="sa-effect"><partial name="_Icon" model='"arrow-up"' />المستحق يزيد</span>
                     </button>
                     <button type="button" class="supplier-action tone-return" data-modal-open="returnModal">
                         <span class="sa-icon"><partial name="_Icon" model='"undo"' /></span>
                         <span class="sa-title">مرتجع للمورد</span>
-                        <span class="sa-desc">بضاعة رجّعتها للمورد</span>
                         <span class="sa-effect"><partial name="_Icon" model='"arrow-down"' />المستحق يقل</span>
                     </button>
                     <button type="button" class="supplier-action tone-payment" data-modal-open="paymentModal">
                         <span class="sa-icon"><partial name="_Icon" model='"banknote"' /></span>
                         <span class="sa-title">دفعة للمورد</span>
-                        <span class="sa-desc">مبلغ دفعته للمورد</span>
                         <span class="sa-effect"><partial name="_Icon" model='"arrow-down"' />المستحق يقل</span>
                     </button>
                 </div>
@@ -176,7 +172,7 @@
                         <button type="button" class="modal-close" data-modal-close aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
                     </div>
                     <div class="modal-body">
-                        <p class="form-hint mb-3">سجّل «صافي الفاتورة» بعد الخصم، سواء دفعت ثمنها أم لا. سجّل الفاتورة قبل تسجيل الدفعة.</p>
+                        <p class="form-hint mb-3">اكتب صافي الفاتورة بعد الخصم، ثم سجّلها قبل تسجيل دفعتها.</p>
                         <input type="hidden" name="SupplierId" value="@b.SupplierId" />
                         <div class="form-group">
                             <label for="invAmt">قيمة الفاتورة (ج) *</label>
@@ -216,7 +212,7 @@
                         <button type="button" class="modal-close" data-modal-close aria-label="إغلاق"><partial name="_Icon" model='"close"' /></button>
                     </div>
                     <div class="modal-body">
-                        <p class="form-hint mb-3">سجّل البضاعة التي أعدتها. يقل المستحق دون دفع أي مبلغ.</p>
+                        <p class="form-hint mb-3">يقل المستحق دون دفع أي مبلغ.</p>
                         <input type="hidden" name="SupplierId" value="@b.SupplierId" />
                         <div class="form-group">
                             <label for="retAmt">قيمة المرتجع (ج) *</label>
@@ -282,8 +278,8 @@
                         <div class="form-group" data-show-if="FundingSource=outside">
                             <label>طريقة الدفع</label>
                             <div class="seg">
-                                <label><input type="radio" name="PaymentMethod" value="@PaymentMethods.Cash" checked /><span>نقدًا</span></label>
-                                <label><input type="radio" name="PaymentMethod" value="@PaymentMethods.Visa" /><span>بطاقة</span></label>
+                                <label><input type="radio" name="PaymentMethod" value="@PaymentMethods.Cash" checked /><span>نقدي</span></label>
+                                <label><input type="radio" name="PaymentMethod" value="@PaymentMethods.Visa" /><span>فيزا</span></label>
                             </div>
                         </div>
                         @if (isAdmin)

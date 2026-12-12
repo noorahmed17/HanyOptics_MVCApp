@@ -312,7 +312,7 @@ public class OrderService : IOrderService
         // staging this edit and pressing تأكيد.
         var taken = await _dbContext.Orders.AsNoTracking().AnyAsync(o => o.OrderId != orderId && o.InvoiceNumber == trimmed);
         if (taken)
-            return StagedEditOutcome.Failure("رقم الفاتورة مستخدم من قبل — اختر رقماً آخر");
+            return StagedEditOutcome.Failure("رقم الفاتورة مستخدم من قبل — اختر رقمًا آخر");
 
         // Isolated the same way OrdersController.Isolate() wraps invoice numbers in its own
         // messages: an invoice number mixes digits and letters, both weak/neutral under the
@@ -351,11 +351,11 @@ public class OrderService : IOrderService
             // makes sense while it still has lenses to fit. A إطار فقط item with no frame
             // has nothing left in it - that is a cancellation, not a frame change.
             if (item.ItemType == OrderItemType.FrameOnly)
-                return StagedEditOutcome.Failure("بند «إطار فقط» لا يمكن تحويله لإطار الزبون — ألغِ البند بدلاً من ذلك");
+                return StagedEditOutcome.Failure("بند «إطار فقط» لا يمكن تحويله لإطار العميل — ألغِ البند بدلًا من ذلك");
 
             replacementLabel = string.IsNullOrWhiteSpace(externalFrameNotes)
-                ? "إطار الزبون"
-                : $"إطار الزبون ({externalFrameNotes})";
+                ? "إطار العميل"
+                : $"إطار العميل ({externalFrameNotes})";
         }
         else
         {

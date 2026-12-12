@@ -41,7 +41,8 @@
             </table>
         </div>
         <div class="card-pad card-pad-flush">
-            <div class="form-hint mt-2">للطلبات المسلَّمة فقط، ولبند «إطار فقط». يعود الإطار إلى المخزن، ويُسجَّل المبلغ الذي دُفع أو رُدّ فعلًا في يوم العملية.</div>
+            <div class="form-hint mt-2">للطلبات المسلَّمة ولبند «إطار فقط». يعود الإطار إلى المخزن.</div>
+            <partial name="_InfoTip" model='"يُسجَّل المبلغ الذي دُفع أو رُدّ فعلًا في يوم العملية."' />
         </div>
     </div>
 
@@ -63,8 +64,8 @@
                 <div class="form-group">
                     <label>طريقة رد المبلغ</label>
                     <div class="seg">
-                        <label><input type="radio" name="RefundMethod" value="@PaymentMethods.Cash" checked /><span>نقدًا</span></label>
-                        <label><input type="radio" name="RefundMethod" value="@PaymentMethods.Visa" /><span>بطاقة</span></label>
+                        <label><input type="radio" name="RefundMethod" value="@PaymentMethods.Cash" checked /><span>نقدي</span></label>
+                        <label><input type="radio" name="RefundMethod" value="@PaymentMethods.Visa" /><span>فيزا</span></label>
                     </div>
                 </div>
                 <div class="form-group">
@@ -141,8 +142,8 @@
                 <div class="form-group">
                     <label>طريقة الدفع</label>
                     <div class="seg">
-                        <label><input type="radio" name="PaymentMethod" value="@PaymentMethods.Cash" checked /><span>نقدًا</span></label>
-                        <label><input type="radio" name="PaymentMethod" value="@PaymentMethods.Visa" /><span>بطاقة</span></label>
+                        <label><input type="radio" name="PaymentMethod" value="@PaymentMethods.Cash" checked /><span>نقدي</span></label>
+                        <label><input type="radio" name="PaymentMethod" value="@PaymentMethods.Visa" /><span>فيزا</span></label>
                     </div>
                 </div>
                 <div class="form-group">

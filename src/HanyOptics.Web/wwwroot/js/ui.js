@@ -92,6 +92,31 @@
         });
     });
 
+    // ── (i) notes ────────────────────────────────────────────────────────
+    // A button.info-tip-btn (Views/Shared/_InfoTip.cshtml) shows and hides the note that sits
+    // right after it. One listener on the document, so a note in a window that is loaded
+    // later (the order window) works with no further set-up. It listens while the click is still
+    // travelling down (the third argument), because the windows stop a click from bubbling up
+    // (onclick="event.stopPropagation()") so that a click inside one does not close it.
+    // Escape closes the open ones.
+    document.addEventListener("click", function (e) {
+        var btn = e.target.closest ? e.target.closest(".info-tip-btn") : null;
+        if (!btn) return;
+        var text = btn.parentNode.querySelector(".info-tip-text");
+        if (!text) return;
+        var open = btn.getAttribute("aria-expanded") !== "true";
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        text.hidden = !open;
+    }, true);
+    document.addEventListener("keydown", function (e) {
+        if (e.key !== "Escape") return;
+        document.querySelectorAll(".info-tip-btn[aria-expanded=true]").forEach(function (b) {
+            b.setAttribute("aria-expanded", "false");
+            var text = b.parentNode.querySelector(".info-tip-text");
+            if (text) text.hidden = true;
+        });
+    });
+
     // ── Tabs ─────────────────────────────────────────────────────────────
     // Any block marked data-tabs that holds a [role=tablist] of [role=tab] buttons, each with
     // aria-controls pointing at a [role=tabpanel]. The server renders the first tab selected

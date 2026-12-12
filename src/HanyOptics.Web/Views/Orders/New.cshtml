@@ -8,7 +8,6 @@
 <div class="page-header">
     <div>
         <h2><a class="page-header-title" asp-action="New">طلب جديد</a></h2>
-        <p class="page-subtitle">الخطوة الأولى: بيانات الزبون والفاتورة.</p>
     </div>
     @* Has to POST to Cancel, not just link away. A link leaves the draft sitting in the
        session, so the invoice number and customer details come straight back the next
@@ -42,12 +41,11 @@
                 <label asp-for="Phone">رقم الهاتف</label>
                 <input type="tel" asp-for="Phone" id="phoneInput" placeholder="01XXXXXXXXX" maxlength="11" autocomplete="off" />
                 <span asp-validation-for="Phone" class="field-error"></span>
-                <div class="form-hint">يظهر اسم الزبون تلقائياً إذا كان الرقم مسجلاً من قبل.</div>
+                <div class="form-hint">يظهر الاسم تلقائيًا إن كان الرقم مسجّلًا.</div>
             </div>
             <div class="form-group">
-                <label asp-for="CustomerName">اسم الزبون</label>
-                <input asp-for="CustomerName" id="customerNameInput" placeholder="اسم الزبون (اختياري)" />
-                <div class="form-hint">اختياري، ويمكن تركه فارغاً.</div>
+                <label asp-for="CustomerName">اسم العميل</label>
+                <input asp-for="CustomerName" id="customerNameInput" placeholder="اسم العميل (اختياري)" />
             </div>
         </div>
 
@@ -55,7 +53,7 @@
             <button type="button" class="btn btn-outline" id="walkInBtn" aria-pressed="false">
                 <partial name="_Icon" model='"user"' /> <span>زبون عابر</span> <span class="pressed-mark"><partial name="_Icon" model='"check"' /></span>
             </button>
-            <div class="form-hint">إذا لم يترك الزبون رقماً ولا اسماً، يُسجَّل باسم «زبون عابر».</div>
+            <div class="form-hint">إذا لم يترك العميل رقمًا ولا اسمًا، يُسجَّل باسم «زبون عابر».</div>
         </div>
 
         <div class="form-row">
@@ -63,7 +61,7 @@
                 <label asp-for="InvoiceNumber">رقم الفاتورة <span class="req">*</span></label>
                 <input asp-for="InvoiceNumber" placeholder="مثال: 2026-150" required />
                 <span asp-validation-for="InvoiceNumber" class="field-error"></span>
-                <div class="form-hint">يُكتب يدوياً من دفتر الفواتير.</div>
+                <div class="form-hint">يُكتب يدويًا من دفتر الفواتير.</div>
             </div>
             @* Two real radios under the same name the dropdown posted (DeliveryType = Normal | Immediate),
                so the binding is unchanged and the arrow keys move between them. *@
@@ -91,7 +89,7 @@
                     <option value="@d.DoctorId">د. @d.Name@(string.IsNullOrEmpty(d.Clinic) ? "" : $" — {d.Clinic}")</option>
                 }
             </select>
-            <div class="form-hint">ينطبق على كل بنود الطلب، ويُحفظ على كل بند من بنود هذه الفاتورة.</div>
+            <div class="form-hint">ينطبق على كل بنود الطلب.</div>
         </div>
 
         <div class="wizard-footer">

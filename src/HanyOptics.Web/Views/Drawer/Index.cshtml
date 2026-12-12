@@ -36,7 +36,7 @@
     <div class="stat-card hero">
         <div class="stat-label">الرصيد الحالي في الدرج</div>
         <div class="stat-value num">@ExpenseDisplay.Money(drawer.Balance)</div>
-        <div class="stat-sub">نقدية اليوم بعد احتساب المرتجعات وكل الحركات المسجلة.</div>
+        <div class="stat-sub">نقدية اليوم بعد المرتجعات وكل الحركات.</div>
     </div>
     <div class="stat-card">
         <div class="stat-icon tone-info"><partial name="_Icon" model='"receipt"' /></div>
@@ -122,14 +122,13 @@
             <div class="form-group" data-show-if="EntryType=income|EntryType=expense&FundingSource=outside">
                 <label>طريقة الدفع</label>
                 <div class="seg">
-                    <label><input type="radio" name="PaymentMethod" value="@PaymentMethods.Cash" checked="@IsMethod(PaymentMethods.Cash)" /><span>نقدًا</span></label>
-                    <label><input type="radio" name="PaymentMethod" value="@PaymentMethods.Visa" checked="@IsMethod(PaymentMethods.Visa)" /><span>بطاقة</span></label>
+                    <label><input type="radio" name="PaymentMethod" value="@PaymentMethods.Cash" checked="@IsMethod(PaymentMethods.Cash)" /><span>نقدي</span></label>
+                    <label><input type="radio" name="PaymentMethod" value="@PaymentMethods.Visa" checked="@IsMethod(PaymentMethods.Visa)" /><span>فيزا</span></label>
                 </div>
-                <div class="form-hint" data-show-if="EntryType=income&PaymentMethod=visa">المبلغ بالبطاقة لا يُضاف لنقدية الدرج.</div>
+                <div class="form-hint" data-show-if="EntryType=income&PaymentMethod=visa">المبلغ بالفيزا لا يُضاف لنقدية الدرج.</div>
             </div>
 
             <div class="wizard-footer">
-                <span class="text-muted text-sm">تظهر الحركة فورًا في جدول اليوم وفي رصيد الدرج.</span>
                 <button type="submit" class="btn btn-primary btn-lg"><partial name="_Icon" model='"check"' /> تسجيل</button>
             </div>
         </div>

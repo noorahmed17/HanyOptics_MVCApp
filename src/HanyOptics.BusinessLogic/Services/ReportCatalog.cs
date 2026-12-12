@@ -223,7 +223,7 @@ internal static class ReportCatalog
         {
             Key = "payments-log",
             Title = "سجل الدفعات والمردودات",
-            Description = "كل دفعة واسترداد: متى تمّت، وعلى أي فاتورة، ونقدًا أو بالبطاقة، ومن استلمها.",
+            Description = "كل دفعة واسترداد: متى تمّت، وعلى أي فاتورة، وطريقتها (نقدي أو فيزا)، ومن استلمها.",
             Icon = "🧮",
             Group = ReportGroup.Receivables,
             Sql = """
@@ -376,7 +376,7 @@ internal static class ReportCatalog
         new ReportDefinition
         {
             Key = "top-brands",
-            Title = "أكثر الماركات مبيعاً",
+            Title = "أكثر الماركات مبيعًا",
             Description = "الماركات مرتّبة بالإيراد، لمعرفة ما يُعاد شراؤه وما يُترك.",
             Icon = "🏆",
             Group = ReportGroup.Stock,

@@ -12,7 +12,7 @@
 <div class="page-header">
     <div>
         <h2>الطلبات</h2>
-        <p class="page-subtitle">تعرض هذه الصفحة طلبات آخر 4 أيام فقط. ابحث عن أي طلب أو افتحه لمتابعة حالته ودفعاته.</p>
+        <p class="page-subtitle">طلبات آخر 4 أيام. ابحث عن أي طلب لفتحه.</p>
     </div>
     <a class="btn btn-primary" asp-action="New"><partial name="_Icon" model='"plus"' /> طلب جديد</a>
 </div>
@@ -211,7 +211,7 @@
                             syncCheckboxesWithSelection();
                         })
                         .catch(function () {
-                            tbody.innerHTML = '<tr><td colspan="8" class="empty-state">تعذّر البحث، حاول مرة أخرى</td></tr>';
+                            tbody.innerHTML = '<tr><td colspan="8" class="empty-state">تعذّر البحث، حاول مرة أخرى.</td></tr>';
                         });
                 }, 300);
             });
@@ -547,7 +547,7 @@
             document.getElementById('llEyesGroup').style.display = isSwitch ? 'none' : 'block';
             document.getElementById('llHint').textContent = isSwitch
                 ? 'يُغلق السطر المُرسَل بهذا السبب، ويُفتح سطر جديد للشركة الجديدة للعين المطلوبة نفسها (أو للجهة المذكورة في الكشف إن كان لعين واحدة فقط).'
-                : 'يُفتح سطر جديد في طلبية الشركة، ولا تتغيّر فاتورة الزبون.';
+                : 'يُفتح سطر جديد في طلبية الشركة، ولا تتغيّر فاتورة العميل.';
         }
 
         function closeLensOrderModals() {

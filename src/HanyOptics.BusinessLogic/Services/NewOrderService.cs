@@ -75,7 +75,7 @@ public class NewOrderService : INewOrderService
             return new FrameLookupResult { Found = false, Message = "لا يوجد إطار بهذا الباركود" };
 
         if (frame.Status != FrameStatus.Available || frame.QtyAvailable <= 0)
-            return new FrameLookupResult { Found = false, Message = "الإطار غير متاح حالياً (محجوز أو غير موجود بالمخزون)" };
+            return new FrameLookupResult { Found = false, Message = "الإطار غير متاح حاليًا (محجوز أو غير موجود بالمخزون)" };
 
         return new FrameLookupResult
         {
@@ -166,7 +166,7 @@ public class NewOrderService : INewOrderService
             else if (frame is null)
                 errors[nameof(request.FrameBarcode)] = "لا يوجد إطار بهذا الباركود";
             else if (frame.Status != FrameStatus.Available || frame.QtyAvailable <= 0)
-                errors[nameof(request.FrameBarcode)] = "الإطار غير متاح حالياً (محجوز أو غير موجود بالمخزون)";
+                errors[nameof(request.FrameBarcode)] = "الإطار غير متاح حاليًا (محجوز أو غير موجود بالمخزون)";
 
             if (!request.FrameAgreedPrice.HasValue)
                 errors[nameof(request.FrameAgreedPrice)] = "أدخل السعر المتفق عليه";
@@ -412,7 +412,7 @@ public class NewOrderService : INewOrderService
 
         var validation = await ValidateItemAsync(request);
         if (validation.Blank)
-            return AddItemToOrderOutcome.Failure("أدخل بيانات البند أولاً");
+            return AddItemToOrderOutcome.Failure("أدخل بيانات البند أولًا");
         if (!validation.Valid)
             return AddItemToOrderOutcome.Invalid(validation.FieldErrors);
 

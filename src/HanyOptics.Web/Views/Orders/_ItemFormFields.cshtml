@@ -41,7 +41,7 @@
                 <input type="radio" asp-for="ItemType" value="LensesReplace" />
                 <span class="type-card-body">
                     <span class="type-card-icon"><partial name="_Icon" model='"refresh"' /></span>
-                    <span class="type-card-title">استبدال العدسات — إطار الزبون</span>
+                    <span class="type-card-title">استبدال العدسات — إطار العميل</span>
                 </span>
             </label>
         </div>
@@ -63,23 +63,22 @@
             <div class="frame-error" data-role="frameError"></div>
         </div>
         <div class="form-group">
-            <label>السعر المتفق عليه مع الزبون (ج) <span class="req">*</span></label>
+            <label>السعر المتفق عليه مع العميل (ج) <span class="req">*</span></label>
             <input type="number" asp-for="FrameAgreedPrice" data-role="framePriceInput" min="0" step="0.01" />
             <span asp-validation-for="FrameAgreedPrice" class="field-error"></span>
         </div>
     </div>
 
     <div data-role="extFrameSection" style="display:none">
-        <div class="section-divider"><span>إطار الزبون</span></div>
+        <div class="section-divider"><span>إطار العميل</span></div>
         <button type="button" class="collapsible-btn" data-role="extFrameToggleBtn" aria-expanded="false">
-            <span>وصف إطار الزبون (اختياري)</span><span class="chevron"><partial name="_Icon" model='"chevron-down"' /></span>
+            <span>وصف إطار العميل (اختياري)</span><span class="chevron"><partial name="_Icon" model='"chevron-down"' /></span>
         </button>
         <div class="collapsible-content" data-role="extFrameContent">
             <div class="form-group">
-                <label>وصف إطار الزبون</label>
-                <input asp-for="ExternalFrameNotes" data-role="extFrameInput" placeholder="مثال: إطار أسود أحضره الزبون معه" />
+                <label>وصف إطار العميل</label>
+                <input asp-for="ExternalFrameNotes" data-role="extFrameInput" placeholder="مثال: إطار أسود أحضره العميل معه" />
                 <span asp-validation-for="ExternalFrameNotes" class="field-error"></span>
-                <div class="form-hint">اختياري، فالمهم هنا بيانات العدسات.</div>
             </div>
         </div>
     </div>
@@ -152,7 +151,7 @@
             <div class="lo-card rx-summary-card">
                 <div class="lo-card-head"><span class="lo-card-title">كشف الفاتورة</span></div>
                 <partial name="_RxSummary" model="invoiceRx" />
-                <div class="lo-empty">يأخذ هذا البند كشف الفاتورة نفسه تلقائياً.</div>
+                <div class="lo-empty">يأخذ هذا البند كشف الفاتورة نفسه تلقائيًا.</div>
             </div>
             <input type="checkbox" asp-for="UseOrderPrescription" data-role="sameRx" hidden />
         }
@@ -165,7 +164,7 @@
         {
             @* Edit popup redrawn after a refused save of a frame-only item turned into lenses: the
                figures copied from the invoice were taken out on purpose (see EditDraftItem). *@
-            <div class="form-hint rx-same">خانات الكشف فارغة عمداً؛ سيأخذ البند كشف الفاتورة عند الحفظ.</div>
+            <div class="form-hint rx-same">سيأخذ البند كشف الفاتورة عند الحفظ.</div>
         }
         <div class="form-group">
             <label>نوع النظارة <span class="form-hint" style="display:inline" data-role="lensUseNeed" hidden>(مطلوب عند وجود كشف)</span></label>
@@ -182,7 +181,7 @@
             @* A saved order whose lens items have no prescription yet: it is written once for the
                whole invoice from «كشف الفاتورة» in the order popup, which gives it to every lens
                item. Typed here it would reach the new item only, so there are no boxes. *@
-            <div class="form-hint rx-same">يُكتب الكشف مرة واحدة للفاتورة كلها: أضف البند، ثم اكتبه من «كشف الفاتورة» في نافذة الطلب.</div>
+            <partial name="_InfoTip" model='"يُكتب الكشف مرة واحدة للفاتورة كلها: أضف البند، ثم اكتبه من «كشف الفاتورة» في نافذة الطلب."' />
         }
         else
         {
@@ -190,7 +189,7 @@
             {
                 <div class="form-group" data-role="rxOpenBox">
                     <button type="button" class="btn btn-outline btn-sm" data-role="rxOpenBtn"><partial name="_Icon" model='"plus"' /> إضافة كشف</button>
-                    <div class="form-hint">اختياري، ويمكن إضافة الكشف لاحقاً من تفاصيل الطلب.</div>
+                    <div class="form-hint">اختياري، ويمكن إضافة الكشف لاحقًا من تفاصيل الطلب.</div>
                 </div>
             }
             <div data-role="rxSection" hidden="@(invoiceRx is not null || !rxHasText)">
@@ -231,7 +230,7 @@
                 <option value="left" selected="@(Model.LensEyes == "left")">اليسار فقط</option>
             </select>
             <span asp-validation-for="LensEyes" class="field-error"></span>
-            <div class="form-hint">إذا كان الكشف لعين واحدة فتُحدَّد العين منه. وإذا كان للعينين فاختر العين التي ستُطلب من الشركة، وتظهر الأخرى على أنها من المخزن.</div>
+            <partial name="_InfoTip" model='"إذا كان الكشف لعين واحدة فتُحدَّد العين منه. وإذا كان للعينين فاختر العين التي ستُطلب من الشركة، وتظهر الأخرى على أنها من المخزن."' />
         </div>
         @* No supplier cost box. Nobody at the counter knows what the lab will charge at the
            moment the order is taken, so it was being left blank or guessed - and a guessed

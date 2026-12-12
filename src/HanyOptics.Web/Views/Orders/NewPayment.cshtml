@@ -11,8 +11,7 @@
 
 <div class="page-header">
     <div>
-        <h2><span class="page-header-title disabled" title="أكمل الطلب الحالي أو ألغه أولاً لبدء طلب جديد">طلب جديد</span></h2>
-        <p class="page-subtitle">الخطوة الثالثة: سجّل الدفعة وأكّد الطلب.</p>
+        <h2><span class="page-header-title disabled" title="أكمل الطلب الحالي أو ألغه أولًا لبدء طلب جديد">طلب جديد</span></h2>
     </div>
     <form asp-action="Cancel" method="post" onsubmit="return confirm('سيتم إلغاء هذا الطلب. هل أنت متأكد؟');">
         <button type="submit" class="btn btn-outline">إلغاء</button>
@@ -61,7 +60,7 @@
             <label>طريقة الدفع</label>
             <select asp-for="PaymentMethod">
                 <option value="Cash">نقدي</option>
-                <option value="Visa">فيزا / بطاقة</option>
+                <option value="Visa">فيزا</option>
             </select>
         </div>
 
@@ -69,11 +68,11 @@
             <label>المبلغ المدفوع (ج)</label>
             <input type="number" asp-for="Amount" id="amountInput" min="0" step="0.01" required placeholder="اكتب ٠ إن لم تكن هناك دفعة بعد" />
             <span asp-validation-for="Amount" class="field-error"></span>
-            <div class="form-hint">إجمالي الطلب: @Money(draft.TotalAmount). يُحدَّد نوع الدفعة (عربون أو كاملة) تلقائياً حسب المبلغ المدفوع.</div>
+            <div class="form-hint">يُحدَّد نوع الدفعة (عربون أو كاملة) تلقائيًا حسب المبلغ.</div>
         </div>
 
         <div class="remaining-box">
-            <div class="remaining-label">المتبقي على الزبون</div>
+            <div class="remaining-label">المتبقي على العميل</div>
             <div class="remaining-val" id="remainingVal">٠ ج</div>
         </div>
 

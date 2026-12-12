@@ -308,7 +308,7 @@ if (args.Length >= 2 && args[0] == "--dump")
         Console.WriteLine($"  wrote {name}.html  ({page.Length:N0} bytes)");
     }
 
-    // The popup for an order that still owes money - this is where the كاش/فيزا box lives.
+    // The popup for an order that still owes money - this is where the نقدي/فيزا box lives.
     using (var dumpScope = factory.Services.CreateScope())
     {
         var dumpDb = dumpScope.ServiceProvider
@@ -367,12 +367,12 @@ using (var scope = factory.Services.CreateScope())
     {
         var owed = target.RemainingAmount;
 
-        // The popup itself: كاش/فيزا must be offered on an order that still owes money, and
+        // The popup itself: نقدي/فيزا must be offered on an order that still owes money, and
         // must not be offered on one that is already fully paid.
         var owingHtml = await admin.GetStringAsync($"/Orders/Detail?id={target.OrderId}");
         Check("the popup offers a payment method when money is owed",
               owingHtml.Contains("statusPaymentSection")
-              && owingHtml.Contains("كاش") && owingHtml.Contains("فيزا"));
+              && owingHtml.Contains("statusPaymentMethodGroup") && owingHtml.Contains("نقدي") && owingHtml.Contains("فيزا"));
         Check("it is hidden until تسليم is picked",
               owingHtml.Contains("updateStatusPayment") || owingHtml.Contains("display:none"));
 
@@ -544,7 +544,7 @@ foreach (var (url, marker) in new[]
 }
 
 var expensesForm = await expAdmin.GetStringAsync("/Expenses");
-Check("المصروفات والإيرادات offers نقدًا/بطاقة again",
+Check("المصروفات والإيرادات offers نقدي/فيزا again",
       expensesForm.Contains("طريقة الدفع") && expensesForm.Contains("name=\"PaymentMethod\" value=\"visa\""));
 
 foreach (var url in new[] { "/Drawer", "/Expenses" })

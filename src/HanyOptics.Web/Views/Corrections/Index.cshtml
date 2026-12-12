@@ -137,7 +137,6 @@
                 </div>
                 <button type="submit" class="btn btn-primary">حفظ الطبيب</button>
             </form>
-            <div class="form-hint mt-2">ينطبق على الطلب كله، كما عند تسجيل طلب جديد.</div>
         </div>
 
         <div class="card">
@@ -230,8 +229,8 @@
                     <div class="form-group">
                         <label>طريقة الدفع</label>
                         <div class="seg">
-                            <label><input type="radio" name="newMethod" value="@PaymentMethods.Cash" /><span>نقدًا</span></label>
-                            <label><input type="radio" name="newMethod" value="@PaymentMethods.Visa" /><span>بطاقة</span></label>
+                            <label><input type="radio" name="newMethod" value="@PaymentMethods.Cash" /><span>نقدي</span></label>
+                            <label><input type="radio" name="newMethod" value="@PaymentMethods.Visa" /><span>فيزا</span></label>
                         </div>
                     </div>
                     <div class="form-group">
@@ -240,7 +239,7 @@
                     </div>
                     <div class="form-group">
                         <label for="payReason">سبب التصحيح *</label>
-                        <input id="payReason" name="reason" data-clear maxlength="500" placeholder="مثال: سُجّلت نقدًا وهي بالبطاقة" autocomplete="off" />
+                        <input id="payReason" name="reason" data-clear maxlength="500" placeholder="مثال: سُجّلت نقدًا وهي بالفيزا" autocomplete="off" />
                         <div class="field-error" data-reason-warn hidden>اكتب سبب التصحيح.</div>
                     </div>
                 </div>
@@ -325,7 +324,7 @@ else
                 </div>
                 <div class="wizard-footer">
                     <span class="text-muted text-sm">يُحفظ ما كانت عليه الحركة قبل التعديل في سجل التصحيحات.</span>
-                    <button type="submit" class="btn btn-primary btn-lg">حفظ التعديل</button>
+                    <button type="submit" class="btn btn-primary btn-lg"><partial name="_Icon" model='"check"' /> حفظ التعديل</button>
                 </div>
             </form>
         </div>
@@ -334,7 +333,6 @@ else
     <div class="card">
         <div class="card-header">
             <span class="card-title">المصروفات والإيرادات</span>
-            <span class="text-muted text-sm">عدّل أو ألغِ أي مصروف أو إيراد سُجّل بالخطأ.</span>
         </div>
         <div class="card-body table-scroll">
             @if (entries is null || entries.TotalCount == 0)

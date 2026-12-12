@@ -61,15 +61,15 @@ public static class ExpenseDisplay
     public static (string Css, string Label) Source(ExpenseEntry e)
     {
         if (e.IsIncome)
-            return e.PaymentMethod == PaymentMethods.Visa ? ("badge-visa", "بطاقة") : ("badge-drawer", "الدرج");
+            return e.PaymentMethod == PaymentMethods.Visa ? ("badge-visa", "فيزا") : ("badge-drawer", "الدرج");
 
         if (e.FundingSource == FundingSources.Drawer)
             return ("badge-drawer", "من الدرج");
 
-        return ("badge-outside", e.PaymentMethod == PaymentMethods.Visa ? "من خارج الدرج · بطاقة" : "من خارج الدرج");
+        return ("badge-outside", e.PaymentMethod == PaymentMethods.Visa ? "من خارج الدرج · فيزا" : "من خارج الدرج");
     }
 
-    public static string Method(string method) => method == PaymentMethods.Visa ? "بطاقة" : "نقدًا";
+    public static string Method(string method) => method == PaymentMethods.Visa ? "فيزا" : "نقدي";
 
     public static string PaymentType(string type) => type switch
     {

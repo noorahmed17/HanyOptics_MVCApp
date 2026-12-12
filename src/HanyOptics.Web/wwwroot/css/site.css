@@ -265,7 +265,6 @@ svg { flex-shrink: 0; }
 .page-header-title:hover { text-decoration: underline; }
 .page-header-title.disabled { color: var(--muted-foreground); cursor: not-allowed; }
 .page-header-title.disabled:hover { text-decoration: none; }
-.page-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* ─── 5. BUTTONS ─── */
 .btn {
@@ -279,8 +278,6 @@ svg { flex-shrink: 0; }
 .btn .icon { width: 18px; height: 18px; }
 .btn-primary { background: var(--primary); color: var(--primary-foreground); }
 .btn-primary:hover { background: color-mix(in srgb, var(--primary) 88%, #000); }
-.btn-secondary { background: var(--secondary); color: var(--secondary-foreground); }
-.btn-secondary:hover { background: color-mix(in srgb, var(--secondary) 90%, var(--foreground)); }
 .btn-outline { background: var(--card); color: var(--foreground); border-color: var(--input); }
 .btn-outline:hover { background: var(--muted); }
 .btn-success { background: var(--success); color: #fff; }
@@ -289,8 +286,6 @@ svg { flex-shrink: 0; }
 .btn-danger:hover { background: color-mix(in srgb, var(--danger) 88%, #000); }
 :root[data-theme="dark"] .btn-success,
 :root[data-theme="dark"] .btn-danger { color: var(--background); }
-.btn-ghost { background: transparent; color: var(--muted-foreground); }
-.btn-ghost:hover { background: var(--muted); color: var(--foreground); }
 .btn-outline-danger { background: var(--card); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--input)); }
 .btn-outline-danger:hover { background: var(--danger-soft); }
 .btn-sm { min-height: 34px; padding: 5px 12px; font-size: 13px; gap: 6px; }
@@ -378,7 +373,6 @@ input[type=datetime-local]::-webkit-date-and-time-value {
 .input-group { display: flex; gap: 8px; }
 .input-group input { flex: 1; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
-.form-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
 
 /* The steps of a new order (one bar across the top) and the row of buttons under a form.
    The same layout as before, in the theme's colours. */
@@ -421,7 +415,6 @@ input[type=datetime-local]::-webkit-date-and-time-value {
 .card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .card-title { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
 .card-title .icon { color: var(--primary); }
-.card-subtitle { font-size: 13px; color: var(--muted-foreground); }
 /* .card-body has no padding because it usually holds a full-bleed table; prose and forms
    inside a card use .card-pad (daily close section). */
 .card-body { padding: 0; }
@@ -437,7 +430,6 @@ input[type=datetime-local]::-webkit-date-and-time-value {
     display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px;
 }
 .stat-icon.tone-success { background: var(--success-soft); color: var(--success); }
-.stat-icon.tone-warning { background: var(--warning-soft); color: var(--warning-text); }
 .stat-icon.tone-danger { background: var(--danger-soft); color: var(--danger); }
 .stat-icon.tone-info { background: var(--info-soft); color: var(--info); }
 .stat-label { font-size: 13px; color: var(--muted-foreground); font-weight: 500; margin-bottom: 4px; }
@@ -640,7 +632,6 @@ tr.clickable:hover td, tr.row-link:hover td { background: color-mix(in srgb, var
 }
 .auth-logo { margin-bottom: 24px; }
 .auth-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; text-align: center; }
-.auth-lead { font-size: 13.5px; color: var(--muted-foreground); text-align: center; margin-bottom: 20px; }
 .auth-footer { text-align: center; margin-top: 20px; font-size: 13px; color: var(--muted-foreground); }
 .auth-footer a { color: var(--primary); font-weight: 600; text-decoration: none; }
 .auth-footer a:hover { text-decoration: underline; }
@@ -655,9 +646,9 @@ tr.clickable:hover td, tr.row-link:hover td { background: color-mix(in srgb, var
 .mb-2 { margin-bottom: 8px; } .mb-3 { margin-bottom: 12px; }
 .fw-bold { font-weight: 700; } .text-sm { font-size: 13px; } .text-muted { color: var(--muted-foreground); }
 .empty-state { text-align: center; padding: 40px 20px; color: var(--muted-foreground); }
-/* Colour words used across the pages. Amber is money still owed. */
+/* Colour words used across the pages. */
 .c-green { color: var(--success); } .c-blue { color: var(--info); } .c-purple { color: var(--primary); }
-.c-amber { color: var(--warning-text); } .c-red { color: var(--danger); }
+.c-red { color: var(--danger); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* ─── APP SHELL ON TABLET AND PHONE ─── */
@@ -720,11 +711,9 @@ tr.clickable:hover td, tr.row-link:hover td { background: color-mix(in srgb, var
 .qa-icon .icon { width: 22px; height: 22px; }
 .qa-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .qa-title { font-size: 15px; font-weight: 600; }
-.qa-hint { font-size: 13px; color: var(--muted-foreground); }
 .quick-action.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
 .quick-action.primary:hover { background: color-mix(in srgb, var(--primary) 88%, #000); border-color: transparent; }
 .quick-action.primary .qa-icon { background: color-mix(in srgb, var(--primary-foreground) 16%, transparent); color: var(--primary-foreground); }
-.quick-action.primary .qa-hint { color: color-mix(in srgb, var(--primary-foreground) 80%, transparent); }
 .paid-mark { display: inline-flex; vertical-align: middle; color: var(--success); }
 @media screen and (max-width: 640px) {
     .quick-actions { grid-template-columns: 1fr; gap: 10px; }
@@ -744,7 +733,6 @@ tr.clickable:hover td, tr.row-link:hover td { background: color-mix(in srgb, var
 .card-pad-flush { padding-top: 0; }
 .card-pad-flush-bottom { padding-bottom: 0; }
 .card-note { font-size: 12.5px; color: var(--muted-foreground); }
-.card-header-split { border-top: 1px solid var(--border); }
 .alert-compact { margin-bottom: 0; font-size: 13px; }
 .link-plain { color: inherit; text-decoration: none; }
 .empty-state-sm { padding: 20px; }
@@ -752,39 +740,12 @@ tr.clickable:hover td, tr.row-link:hover td { background: color-mix(in srgb, var
 .log-category { width: auto; min-width: 180px; }
 .table-scroll-flat { max-height: none; }
 
-/* Spells out where the working day starts and ends. Dashed, because it is a statement of
-   the rule rather than a figure read off the data. */
-.daywindow { margin-right: auto; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 7px 12px; font-size: 12px; color: #475569; }
-.daywindow b { color: #1a202c; }
-
-/* Cash vs visa at a glance, before anyone reads a single figure. */
-.splitbar { display: flex; height: 16px; border-radius: 8px; overflow: hidden; margin: 4px 0 10px; }
-.splitbar div { height: 100%; }
-.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: #475569; }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-left: 6px; }
-
-/* A running total that has to add up on screen, so the last row is set apart as the sum. */
-.breakdown { width: 100%; font-size: 13px; }
-.breakdown td { padding: 9px 0; border-bottom: 1px dashed #eef2f7; }
-.breakdown tr:last-child td { border-bottom: none; font-weight: 700; font-size: 14px; padding-top: 12px; border-top: 2px solid #e2e8f0; }
-
-.alerts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-.alert-box { border: 1px solid #e2e8f0; border-radius: 10px; padding: 13px 15px; background: #fff; }
-.alert-box.warn { background: #fffbeb; border-color: #fde68a; }
-.alert-box.info { background: #f8fafc; }
-.alert-title { font-size: 12.5px; font-weight: 700; margin-bottom: 4px; }
-.alert-value { font-size: 19px; font-weight: 700; }
-.alert-desc { font-size: 11.5px; color: #6b7280; margin-top: 3px; }
-
 /* A totals row belongs to the table it sums, so it stays put visually with the header. */
 tfoot td { background: var(--muted); font-weight: 700; border-top: 1px solid var(--border); border-bottom: none; }
 
 /* Rows worth a second look: after midnight, and money going back out. */
 .row-night td { background: color-mix(in srgb, var(--accent) 40%, transparent); }
 .row-refund td { background: color-mix(in srgb, var(--danger-soft) 55%, transparent); }
-
-.badge-night { background: #f3e8ff; color: #6b21a8; }
-.badge-old { background: #f1f5f9; color: #475569; }
 
 /* ─── REPORTS ─── */
 .report-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-bottom: 20px; }
@@ -844,11 +805,6 @@ td.num .sub {
 .section-divider { display: flex; align-items: center; gap: 12px; margin: 22px 0 14px; }
 .section-divider span { font-size: 13px; font-weight: 700; color: var(--secondary-foreground); white-space: nowrap; padding: 3px 12px; background: var(--secondary); border-radius: var(--radius-pill); }
 .section-divider::before, .section-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-
-.cust-found { background: var(--info-soft); border: 1px solid color-mix(in srgb, var(--info) 25%, transparent); border-radius: var(--radius-sm); padding: 10px 14px; margin-top: 6px; display: none; align-items: center; justify-content: space-between; }
-.cust-found.show { display: flex; }
-.cust-name-big { font-size: 14px; font-weight: 700; color: var(--info-soft-foreground); }
-.cust-meta { font-size: 12px; color: var(--muted-foreground); }
 
 /* The frame a barcode lookup found (or did not). The lookup script only toggles .show. */
 .frame-result { background: var(--success-soft); border: 1px solid color-mix(in srgb, var(--success) 30%, transparent); border-radius: var(--radius-sm); padding: 12px 14px; margin-top: 8px; display: none; }
@@ -948,16 +904,13 @@ td.num .sub {
 .modal-title-edit { cursor: pointer; }
 .modal-title-edit .icon { width: 15px; height: 15px; opacity: .55; }
 .invoice-edit-input { width: 150px; min-height: 36px; padding: 4px 8px; }
-.is-danger-text { color: var(--danger); }
 .note-amber { color: var(--warning-text); }
 
 /* Nested windows (a dialog opened over the order window) sit above it. */
 .overlay.overlay-top { z-index: 110; }
 .modal.modal-top { z-index: 111; }
 
-
 /* ─── EXPENSES MODULE (حركة الدرج · المصروفات · الموردون · التصحيحات) ─── */
-
 
 /* The three things that happen at the till, as three big choices. */
 .action-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
@@ -989,7 +942,6 @@ tr.row-cancelled .amount { text-decoration: line-through; }
 .amt-out { color: var(--danger); font-weight: 700; }
 td.actions { white-space: nowrap; text-align: left; }
 td.actions .btn + .btn, td.actions form + form, td.actions .btn + form { margin-right: 4px; }
-.inline-form { display: inline; }
 
 /* Monthly report: one bar per category, scaled to the largest. */
 .cat-bars { display: flex; flex-direction: column; gap: 10px; }
@@ -1006,7 +958,6 @@ td.actions .btn + .btn, td.actions form + form, td.actions .btn + form { margin-
 .supplier-item.selected { border-color: var(--primary); background: var(--accent); }
 .s-type { margin-inline-start: 6px; }
 .sup-name { font-size: 17px; font-weight: 700; }
-.mini-title-rule { border-top: 1px solid var(--border); padding-top: 16px; }
 .s-name { font-size: 13.5px; font-weight: 700; }
 .s-due { font-size: 12px; font-weight: 600; }
 
@@ -1016,13 +967,12 @@ td.actions .btn + .btn, td.actions form + form, td.actions .btn + form { margin-
 .stat-card.due .stat-value { color: var(--danger); }
 .stat-card.settled .stat-value { color: var(--success); }
 
-.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .mini-title { font-size: 13.5px; font-weight: 700; margin-bottom: 4px; }
 .search-bar { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .search-bar .form-group { flex: 1; min-width: 200px; margin-bottom: 0; }
 
 @media (max-width: 900px) {
-    .action-cards, .two-col, .form-row, .master-detail { grid-template-columns: 1fr; }
+    .action-cards, .form-row, .master-detail { grid-template-columns: 1fr; }
     .cat-row { grid-template-columns: 90px 1fr 90px; }
 }
 
@@ -1036,7 +986,6 @@ td.actions .btn + .btn, td.actions form + form, td.actions .btn + form { margin-
 .sa-icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-bottom: 4px; border-radius: var(--radius-sm); background: var(--accent); color: var(--primary); }
 .sa-icon .icon { width: 22px; height: 22px; }
 .sa-title { font-size: 14px; font-weight: 700; color: var(--foreground); }
-.sa-desc { font-size: 12.5px; color: var(--muted-foreground); line-height: 1.5; }
 .sa-effect { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: var(--radius-pill); }
 .sa-effect .icon { width: 12px; height: 12px; }
 /* The colour of each choice: what it does to the amount owed (invoice up = red, the others down = green). */
@@ -1082,7 +1031,6 @@ html[data-theme="dark"] input.combo {
 .report-kpis .stat-card { min-width: 0; }
 .kpi-value { font-size: 21px; white-space: nowrap; display: flex; align-items: baseline; gap: 5px; }
 .kpi-unit { font-size: 14px; font-weight: 600; color: var(--muted-foreground); }
-
 
 /* ─── DAILY CLOSE (قفلة اليوم · التقرير الشهري · مصروفات الشهر) ─── */
 .rep-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 8px; }
@@ -1138,18 +1086,6 @@ table.rec tr.minus td:not(:first-child):not(.z) { color: var(--danger); }
 table.rec tr.total td { font-weight: 700; border-top: 2px solid var(--border); }
 
 /* The cash sum that must land on the drawer figure. */
-table.ledger td { padding: 8px 4px; border-bottom: 1px dashed var(--border); }
-table.ledger td.op { width: 20px; text-align: center; font-weight: 800; color: var(--muted-foreground); }
-table.ledger td:last-child { text-align: left; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
-table.ledger tr.minus td:last-child { color: var(--danger); }
-table.ledger tr.owner td:nth-child(2) { color: var(--primary); font-weight: 600; }
-table.ledger tr.sum td { border-bottom: none; border-top: 2px solid var(--border); font-weight: 700; padding-top: 10px; }
-table.ledger tr.sum td:last-child { font-size: 18px; color: var(--primary); }
-
-.rep-jump { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
-.rep-jump a { font-size: 13px; font-weight: 600; color: var(--secondary-foreground); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-pill); padding: 5px 14px; text-decoration: none; transition: border-color .15s, background-color .15s, color .15s; }
-.rep-jump a:hover { border-color: var(--primary); background: var(--accent); color: var(--accent-foreground); }
-.rep-jump a b { color: var(--muted-foreground); margin-right: 4px; }
 
 /* ---- قفلة اليوم, reorganised: day bar, two cards side by side, the day's records in tabs. ---- */
 .day-bar { display: flex; align-items: center; gap: 10px 24px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
@@ -1235,7 +1171,6 @@ button.tab:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; 
 .mk-income { color: var(--success); } .mk-info { color: var(--info); } .mk-muted { color: var(--muted-foreground); } .mk-bad { color: var(--danger); }
 td .sub { display: block; font-size: 12px; color: var(--muted-foreground); }
 tr.row-link { cursor: pointer; }
-tr.row-hl td { background: var(--accent); }
 .delta-up, .delta-down { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; font-size: 12.5px; }
 .delta-up { color: var(--danger); }
 .delta-down { color: var(--success); }
@@ -1519,7 +1454,6 @@ td.tc-primary > b { white-space: nowrap; }
 .btn .pressed-mark { display: none; }
 .btn[aria-pressed="true"] .pressed-mark { display: inline-flex; }
 
-
 /* ---- طلبية العدسات: header counts, a card per company, the three-step bar, then a
    table whose columns line up from row to row (on a phone: the shared table-cards pattern).
    Page-only classes are lop-*; lo-* belongs to the order popup (and lo-or to this page's
@@ -1603,8 +1537,6 @@ td.tc-primary > b { white-space: nowrap; }
 
 /* ---- «نفس كشف الفاتورة»: the invoice's prescription, locked on a new item. ---- */
 .rx-same { margin-bottom: 10px; }
-.rx-same-check { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--primary); cursor: pointer; min-height: 36px; }
-.rx-same-check input { width: 18px; height: 18px; margin: 0; }
 [data-rx-form].rx-locked input[data-rx] { background: var(--muted); color: var(--muted-foreground); cursor: default; }
 /* A row turned to the + cylinder way (rx-form.js): what happened, and the button to undo it. */
 .rx-note { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; margin-top: 6px; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent); border-radius: var(--radius-sm); background: var(--warning-soft); color: var(--warning-soft-foreground); font-size: 12.5px; }
@@ -1630,8 +1562,7 @@ td.tc-primary > b { white-space: nowrap; }
     .supplier-action { display: grid; grid-template-columns: 44px 1fr auto; column-gap: 12px; row-gap: 0; align-items: center; text-align: right; padding: 12px 14px; }
     .supplier-action .sa-icon { grid-row: 1 / span 2; margin: 0; }
     .supplier-action .sa-title { grid-column: 2; grid-row: 1; }
-    .supplier-action .sa-desc { grid-column: 2; grid-row: 2; }
-    .supplier-action .sa-effect { grid-column: 3; grid-row: 1 / span 2; margin: 0; }
+        .supplier-action .sa-effect { grid-column: 3; grid-row: 1 / span 2; margin: 0; }
 }
 
 /* ─── REPORTS, CORRECTIONS, ADMIN, DOCTORS, ERROR PAGES ─── */
@@ -1659,3 +1590,13 @@ td.tc-primary > b { white-space: nowrap; }
     .report-kpis .kpi-value { font-size: clamp(16px, 5vw, 21px); gap: 4px; }
     .report-kpis .kpi-unit { font-size: 12.5px; }
 }
+
+/* ─── (i) NOTE ─── */
+/* A note behind a small button (Views/Shared/_InfoTip.cshtml, toggled by ui.js). */
+.info-tip { display: block; margin-top: 4px; }
+.info-tip-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; background: transparent; border: 0; border-radius: 999px; color: var(--muted-foreground); cursor: pointer; }
+.info-tip-btn:hover, .info-tip-btn[aria-expanded="true"] { color: var(--primary); background: var(--accent); }
+.info-tip-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.info-tip-btn .icon { width: 17px; height: 17px; }
+.info-tip-text { display: block; margin-top: 6px; padding: 8px 12px; background: var(--muted); border-radius: var(--radius-sm); font-size: 12.5px; line-height: 1.8; color: var(--muted-foreground); font-weight: 400; }
+@media (pointer: coarse) { .info-tip-btn { width: 36px; height: 36px; } }

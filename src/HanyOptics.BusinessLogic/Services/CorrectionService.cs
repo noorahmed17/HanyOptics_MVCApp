@@ -408,8 +408,8 @@ public class CorrectionService : ICorrectionService
         var text = value.ToString();
         return text switch
         {
-            "cash" => "نقدًا",
-            "visa" => "بطاقة",
+            "cash" => "نقدي",
+            "visa" => "فيزا",
             "drawer" => "من الدرج",
             "outside" => "من خارج الدرج",
             "expense" => "مصروف",

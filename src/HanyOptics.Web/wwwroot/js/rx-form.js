@@ -169,7 +169,7 @@
                 }
                 return '';
             }
-            if (p.bad) return 'القيمة المكتوبة غير مفهومة، اكتب رقماً فقط';
+            if (p.bad) return 'القيمة المكتوبة غير مفهومة، اكتب رقمًا فقط';
 
             if (SPH.includes(key)) {
                 if (p.value < -30 || p.value > 30 || !isMultiple(p.value, 4))
@@ -181,7 +181,7 @@
                 if (p.value !== 0 && !p.signed) return 'اكتب الإشارة (+ أو -) قبل الرقم، مثل +0.75 أو -0.50';
             } else if (AXIS.includes(key)) {
                 if (!/^\d+$/.test(clean(box[key].value)) || p.value < 0 || p.value > 180)
-                    return 'يجب أن يكون المحور (AXIS) رقماً صحيحاً بين 0 و180';
+                    return 'يجب أن يكون المحور (AXIS) رقمًا صحيحًا بين 0 و180';
             } else if (key === 'add') {
                 if (p.value < 0.25 || p.value > 4 || !isMultiple(p.value, 4))
                     return 'يجب أن تكون قيمة ADD بين 0.25 و4.00 ومن مضاعفات 0.25';

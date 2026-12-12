@@ -97,7 +97,7 @@ public class OrdersController : Controller
         // re-checks this at commit time, which is what actually closes the race.
         if (await _newOrderService.IsInvoiceNumberTakenAsync(model.InvoiceNumber))
         {
-            ModelState.AddModelError(nameof(model.InvoiceNumber), "رقم الفاتورة مستخدم من قبل — اختر رقماً آخر");
+            ModelState.AddModelError(nameof(model.InvoiceNumber), "رقم الفاتورة مستخدم من قبل — اختر رقمًا آخر");
             return View(model);
         }
 

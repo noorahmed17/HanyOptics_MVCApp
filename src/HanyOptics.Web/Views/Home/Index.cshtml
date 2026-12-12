@@ -29,7 +29,7 @@
 <div class="page-header">
     <div>
         <h2>لوحة التحكم</h2>
-        <p class="page-subtitle">آخر الطلبات المسجّلة، واختصارات إلى أكثر الصفحات استخداماً.</p>
+        <p class="page-subtitle">آخر الطلبات واختصارات الصفحات الأكثر استخدامًا.</p>
     </div>
 </div>
 
@@ -40,21 +40,18 @@
         <span class="qa-icon"><partial name="_Icon" model='"plus"' /></span>
         <span class="qa-text">
             <span class="qa-title">تسجيل طلب جديد</span>
-            <span class="qa-hint">ابدأ فاتورة جديدة لعميل.</span>
         </span>
     </a>
     <a class="quick-action" asp-controller="Orders" asp-action="Index">
         <span class="qa-icon"><partial name="_Icon" model='"orders"' /></span>
         <span class="qa-text">
             <span class="qa-title">كل الطلبات</span>
-            <span class="qa-hint">ابحث في الطلبات وتابع حالتها.</span>
         </span>
     </a>
     <a class="quick-action" asp-controller="Customers" asp-action="Index">
         <span class="qa-icon"><partial name="_Icon" model='"customers"' /></span>
         <span class="qa-text">
             <span class="qa-title">العملاء</span>
-            <span class="qa-hint">بيانات العملاء وطلباتهم.</span>
         </span>
     </a>
 </nav>
@@ -67,7 +64,7 @@
     <div class="card-body">
         @if (!recent.Any())
         {
-            <div class="empty-state">لا توجد طلبات بعد</div>
+            <div class="empty-state">لا توجد طلبات بعد.</div>
         }
         else
         {
