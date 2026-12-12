@@ -9,23 +9,23 @@ namespace HanyOptics.BusinessLogic.Models;
 public class CreateUserRequest
 {
     [Required(ErrorMessage = "أدخل الاسم")]
-    [StringLength(200, ErrorMessage = "الاسم طويل أوي")]
+    [StringLength(200, ErrorMessage = "الاسم طويل جدًا")]
     public string? FullName { get; set; }
 
     // Used as both the login and the business `users`.username, so one person is one row in
     // each store and the two can be matched later.
-    [Required(ErrorMessage = "أدخل الإيميل")]
-    [EmailAddress(ErrorMessage = "الإيميل مش صحيح")]
+    [Required(ErrorMessage = "أدخل البريد الإلكتروني")]
+    [EmailAddress(ErrorMessage = "البريد الإلكتروني غير صحيح")]
     [StringLength(100)]
     public string? Email { get; set; }
 
     [Required(ErrorMessage = "أدخل كلمة السر")]
-    [StringLength(100, MinimumLength = 6, ErrorMessage = "كلمة السر لازم تكون 6 حروف على الأقل")]
+    [StringLength(100, MinimumLength = 6, ErrorMessage = "يجب ألا تقل كلمة السر عن 6 حروف")]
     [DataType(DataType.Password)]
     public string? Password { get; set; }
 
     [Required(ErrorMessage = "أعد كتابة كلمة السر")]
-    [Compare(nameof(Password), ErrorMessage = "كلمتا السر مش متطابقتين")]
+    [Compare(nameof(Password), ErrorMessage = "كلمتا السر غير متطابقتين")]
     [DataType(DataType.Password)]
     public string? ConfirmPassword { get; set; }
 

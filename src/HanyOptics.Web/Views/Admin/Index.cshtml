@@ -5,31 +5,34 @@
 }
 
 <div class="page-header">
-    <h2>🛠️ لوحة الأدمن — المستخدمين</h2>
+    <div>
+        <h2>لوحة الأدمن</h2>
+        <p class="page-subtitle">إنشاء حسابات العاملين وعرض المستخدمين الحاليين.</p>
+    </div>
 </div>
 
 @if (TempData["UserCreated"] is string created)
 {
-    <div class="alert alert-success">✅ @created</div>
+    <div class="alert alert-success"><partial name="_Icon" model='"check-circle"' /><span>@created</span></div>
 }
 
 <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
-<div class="section-divider"><span>➕ إنشاء مستخدم جديد</span></div>
+<div class="section-divider"><span>إنشاء مستخدم جديد</span></div>
 
 <form asp-action="CreateUser" method="post">
     <div class="wizard-content">
         <div class="form-row">
             <div class="form-group">
                 <label>الاسم *</label>
-                <input asp-for="FullName" placeholder="مثال: مهند هاني" autocomplete="off" />
+                <input asp-for="FullName" placeholder="مثال: الاسم الكامل للموظف" autocomplete="off" />
                 <span asp-validation-for="FullName" class="field-error"></span>
             </div>
             <div class="form-group">
-                <label>الإيميل (اسم الدخول) *</label>
+                <label>البريد الإلكتروني (اسم الدخول) *</label>
                 @* Also stored as users.username, so one person is one row in each store and
                    the two can be matched afterwards. *@
-                <input asp-for="Email" type="email" placeholder="مثال: mohanad@hanyoptics.local" autocomplete="off" />
+                <input asp-for="Email" type="email" class="field-ltr" placeholder="name@example.com" autocomplete="off" />
                 <span asp-validation-for="Email" class="field-error"></span>
             </div>
         </div>
@@ -53,38 +56,38 @@
         <div class="form-group">
             <label>الصلاحية</label>
             <select asp-for="IsAdmin">
-                <option value="false">🧑‍💼 موظف — الطلبات والعملاء والمخزون وقفلة اليوم</option>
-                <option value="true">🛠️ أدمن — كمان التقارير والأسعار وإنشاء المستخدمين</option>
+                <option value="false">موظف — الطلبات والعملاء والمخزون وقفلة اليوم</option>
+                <option value="true">أدمن — يضيف إلى ذلك التقارير والأسعار وإنشاء المستخدمين</option>
             </select>
             @* Spelled out because the difference is money: an admin sees cost prices, item
                margins and what every colleague sold. *@
             <div class="form-hint">
-                الأدمن بيشوف التكلفة وسعر البيع في المخزون، وكل التقارير، ويقدر ينشئ مستخدمين.
+                يرى الأدمن التكلفة وسعر البيع في المخزون، وكل التقارير، ويستطيع إنشاء مستخدمين.
             </div>
         </div>
 
         <div class="wizard-footer">
-            <span class="text-muted text-sm">المستخدم هيقدر يدخل بالإيميل وكلمة السر دول على طول.</span>
-            <button type="submit" class="btn btn-primary btn-lg">✔️ إنشاء المستخدم</button>
+            <span class="text-muted text-sm">يستطيع المستخدم الدخول بهذا البريد وكلمة السر مباشرة.</span>
+            <button type="submit" class="btn btn-primary btn-lg"><partial name="_Icon" model='"check"' /> إنشاء المستخدم</button>
         </div>
     </div>
 </form>
 
-<div class="section-divider"><span>👥 المستخدمين الحاليين</span></div>
+<div class="section-divider"><span>المستخدمون الحاليون</span></div>
 
 <div class="card">
     <div class="card-body">
         @if (users.Count == 0)
         {
-            <div class="empty-state">مفيش مستخدمين.</div>
+            <div class="empty-state">لا يوجد مستخدمون.</div>
         }
         else
         {
-            <table>
+            <table class="table-cards">
                 <thead>
                     <tr>
                         <th>الاسم</th>
-                        <th>الإيميل</th>
+                        <th>البريد الإلكتروني</th>
                         <th>الصلاحية</th>
                         <th>الحالة</th>
                     </tr>
@@ -93,19 +96,19 @@
                 @foreach (var u in users)
                 {
                     <tr>
-                        <td><b>@(u.FullName ?? "—")</b></td>
-                        <td><bdi>@u.Email</bdi></td>
-                        <td>
+                        <td class="tc-primary" data-label="الاسم"><b>@(u.FullName ?? "—")</b></td>
+                        <td class="tc-secondary" data-label="البريد الإلكتروني"><bdi>@u.Email</bdi></td>
+                        <td class="tc-badge" data-label="الصلاحية">
                             @if (u.IsAdmin)
                             {
-                                <span class="badge badge-admin">🛠️ أدمن</span>
+                                <span class="badge badge-admin with-icon"><partial name="_Icon" model='"admin"' /> أدمن</span>
                             }
                             else
                             {
-                                <span class="badge badge-user">🧑‍💼 موظف</span>
+                                <span class="badge badge-user with-icon"><partial name="_Icon" model='"user"' /> موظف</span>
                             }
                         </td>
-                        <td>
+                        <td data-label="الحالة">
                             @* An Identity login with no matching business row cannot have its
                                work attributed - the stored procedures stamp that id. *@
                             @if (u.HasBusinessRow)
@@ -114,7 +117,7 @@
                             }
                             else
                             {
-                                <span class="badge badge-cancelled">مفيش صف موظف مرتبط</span>
+                                <span class="badge badge-cancelled">غير مرتبط بسجل موظف</span>
                             }
                         </td>
                     </tr>
@@ -125,6 +128,6 @@
     </div>
 </div>
 
-<p class="text-muted mt-3" style="font-size:12px">
-    الصلاحية بتتقرا من التوكن وقت تسجيل الدخول — لو غيّرت صلاحية حد، لازم يخرج ويدخل تاني عشان تسري.
+<p class="text-muted text-sm mt-3">
+    تُقرأ الصلاحية وقت تسجيل الدخول، فإذا غيّرت صلاحية مستخدم فعليه الخروج ثم الدخول مجددًا لتسري.
 </p>

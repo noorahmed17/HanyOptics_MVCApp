@@ -1,0 +1,29 @@
+@model string
+@*
+    The icon of a report card, picked by the report's key. The emoji kept on each
+    ReportDefinition is not shown: the site draws its icons itself (see _Icon).
+*@
+@{
+    var icon = Model switch
+    {
+        "monthly-profit"   => "coins",
+        "item-profit"      => "tag",
+        "lens-profit"      => "glasses",
+        "staff-sales"      => "user",
+        "outstanding"      => "clock",
+        "payments-log"     => "credit-card",
+        "frame-stock"      => "inventory",
+        "lens-stock"       => "layers",
+        "damage-losses"    => "alert",
+        "top-brands"       => "reports",
+        "orders-summary"   => "orders",
+        "frame-swaps"      => "refresh",
+        "doctors"          => "doctors",
+        "top-customers"    => "customers",
+        "customer-history" => "file-text",
+        "month"            => "calendar",
+        "expenses"         => "receipt",
+        _                  => "file-text"
+    };
+}
+<partial name="_Icon" model="icon" />

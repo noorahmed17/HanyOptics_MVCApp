@@ -37,20 +37,21 @@
 }
 
 <div class="page-header">
-    <h2>@report.Icon @report.Title</h2>
-    <div style="display:flex;gap:8px">
+    <div>
+        <h2>@report.Title</h2>
+        <p class="page-subtitle">@report.Description</p>
+    </div>
+    <div class="page-header-actions">
         @if (Model.TotalRows > 0)
         {
             <a class="btn btn-outline"
                asp-action="Export" asp-route-id="@report.Key"
                asp-route-from="@Model.From?.ToString("yyyy-MM-dd")"
-               asp-route-to="@Model.To?.ToString("yyyy-MM-dd")">⬇️ تصدير Excel</a>
+               asp-route-to="@Model.To?.ToString("yyyy-MM-dd")"><partial name="_Icon" model='"download"' /> تصدير Excel</a>
         }
-        <a class="btn btn-outline" asp-action="Index">→ كل التقارير</a>
+        <a class="btn btn-outline" asp-action="Index"><partial name="_Icon" model='"arrow-right"' /> كل التقارير</a>
     </div>
 </div>
-
-<p class="text-muted mb-3" style="font-size:13px">@report.Description</p>
 
 @if (report.SupportsDateRange)
 {
@@ -99,7 +100,7 @@
             @* Reports that describe this moment have no range to blame, so the message
                must not mention one. *@
             <div class="empty-state">
-                @(report.SupportsDateRange ? "مفيش بيانات في المدى ده." : "مفيش بيانات.")
+                @(report.SupportsDateRange ? "لا توجد بيانات في هذه الفترة." : "لا توجد بيانات.")
             </div>
         }
         else

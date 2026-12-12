@@ -63,7 +63,9 @@ foreach (var key in reports)
     // A page that renders but shows the empty state is not a working report here - every
     // one of these has data, so a table is what proves the query ran and mapped.
     var hasTable = html.Contains("<table");
-    var noEmpty = !html.Contains("مفيش بيانات");
+    // The page is HTML-encoded (Arabic comes out as character references), so it is decoded
+    // first - searching the raw text for Arabic could never find the empty-state message.
+    var noEmpty = !System.Net.WebUtility.HtmlDecode(html).Contains("لا توجد بيانات");
     var noError = !html.Contains("An unhandled exception");
 
     Check($"{key,-18} 200 + table + rows",

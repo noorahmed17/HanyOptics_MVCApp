@@ -7,20 +7,19 @@
     // language alongside every other bit of Arabic on the page.
     var groups = new (ReportGroup Group, string Title, string Hint)[]
     {
-        (ReportGroup.Money,       "💰 فلوس ومبيعات",  "إيه اللي دخل، وإيه اللي كسبناه منه"),
-        (ReportGroup.Receivables, "⏳ مستحقات",       "الفلوس اللي لسه برّه المحل"),
-        (ReportGroup.Stock,       "📦 مخزون",         "الفلوس النايمة في البضاعة"),
-        (ReportGroup.Operations,  "📋 عمليات",        "الطلبات والعملاء والأطباء")
+        (ReportGroup.Money,       "المبيعات والأرباح", "ما دخل المحل وما ربحه منه"),
+        (ReportGroup.Receivables, "المستحقات",        "الأموال التي لم تُحصَّل بعد"),
+        (ReportGroup.Stock,       "المخزون",          "رأس المال المجمَّد في البضاعة"),
+        (ReportGroup.Operations,  "العمليات",         "الطلبات والعملاء والأطباء")
     };
 }
 
 <div class="page-header">
-    <h2>📊 التقارير</h2>
+    <div>
+        <h2>التقارير</h2>
+        <p class="page-subtitle">تُقرأ التقارير من البيانات مباشرة، ولا يتغيّر شيء بفتحها.</p>
+    </div>
 </div>
-
-<p class="text-muted mb-3" style="font-size:13px">
-    كل التقارير بتتقرا من الداتا مباشرة — مفيش حاجة بتتكتب أو بتتعدّل من هنا.
-</p>
 
 @foreach (var (group, title, hint) in groups)
 {
@@ -28,36 +27,36 @@
     if (reports.Count == 0) { continue; }
 
     <div class="section-divider"><span>@title</span></div>
-    <p class="text-muted mb-2" style="font-size:12px">@hint</p>
+    <p class="group-hint">@hint</p>
 
     <div class="report-grid">
         @if (group == ReportGroup.Money)
         {
             <a class="report-card" asp-action="Month">
-                <div class="report-card-icon">📅</div>
+                <div class="report-card-icon"><partial name="_ReportIcon" model='"month"' /></div>
                 <div class="report-card-body">
                     <div class="report-card-title">التقرير الشهري</div>
-                    <div class="report-card-desc">صافي الشهر: كل الإيرادات المحصّلة ناقص كل المصروفات، وصافي كل يوم، ومصادر الإيرادات وأكبر المصروفات.</div>
+                    <div class="report-card-desc">صافي الشهر: كل الإيرادات المحصّلة مطروحًا منها كل المصروفات، وصافي كل يوم، ومصادر الإيرادات وأكبر المصروفات.</div>
                 </div>
             </a>
             <a class="report-card" asp-action="Expenses">
-                <div class="report-card-icon">🧾</div>
+                <div class="report-card-icon"><partial name="_ReportIcon" model='"expenses"' /></div>
                 <div class="report-card-body">
                     <div class="report-card-title">مصروفات الشهر</div>
-                    <div class="report-card-desc">مصروفات المحل حسب النوع ومصدر المبلغ، مقارنة بالشهر اللي قبله، والمدفوع للموردين.</div>
+                    <div class="report-card-desc">مصروفات المحل حسب النوع ومصدر المبلغ، مقارنةً بالشهر السابق، مع المدفوع للموردين.</div>
                 </div>
             </a>
         }
         @foreach (var report in reports)
         {
             <a class="report-card" asp-action="Show" asp-route-id="@report.Key">
-                <div class="report-card-icon">@report.Icon</div>
+                <div class="report-card-icon"><partial name="_ReportIcon" model="report.Key" /></div>
                 <div class="report-card-body">
                     <div class="report-card-title">@report.Title</div>
                     <div class="report-card-desc">@report.Description</div>
                     @if (!report.SupportsDateRange)
                     {
-                        <div class="report-card-tag">الوضع الحالي — مش بفترة</div>
+                        <div class="report-card-tag">الوضع الحالي، دون فترة زمنية</div>
                     }
                 </div>
             </a>

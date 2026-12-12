@@ -60,7 +60,7 @@ public class UserAdminService : IUserAdminService
             return CreateUserOutcome.Failure("أدخل الاسم");
 
         if (string.IsNullOrWhiteSpace(request.Email))
-            return CreateUserOutcome.Failure("أدخل الإيميل");
+            return CreateUserOutcome.Failure("أدخل البريد الإلكتروني");
 
         if (string.IsNullOrWhiteSpace(request.Password))
             return CreateUserOutcome.Failure("أدخل كلمة السر");
@@ -69,7 +69,7 @@ public class UserAdminService : IUserAdminService
         var fullName = request.FullName.Trim();
 
         if (await _userManager.FindByEmailAsync(email) is not null)
-            return CreateUserOutcome.Failure("فيه حساب بالإيميل ده بالفعل");
+            return CreateUserOutcome.Failure("يوجد حساب بهذا البريد الإلكتروني بالفعل");
 
         // Order matters. The business `users` row goes in first so its IDENTITY-generated
         // user_id can be reused verbatim as the Identity primary key. That one shared id is
