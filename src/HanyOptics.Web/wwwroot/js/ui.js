@@ -116,7 +116,7 @@ window.formatMoney = function (value) {
         }
 
         menuButton.addEventListener("click", function () { setOpen(!isOpen(), false); });
-        overlay.addEventListener("click", function () { setOpen(false, false); });
+        overlay.addEventListener("click", function () { setOpen(false, true); });
         closeButton.addEventListener("click", function () { setOpen(false, true); });
         sidebar.addEventListener("click", function (e) {
             if (isOpen() && e.target.closest("a[href]")) setOpen(false, false);
