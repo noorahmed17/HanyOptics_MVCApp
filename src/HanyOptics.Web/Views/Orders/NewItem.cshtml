@@ -60,11 +60,6 @@
     <form asp-action="NewItem" method="post" id="itemForm">
         <input type="hidden" asp-for="DoctorId" />
 
-        <div class="form-group">
-            <label>اسم العميل على الفاتورة</label>
-            <input asp-for="CustomerNameOnInvoice" placeholder="الاسم الذي سيُطبع على الفاتورة" />
-        </div>
-
         <partial name="_ItemFormFields" model="Model" />
 
         <div class="wizard-footer">
@@ -84,11 +79,16 @@
 <aside class="order-summary@(summaryFolded ? " is-folded" : "")" id="orderSummary" aria-label="ملخص الطلب">
     <dl class="summary-info">
         <div class="summary-row"><dt><partial name="_Icon" model='"file-text"' /> رقم الفاتورة</dt><dd><bdi>@draft.InvoiceNumber</bdi></dd></div>
-        @if (!string.IsNullOrWhiteSpace(draft.CustomerName))
+        @if (!string.IsNullOrWhiteSpace(draft.InvoiceNameShown))
         {
-            <div class="summary-row"><dt><partial name="_Icon" model='"user"' /> العميل</dt><dd>@draft.CustomerName</dd></div>
+            <div class="summary-row"><dt><partial name="_Icon" model='"user"' /> الاسم على الفاتورة</dt><dd>@draft.InvoiceNameShown</dd></div>
         }
-        @if (!string.IsNullOrWhiteSpace(draft.Phone))
+        @* The registered name only when it adds something: it is hidden when it is the invoice name too. *@
+        @if (!draft.IsWalkIn && !string.IsNullOrWhiteSpace(draft.CustomerName) && draft.CustomerName != draft.InvoiceNameShown)
+        {
+            <div class="summary-row"><dt><partial name="_Icon" model='"user"' /> صاحب الرقم</dt><dd>@draft.CustomerName</dd></div>
+        }
+        @if (!draft.IsWalkIn && !string.IsNullOrWhiteSpace(draft.Phone))
         {
             <div class="summary-row"><dt><partial name="_Icon" model='"phone"' /> الهاتف</dt><dd><bdi>@draft.Phone</bdi></dd></div>
         }

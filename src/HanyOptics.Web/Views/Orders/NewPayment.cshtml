@@ -23,13 +23,18 @@
 <div class="wizard-content">
     <div class="order-chips">
         <span class="info-chip"><partial name="_Icon" model='"file-text"' /> <bdi>@draft.InvoiceNumber</bdi></span>
-        @if (!string.IsNullOrWhiteSpace(draft.Phone))
+        @if (!string.IsNullOrWhiteSpace(draft.InvoiceNameShown))
         {
-            <span class="info-chip"><partial name="_Icon" model='"phone"' /> @draft.Phone</span>
+            <span class="info-chip"><partial name="_Icon" model='"user"' /> الاسم على الفاتورة: @draft.InvoiceNameShown</span>
         }
-        @if (!string.IsNullOrWhiteSpace(draft.CustomerName))
+        @* The registered name only when it adds something: it is hidden when it is the invoice name too. *@
+        @if (!draft.IsWalkIn && !string.IsNullOrWhiteSpace(draft.CustomerName) && draft.CustomerName != draft.InvoiceNameShown)
         {
-            <span class="info-chip"><partial name="_Icon" model='"user"' /> @draft.CustomerName</span>
+            <span class="info-chip"><partial name="_Icon" model='"user"' /> صاحب الرقم: @draft.CustomerName</span>
+        }
+        @if (!draft.IsWalkIn && !string.IsNullOrWhiteSpace(draft.Phone))
+        {
+            <span class="info-chip"><partial name="_Icon" model='"phone"' /> <bdi>@draft.Phone</bdi></span>
         }
         <span class="info-chip"><partial name="_Icon" model='"inventory"' /> @draft.Items.Count بند</span>
     </div>

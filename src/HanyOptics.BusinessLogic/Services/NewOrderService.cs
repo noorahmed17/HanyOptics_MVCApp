@@ -43,18 +43,24 @@ public class NewOrderService : INewOrderService
         // Looked up in the stored spelling, so "0101 234 5678" finds 01012345678.
         var normalized = EgyptianMobile.Normalize(phone);
         if (normalized is null)
-            return new CustomerLookupResult { Found = false };
+            return new CustomerLookupResult { Found = false, Valid = false };
+
+        // The walk-in number is not a registered customer: never hand back «زبون عابر» as
+        // a name to auto-fill (step 1 refuses this number in phone mode anyway).
+        if (WalkInCustomer.IsWalkInPhone(normalized))
+            return new CustomerLookupResult { Found = false, Valid = false };
 
         var customer = await _dbContext.Customers
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.Phone == normalized);
 
         if (customer is null)
-            return new CustomerLookupResult { Found = false };
+            return new CustomerLookupResult { Found = false, Valid = true };
 
         return new CustomerLookupResult
         {
             Found = true,
+            Valid = true,
             CustomerId = customer.CustomerId,
             Name = customer.Name,
             Phone = customer.Phone,
@@ -452,8 +458,9 @@ public class NewOrderService : INewOrderService
 
         // orders.customer_name is the name printed on THIS invoice, not the customer's own
         // name - a phone number can belong to one customer whose orders are each for a
-        // different named person. Falls back to the customer's own name only if the
-        // invoice-name field was somehow left blank.
+        // different named person. A blank invoice name falls back to the customer's own name,
+        // which is the normal path for a walk-in with no name typed (the customer is then
+        // «زبون عابر»).
         var nameOnInvoice = string.IsNullOrWhiteSpace(draft.CustomerNameOnInvoice)
             ? customer.Name
             : draft.CustomerNameOnInvoice;
@@ -613,6 +620,8 @@ public class NewOrderService : INewOrderService
         // existing row. With no phone there's nothing dependable to match on - names repeat
         // and get misspelled - so a name-only customer always gets a fresh row rather than
         // risking silently attaching this order to an unrelated person with the same name.
+        // The wizard no longer produces one (no phone means walk-in, whose name goes on the
+        // invoice only); this stays as the safe behaviour for any other caller.
         var customer = string.IsNullOrWhiteSpace(phone)
             ? null
             : await _dbContext.Customers.FirstOrDefaultAsync(c => c.Phone == phone);
@@ -630,7 +639,10 @@ public class NewOrderService : INewOrderService
             return (customer, true);
         }
 
-        if (!string.IsNullOrWhiteSpace(name) && name != customer.Name)
+        // Never rename the shared walk-in row: this EF update bypasses the walk-in protection
+        // in sp_update_customer, and every other walk-in order points at this row.
+        if (!string.IsNullOrWhiteSpace(name) && name != customer.Name
+            && !WalkInCustomer.IsWalkInPhone(customer.Phone))
         {
             customer.Name = name;
             await _dbContext.SaveChangesAsync();

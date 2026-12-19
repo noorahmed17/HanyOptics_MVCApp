@@ -68,6 +68,7 @@ public class OrdersController : Controller
         {
             Phone = draft.Phone,
             CustomerName = draft.CustomerName,
+            CustomerNameOnInvoice = draft.CustomerNameOnInvoice,
             IsWalkIn = draft.IsWalkIn,
             InvoiceNumber = draft.InvoiceNumber,
             DeliveryType = draft.DeliveryType,
@@ -103,8 +104,17 @@ public class OrdersController : Controller
 
         // Keep any items already entered if the user stepped back to edit the customer.
         var draft = _drafts.Get() ?? new OrderDraft();
-        draft.Phone = model.Phone;
-        draft.CustomerName = model.CustomerName;
+        // A walk-in keeps no phone or registered name: the hidden fields can still hold what
+        // was typed before switching to «زبون عابر», and the step 2/3 summaries display the draft.
+        // All three are trimmed here, where the draft is written, so the summaries and the
+        // «رجوع» comparison never see a stray trailing space.
+        draft.Phone = model.IsWalkIn ? null : CleanText(model.Phone);
+        draft.CustomerName = model.IsWalkIn ? null : CleanText(model.CustomerName);
+        // Kept separate from draft.CustomerName - that field belongs to the customer record
+        // (see OrderDraft), and the invoice name must never overwrite it. Blank is null in
+        // both modes: CreateOrderAsync then falls back to the customer's name, which for a
+        // walk-in is «زبون عابر».
+        draft.CustomerNameOnInvoice = CleanText(model.CustomerNameOnInvoice);
         draft.IsWalkIn = model.IsWalkIn;
         draft.InvoiceNumber = model.InvoiceNumber;
         draft.DeliveryType = model.DeliveryType;
@@ -124,17 +134,7 @@ public class OrdersController : Controller
 
         await PrepareItemStepAsync(draft);
 
-        var request = new NewOrderItemRequest
-        {
-            DoctorId = draft.DoctorId,
-            // Defaults to the customer's own name the first time step 2 is reached, but
-            // once the counter has typed something here it must not be re-derived from
-            // CustomerName on a later visit - it's a value in its own right from then on.
-            // A walk-in starts empty instead: "زبون عابر" is never the name wanted on the
-            // invoice, and a box left empty is still saved as زبون عابر (CreateOrderAsync).
-            CustomerNameOnInvoice = draft.CustomerNameOnInvoice
-        ?? (draft.IsWalkIn || WalkInCustomer.IsWalkInPhone(draft.Phone) ? null : draft.CustomerName)
-        };
+        var request = new NewOrderItemRequest { DoctorId = draft.DoctorId };
 
         // A new item takes the invoice's prescription (the form shows it as figures, locked).
         if (ViewBag.OrderRx is PrescriptionInput invoiceRx)
@@ -179,11 +179,6 @@ public class OrdersController : Controller
         var draft = _drafts.Get();
         if (draft is null)
             return RedirectToAction(nameof(New));
-
-        // The invoice name is edited on this step, so keep it on the draft either way.
-        // Kept separate from draft.CustomerName - that field belongs to the customer
-        // record (see OrderDraft), and this step must never overwrite it.
-        draft.CustomerNameOnInvoice = model.CustomerNameOnInvoice;
 
         // «نفس كشف الفاتورة»: the figures come from the draft, never from what was posted.
         if (!ApplyInvoicePrescription(model, PrescriptionInput.OfInvoice(draft.Items)))

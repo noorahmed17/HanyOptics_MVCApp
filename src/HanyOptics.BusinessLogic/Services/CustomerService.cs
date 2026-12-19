@@ -67,7 +67,7 @@ public class CustomerService : ICustomerService
         if (normalizedPhone is null)
             return CreateOutcome.Failure(EgyptianMobile.InvalidMessage);
         if (WalkInCustomer.IsWalkInPhone(normalizedPhone))
-            return CreateOutcome.Failure("هذا الرقم مخصص لـ«زبون عابر». أدخل رقم العميل الحقيقي.");
+            return CreateOutcome.Failure(WalkInCustomer.ReservedPhoneMessage);
 
         try
         {

@@ -18,13 +18,23 @@ public class OrderDraft
     // number belongs to one customer, but that customer's orders can each be for a
     // different named person (a family member, someone they're buying for), and typing
     // that person's name on this particular invoice must not rename the customer.
+    // Null for a walk-in (Phone too): step 1 clears both, so the summaries never show them.
     public string? CustomerName { get; set; }
 
-    // The name printed on this specific invoice (orders.customer_name). Defaults to
-    // CustomerName when the wizard reaches step 2, but edited independently from then on.
+    // The name printed on this specific invoice (orders.customer_name), set on step 1. In
+    // phone mode it starts out as CustomerName and can then differ from it; for a walk-in
+    // it is the only name there is. Null means "not typed" - see InvoiceNameShown.
     public string? CustomerNameOnInvoice { get; set; }
 
     public bool IsWalkIn { get; set; }
+
+    // The name that will be printed on the invoice, for the step 2/3 summaries. Mirrors what
+    // CreateOrderAsync saves: the typed invoice name, else «زبون عابر» for a walk-in, else the
+    // customer's own name.
+    public string? InvoiceNameShown =>
+        !string.IsNullOrWhiteSpace(CustomerNameOnInvoice) ? CustomerNameOnInvoice
+        : IsWalkIn ? WalkInCustomer.Name
+        : CustomerName;
 
     public string InvoiceNumber { get; set; } = string.Empty;
     public DeliveryType DeliveryType { get; set; } = DeliveryType.Normal;
