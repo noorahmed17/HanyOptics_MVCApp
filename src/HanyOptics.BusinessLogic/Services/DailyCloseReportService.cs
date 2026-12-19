@@ -9,6 +9,12 @@ namespace HanyOptics.BusinessLogic.Services;
 
 public class DailyCloseReportService : IDailyCloseReportService
 {
+    // How many months the «الشهر» dropdown offers (and the oldest month a URL may open).
+    // This is the only place to change it.
+    private const int MonthsShown = 12;
+
+    private static int MonthKey(int year, int month) => year * 12 + month;
+
     private readonly HanyOpticsDbContext _dbContext;
     private readonly IDailyCloseService _dailyClose;
     private readonly IExpenseService _expenses;
@@ -137,9 +143,16 @@ public class DailyCloseReportService : IDailyCloseReportService
     }
 
     // A month runs from its 1st to its last day - or to today, while it is still going.
+    // A month outside the last MonthsShown months (or in the future) opens the current month,
+    // so the page never shows a month the dropdown cannot select.
     private static (ReportMonth Month, DateOnly From, DateOnly To, bool IsCurrent) Window(ReportMonth? month, DateOnly current)
     {
-        var m = month ?? new ReportMonth(current.Year, current.Month);
+        var currentKey = MonthKey(current.Year, current.Month);
+        var m = month is not null
+                && MonthKey(month.Year, month.Month) is var key
+                && key <= currentKey && key >= currentKey - (MonthsShown - 1)
+            ? month
+            : new ReportMonth(current.Year, current.Month);
         var from = new DateOnly(m.Year, m.Month, 1);
         var last = new DateOnly(m.Year, m.Month, DateTime.DaysInMonth(m.Year, m.Month));
         var isCurrent = m.Year == current.Year && m.Month == current.Month;
@@ -161,12 +174,16 @@ public class DailyCloseReportService : IDailyCloseReportService
             },
             DateParam("@from", from), DateParam("@to", to));
 
-    // Every month with activity, newest first, plus the current one.
+    // The months offered in the dropdown: the last MonthsShown business months ending at the
+    // current one, newest first. The current month is always there; of the others, only those
+    // with activity. A rolling window, not a calendar year.
     private static async Task<IReadOnlyList<ReportMonth>> ReadMonthsAsync(SqlConnection connection, DateOnly current)
     {
+        var currentKey = MonthKey(current.Year, current.Month);
         var months = await QueryAsync(connection,
-            "SELECT [year], [month] FROM dbo.vw_monthly_summary;",
-            r => new ReportMonth(r.GetInt32(0), r.GetInt32(1)));
+            "SELECT [year], [month] FROM dbo.vw_monthly_summary WHERE [year] * 12 + [month] BETWEEN @firstKey AND @lastKey;",
+            r => new ReportMonth(r.GetInt32(0), r.GetInt32(1)),
+            new SqlParameter("@firstKey", currentKey - (MonthsShown - 1)), new SqlParameter("@lastKey", currentKey));
         return months.Append(new ReportMonth(current.Year, current.Month))
             .Distinct()
             .OrderByDescending(x => x.Year).ThenByDescending(x => x.Month)
