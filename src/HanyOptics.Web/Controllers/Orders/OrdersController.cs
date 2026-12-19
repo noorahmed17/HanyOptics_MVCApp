@@ -104,8 +104,10 @@ public class OrdersController : Controller
 
         // Keep any items already entered if the user stepped back to edit the customer.
         var draft = _drafts.Get() ?? new OrderDraft();
-        draft.Phone = model.Phone;
-        draft.CustomerName = model.CustomerName;
+        // A walk-in keeps no phone or registered name: the hidden fields can still hold what
+        // was typed before switching to «زبون عابر», and the step 2/3 summaries display the draft.
+        draft.Phone = model.IsWalkIn ? null : model.Phone;
+        draft.CustomerName = model.IsWalkIn ? null : model.CustomerName;
         // Kept separate from draft.CustomerName - that field belongs to the customer record
         // (see OrderDraft), and the invoice name must never overwrite it. Blank is null in
         // both modes: CreateOrderAsync then falls back to the customer's name, which for a

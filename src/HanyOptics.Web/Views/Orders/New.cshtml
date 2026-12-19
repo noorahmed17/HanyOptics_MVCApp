@@ -131,7 +131,6 @@
 @section Scripts {
     <script>
         (function () {
-            const walkInRadio = document.getElementById('IsWalkIn_True');
             const phoneFields = document.getElementById('phoneFields');
             const phoneInput = document.getElementById('phoneInput');
             const phoneHint = document.getElementById('phoneHint');
@@ -154,7 +153,9 @@
             // never clobber text the user typed themselves.
             let lastAutoFilled = nameInput.value;
 
-            const isWalkIn = () => walkInRadio.checked;
+            // Read from the phone radio so that "neither checked" means walk-in, the same as the
+            // server's default (IsWalkIn = true) when nothing is posted.
+            const isWalkIn = () => !document.getElementById('IsWalkIn_False').checked;
 
             // What the invoice box holds while nobody has edited it: the registered name in
             // phone mode, nothing for a walk-in.

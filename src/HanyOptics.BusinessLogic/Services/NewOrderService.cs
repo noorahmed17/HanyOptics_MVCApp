@@ -452,8 +452,9 @@ public class NewOrderService : INewOrderService
 
         // orders.customer_name is the name printed on THIS invoice, not the customer's own
         // name - a phone number can belong to one customer whose orders are each for a
-        // different named person. Falls back to the customer's own name only if the
-        // invoice-name field was somehow left blank.
+        // different named person. A blank invoice name falls back to the customer's own name,
+        // which is the normal path for a walk-in with no name typed (the customer is then
+        // «زبون عابر»).
         var nameOnInvoice = string.IsNullOrWhiteSpace(draft.CustomerNameOnInvoice)
             ? customer.Name
             : draft.CustomerNameOnInvoice;
@@ -613,6 +614,8 @@ public class NewOrderService : INewOrderService
         // existing row. With no phone there's nothing dependable to match on - names repeat
         // and get misspelled - so a name-only customer always gets a fresh row rather than
         // risking silently attaching this order to an unrelated person with the same name.
+        // The wizard no longer produces one (no phone means walk-in, whose name goes on the
+        // invoice only); this stays as the safe behaviour for any other caller.
         var customer = string.IsNullOrWhiteSpace(phone)
             ? null
             : await _dbContext.Customers.FirstOrDefaultAsync(c => c.Phone == phone);
