@@ -5,21 +5,33 @@ namespace HanyOptics.BusinessLogic.Models;
 
 public class NewOrderCustomerRequest : IValidatableObject
 {
-    // Optional: a customer may be identified by phone, by name, or by neither - in the
-    // last case the user has to tick "زبون عابر" (see IsWalkIn).
+    // A registered customer is identified by phone alone (required unless IsWalkIn). A
+    // customer who leaves no number is a walk-in, whatever name they give: that name goes
+    // on the invoice only (CustomerNameOnInvoice) and never creates a customer row.
     [Display(Name = "رقم الهاتف")]
     public string? Phone { get; set; }
 
     // Pre-filled from the phone lookup if the customer already exists; otherwise
     // whatever the user types is used to create a new customer (optional either way).
-    [Display(Name = "اسم العميل")]
+    // Ignored for a walk-in - the service substitutes the standing identity.
+    [Display(Name = "اسم العميل المسجَّل")]
     public string? CustomerName { get; set; }
 
-    // A one-off customer who gave neither phone nor name. The service substitutes the
-    // standing placeholder identity (WalkInPhone/WalkInName) so these orders all collapse
-    // onto a single "زبون عابر" customer row instead of littering the table.
+    // The name printed on this invoice (orders.customer_name). In phone mode it starts out
+    // as CustomerName and can then be changed freely (the glasses may be for someone else);
+    // for a walk-in it is the only name there is. Blank is saved as null, and the service
+    // then falls back to the customer's own name - "زبون عابر" for a walk-in.
+    [Display(Name = "اسم العميل على الفاتورة")]
+    public string? CustomerNameOnInvoice { get; set; }
+
+    // A one-off customer with no phone number. The service substitutes the standing
+    // placeholder identity (WalkInPhone/WalkInName) so these orders all collapse onto a
+    // single "زبون عابر" customer row instead of littering the table.
+    //
+    // Which customer type step 1 opens on. true = «زبون عابر», false = «عميل برقم هاتف».
+    // This is the only line to change to switch the default.
     [Display(Name = "زبون عابر")]
-    public bool IsWalkIn { get; set; }
+    public bool IsWalkIn { get; set; } = true;
 
     [Required(ErrorMessage = "رقم الفاتورة مطلوب")]
     [Display(Name = "رقم الفاتورة")]
@@ -33,8 +45,8 @@ public class NewOrderCustomerRequest : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (!IsWalkIn && string.IsNullOrWhiteSpace(Phone) && string.IsNullOrWhiteSpace(CustomerName))
-            yield return new ValidationResult(WalkInCustomer.MissingIdentityMessage, new[] { nameof(Phone) });
+        if (!IsWalkIn && string.IsNullOrWhiteSpace(Phone))
+            yield return new ValidationResult(WalkInCustomer.MissingPhoneMessage, new[] { nameof(Phone) });
 
         if (!IsWalkIn && !string.IsNullOrWhiteSpace(Phone) && EgyptianMobile.Normalize(Phone) is null)
             yield return new ValidationResult(EgyptianMobile.InvalidMessage, new[] { nameof(Phone) });

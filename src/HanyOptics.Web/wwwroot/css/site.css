@@ -1382,6 +1382,14 @@ td.tc-primary > b { white-space: nowrap; }
 .seg.seg-full label { flex: 1 1 0; min-width: 0; }
 .seg.seg-full span { padding: 10px 12px; min-height: 44px; display: flex; align-items: center; justify-content: center; text-align: center; white-space: normal; line-height: 1.4; border-radius: var(--radius-sm); }
 
+/* Step 1: the two sections (customer / invoice) and the invoice-name panel. The panel is set apart
+   because it is the one field that may differ from the customer's own record. */
+.form-section-title { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+.form-divider { border: 0; border-top: 1px solid var(--border); margin: 20px 0; }
+.invoice-name-box { background: var(--muted); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 16px; }
+.invoice-name-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.invoice-name-head label { margin: 0; }
+
 /* Step 2: the form beside a sticky summary of the order so far. The summary comes second in the
    markup, so in this right-to-left page it sits on the left; under 1024px it moves above the form. */
 .order-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }

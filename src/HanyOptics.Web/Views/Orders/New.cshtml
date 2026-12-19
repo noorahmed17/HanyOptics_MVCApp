@@ -34,32 +34,61 @@
     }
 
     <form asp-action="New" method="post" id="step1Form">
-        <input type="hidden" asp-for="IsWalkIn" id="isWalkInInput" />
+        <h3 class="form-section-title">بيانات العميل</h3>
 
-        <div class="form-row">
-            <div class="form-group">
-                <label asp-for="Phone">رقم الهاتف</label>
-                <input type="tel" asp-for="Phone" id="phoneInput" placeholder="01XXXXXXXXX" maxlength="11" autocomplete="off" />
-                <span asp-validation-for="Phone" class="field-error"></span>
-                <div class="form-hint">يظهر الاسم تلقائيًا إن كان الرقم مسجّلًا.</div>
-            </div>
-            <div class="form-group">
-                <label asp-for="CustomerName">اسم العميل</label>
-                <input asp-for="CustomerName" id="customerNameInput" placeholder="اسم العميل (اختياري)" />
-            </div>
-        </div>
-
+        @* Two real radios under the name IsWalkIn, so the binding is a plain bool and the arrow
+           keys move between them. A walk-in's phone and name are ignored by the service
+           (ResolveCustomerIdentity), so the phone fields below can keep whatever they hold. *@
         <div class="form-group">
-            <button type="button" class="btn btn-outline" id="walkInBtn" aria-pressed="false">
-                <partial name="_Icon" model='"user"' /> <span>زبون عابر</span> <span class="pressed-mark"><partial name="_Icon" model='"check"' /></span>
-            </button>
-            <div class="form-hint">إذا لم يترك العميل رقمًا ولا اسمًا، يُسجَّل باسم «زبون عابر».</div>
+            <span class="field-label" id="customerTypeLabel">نوع العميل</span>
+            <div class="seg seg-full" role="radiogroup" aria-labelledby="customerTypeLabel">
+                <label>
+                    <input type="radio" asp-for="IsWalkIn" value="true" id="IsWalkIn_True" aria-labelledby="walkInText" />
+                    <span id="walkInText">زبون عابر</span>
+                </label>
+                <label>
+                    <input type="radio" asp-for="IsWalkIn" value="false" id="IsWalkIn_False" aria-labelledby="withPhoneText" />
+                    <span id="withPhoneText">عميل برقم هاتف</span>
+                </label>
+            </div>
         </div>
+
+        @* Phone mode only. `hidden` rather than a class: [hidden] always wins over .form-row's display. *@
+        <div class="form-row" id="phoneFields" hidden="@Model.IsWalkIn">
+            <div class="form-group">
+                <label asp-for="Phone">رقم الهاتف <span class="req">*</span></label>
+                <input type="tel" asp-for="Phone" id="phoneInput" placeholder="01XXXXXXXXX" maxlength="11" autocomplete="off" aria-describedby="phoneHint" />
+                <span asp-validation-for="Phone" class="field-error"></span>
+                <div class="form-hint" id="phoneHint" aria-live="polite">يظهر الاسم تلقائيًا إن كان الرقم مسجّلًا.</div>
+            </div>
+            <div class="form-group">
+                <label asp-for="CustomerName">اسم العميل المسجَّل</label>
+                <input asp-for="CustomerName" id="customerNameInput" autocomplete="off" aria-describedby="customerNameHint" />
+                <div class="form-hint" id="customerNameHint">يُحفظ في سجل العميل ويتعرّف عليه النظام برقمه.</div>
+            </div>
+        </div>
+
+        @* Always visible. In phone mode it follows the registered name until the counter edits it;
+           for a walk-in it starts empty and is never pre-filled with «زبون عابر». *@
+        <div class="invoice-name-box">
+            <div class="invoice-name-head">
+                <label asp-for="CustomerNameOnInvoice" id="invoiceNameLabel">اسم العميل على الفاتورة</label>
+                <button type="button" class="btn btn-outline btn-sm" id="useOwnerNameBtn" hidden>
+                    <partial name="_Icon" model='"undo"' /> استخدم اسم صاحب الرقم
+                </button>
+            </div>
+            <input asp-for="CustomerNameOnInvoice" id="invoiceNameInput" autocomplete="off" aria-describedby="invoiceNameHint" />
+            <div class="form-hint" id="invoiceNameHint" aria-live="polite"></div>
+        </div>
+
+        <hr class="form-divider" />
+
+        <h3 class="form-section-title">بيانات الفاتورة</h3>
 
         <div class="form-row">
             <div class="form-group">
                 <label asp-for="InvoiceNumber">رقم الفاتورة <span class="req">*</span></label>
-                <input asp-for="InvoiceNumber" placeholder="مثال: 2026-150" required />
+                <input asp-for="InvoiceNumber" required />
                 <span asp-validation-for="InvoiceNumber" class="field-error"></span>
                 <div class="form-hint">يُكتب يدويًا من دفتر الفواتير.</div>
             </div>
@@ -102,56 +131,100 @@
 @section Scripts {
     <script>
         (function () {
+            const walkInRadio = document.getElementById('IsWalkIn_True');
+            const phoneFields = document.getElementById('phoneFields');
             const phoneInput = document.getElementById('phoneInput');
+            const phoneHint = document.getElementById('phoneHint');
             const nameInput = document.getElementById('customerNameInput');
-            const walkInInput = document.getElementById('isWalkInInput');
-            const walkInBtn = document.getElementById('walkInBtn');
-            // Json.Serialize rather than a quoted Razor expression: Razor HTML-encodes by
-            // default, which would put "&#x632;..." into the field instead of Arabic text.
-            const WALK_IN_PHONE = @Json.Serialize(HanyOptics.BusinessLogic.Models.WalkInCustomer.Phone);
-            const WALK_IN_NAME = @Json.Serialize(HanyOptics.BusinessLogic.Models.WalkInCustomer.Name);
+            const invoiceInput = document.getElementById('invoiceNameInput');
+            const invoiceHint = document.getElementById('invoiceNameHint');
+            const useOwnerBtn = document.getElementById('useOwnerNameBtn');
+
+            const PHONE_HINT_DEFAULT = 'يظهر الاسم تلقائيًا إن كان الرقم مسجّلًا.';
+            const PHONE_HINT_FOUND = 'عميل مسجَّل — تم جلب اسمه.';
+            const PHONE_HINT_NEW = 'رقم جديد — سيُسجَّل عميلًا جديدًا.';
+            const INVOICE_PLACEHOLDER = 'الاسم الذي يُطبع على الفاتورة';
+            const INVOICE_HINT_FOLLOWING = 'يُنسخ من اسم صاحب الرقم، ويمكن تغييره إن كانت النظارة لشخص آخر.';
+            const INVOICE_HINT_EDITED = 'اسم مختلف لهذه الفاتورة فقط — لا يغيّر اسم العميل المسجَّل.';
+            const INVOICE_HINT_WALK_IN = 'اختياري. إن تُرك فارغًا تُطبع الفاتورة باسم «زبون عابر».';
+
             let debounceTimer;
             let lastLookedUp = '';
             // Tracks whatever we last set the name field to programmatically, so we
             // never clobber text the user typed themselves.
             let lastAutoFilled = nameInput.value;
 
-            function setWalkIn(on) {
-                walkInInput.value = on ? 'true' : 'false';
-                walkInBtn.classList.toggle('btn-primary', on);
-                walkInBtn.classList.toggle('btn-outline', !on);
-                // The label and its icons are in the markup; the tick shows from aria-pressed.
-                walkInBtn.setAttribute('aria-pressed', on);
+            const isWalkIn = () => walkInRadio.checked;
 
-                if (on) {
-                    // Cancel any in-flight lookup so it can't overwrite the placeholder.
-                    clearTimeout(debounceTimer);
-                    lastLookedUp = '';
-                    phoneInput.value = WALK_IN_PHONE;
-                    nameInput.value = WALK_IN_NAME;
-                    lastAutoFilled = WALK_IN_NAME;
-                } else {
-                    phoneInput.value = '';
-                    nameInput.value = '';
-                    lastAutoFilled = '';
-                }
+            // What the invoice box holds while nobody has edited it: the registered name in
+            // phone mode, nothing for a walk-in.
+            const autoValue = () => (isWalkIn() ? '' : nameInput.value);
 
-                // Readonly rather than disabled: disabled inputs aren't submitted, and the
-                // placeholder values should be visible in the POST like any other customer.
-                phoneInput.readOnly = on;
-                nameInput.readOnly = on;
+            // True while the invoice box is still the auto-filled value. Derived from the box
+            // itself rather than remembered, so a validation round-trip (which re-renders the
+            // same values) lands in the same state.
+            let following = invoiceInput.value === autoValue();
+
+            function refreshInvoicePanel() {
+                const walkIn = isWalkIn();
+                const owner = nameInput.value.trim();
+
+                // A walk-in's box looks truly empty: no placeholder to read as a value.
+                if (walkIn) invoiceInput.removeAttribute('placeholder');
+                else invoiceInput.setAttribute('placeholder', INVOICE_PLACEHOLDER);
+
+                invoiceHint.textContent = walkIn ? INVOICE_HINT_WALK_IN
+                    : (following ? INVOICE_HINT_FOLLOWING : INVOICE_HINT_EDITED);
+
+                useOwnerBtn.hidden = walkIn || owner === '' || invoiceInput.value === nameInput.value;
             }
 
-            walkInBtn.addEventListener('click', function () {
-                setWalkIn(walkInInput.value.toLowerCase() !== 'true');
+            // The registered name changed (typed, or filled in by the lookup).
+            function onOwnerNameChanged() {
+                if (following && !isWalkIn()) invoiceInput.value = nameInput.value;
+                refreshInvoicePanel();
+            }
+
+            function setMode() {
+                const walkIn = isWalkIn();
+                phoneFields.hidden = walkIn;
+
+                if (walkIn) {
+                    // Cancel any in-flight lookup so it can't fill a field that is now hidden.
+                    clearTimeout(debounceTimer);
+                    lastLookedUp = '';
+                } else {
+                    phoneHint.textContent = PHONE_HINT_DEFAULT;
+                }
+
+                // Still the auto-filled value: move it to the new mode's. Typed by the user: keep it.
+                if (following) invoiceInput.value = autoValue();
+                following = invoiceInput.value === autoValue();
+                refreshInvoicePanel();
+            }
+
+            document.querySelectorAll('input[name="IsWalkIn"]').forEach(function (r) {
+                r.addEventListener('change', setMode);
             });
 
-            // Restore the toggle's look after a validation round-trip re-renders the form.
-            if (walkInInput.value.toLowerCase() === 'true') setWalkIn(true);
+            invoiceInput.addEventListener('input', function () {
+                following = invoiceInput.value === autoValue();
+                refreshInvoicePanel();
+            });
+
+            useOwnerBtn.addEventListener('click', function () {
+                invoiceInput.value = nameInput.value;
+                following = true;
+                refreshInvoicePanel();
+                invoiceInput.focus();
+            });
+
+            nameInput.addEventListener('input', onOwnerNameChanged);
 
             phoneInput.addEventListener('input', function () {
                 const phone = phoneInput.value.trim();
                 clearTimeout(debounceTimer);
+                phoneHint.textContent = PHONE_HINT_DEFAULT;
 
                 if (!phone) {
                     lastLookedUp = '';
@@ -163,15 +236,25 @@
                     fetch('@Url.Action("LookupCustomer")?phone=' + encodeURIComponent(phone))
                         .then(r => r.json())
                         .then(data => {
+                            if (isWalkIn()) return; // switched to walk-in while waiting
                             if (phoneInput.value.trim() !== lastLookedUp) return; // stale response
+
+                            if (data.found) phoneHint.textContent = PHONE_HINT_FOUND;
+                            else if (/^\d{11}$/.test(lastLookedUp)) phoneHint.textContent = PHONE_HINT_NEW;
+                            else phoneHint.textContent = PHONE_HINT_DEFAULT;
+
                             if (nameInput.value !== lastAutoFilled) return; // user already edited it, leave it alone
 
                             const newValue = data.found ? (data.name || '') : '';
                             nameInput.value = newValue;
                             lastAutoFilled = newValue;
+                            onOwnerNameChanged();
                         });
                 }, 500);
             });
+
+            // Put the page in the state the server rendered (also after a validation round-trip).
+            setMode();
         })();
     </script>
 }

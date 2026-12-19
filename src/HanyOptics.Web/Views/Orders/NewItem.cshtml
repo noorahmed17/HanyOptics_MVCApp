@@ -60,11 +60,6 @@
     <form asp-action="NewItem" method="post" id="itemForm">
         <input type="hidden" asp-for="DoctorId" />
 
-        <div class="form-group">
-            <label>اسم العميل على الفاتورة</label>
-            <input asp-for="CustomerNameOnInvoice" placeholder="الاسم الذي سيُطبع على الفاتورة" />
-        </div>
-
         <partial name="_ItemFormFields" model="Model" />
 
         <div class="wizard-footer">
