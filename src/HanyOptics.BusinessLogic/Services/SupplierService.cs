@@ -14,6 +14,11 @@ namespace HanyOptics.BusinessLogic.Services;
 // procedure for them, so the checks a procedure would make are made here instead.
 public class SupplierService : ISupplierService
 {
+    // How far back a company's account is shown on the suppliers page (business days).
+    // This is the only place to change it.
+    // The amount owed is still computed over the whole account (vw_supplier_balances).
+    private const int HistoryDays = 45;
+
     private readonly HanyOpticsDbContext _dbContext;
     private readonly ICurrentUser _currentUser;
     private readonly ILogger<SupplierService> _logger;
@@ -55,18 +60,41 @@ public class SupplierService : ISupplierService
                              new SqlParameter("@id", supplierId)))
                 notes = await command.ExecuteScalarAsync() as string;
 
+            // First business day shown. Worked out once, here, so the invoice list and the
+            // history below cut at the same day (the 06:00 cutoff lives in fn_business_date only).
+            DateTime from;
+            await using (var command = Command(connection,
+                             "SELECT CAST(DATEADD(day, -@days, dbo.fn_business_date(SYSDATETIME())) AS DATETIME2);",
+                             new SqlParameter("@days", HistoryDays)))
+                from = (DateTime)(await command.ExecuteScalarAsync())!;
+
+            // The invoices of the window, plus any invoice a return shown in the history is tied
+            // to: the edit-return list must offer it, or saving the return would unlink it.
             var invoices = await QueryAsync(connection,
-                "SELECT purchase_id, purchase_date, total_amount, notes, stated_balance, system_balance_at_entry FROM dbo.purchase_invoices WHERE supplier_id = @id ORDER BY purchase_date DESC, purchase_id DESC;",
-                r => new SupplierInvoiceOption
-                {
-                    PurchaseId = r.GetInt32(0),
-                    PurchaseDate = DateOnly.FromDateTime(r.GetDateTime(1)),
-                    Amount = r.GetDecimal(2),
-                    Notes = r.IsDBNull(3) ? null : r.GetString(3),
-                    StatedBalance = r.IsDBNull(4) ? null : r.GetDecimal(4),
-                    SystemBalanceAtEntry = r.IsDBNull(5) ? null : r.GetDecimal(5)
-                },
-                new SqlParameter("@id", supplierId));
+                """
+                SELECT purchase_id, purchase_date, total_amount, notes, stated_balance, system_balance_at_entry
+                FROM dbo.purchase_invoices
+                WHERE supplier_id = @id
+                  AND (purchase_date >= @from
+                       OR purchase_id IN (SELECT purchase_id FROM dbo.purchase_returns
+                                          WHERE supplier_id = @id AND purchase_id IS NOT NULL AND return_date >= @from))
+                ORDER BY purchase_date DESC, purchase_id DESC;
+                """,
+                MapInvoice,
+                new SqlParameter("@id", supplierId),
+                new SqlParameter("@from", SqlDbType.Date) { Value = from });
+
+            // The page's balance check reads the supplier's last printed balance, however old
+            // that invoice is, so it is fetched on its own rather than from the window above.
+            var lastCheck = (await QueryAsync(connection,
+                """
+                SELECT TOP (1) purchase_id, purchase_date, total_amount, notes, stated_balance, system_balance_at_entry
+                FROM dbo.purchase_invoices
+                WHERE supplier_id = @id AND stated_balance IS NOT NULL AND system_balance_at_entry IS NOT NULL
+                ORDER BY purchase_date DESC, purchase_id DESC;
+                """,
+                MapInvoice,
+                new SqlParameter("@id", supplierId))).FirstOrDefault();
 
             // The same three sources vw_supplier_balances sums, listed line by line, so the
             // history always adds up to the balance shown above it.
@@ -78,7 +106,7 @@ public class SupplierService : ISupplierService
                            purchase_id AS row_id, CAST(NULL AS INT) AS link_id, stated_balance AS stated,
                            CAST(CASE WHEN created_by = @me THEN 1 ELSE 0 END AS BIT) AS mine,
                            CAST(CASE WHEN dbo.fn_business_date(created_at) = dbo.fn_business_date(SYSDATETIME()) THEN 1 ELSE 0 END AS BIT) AS entered_today
-                    FROM dbo.purchase_invoices WHERE supplier_id = @id
+                    FROM dbo.purchase_invoices WHERE supplier_id = @id AND purchase_date >= @from
                     UNION ALL
                     -- A return tied to an invoice brings that invoice along, so the line can say which one.
                     SELECT CAST(r.return_date AS DATETIME2), r.created_at, N'return', r.amount, r.notes,
@@ -88,7 +116,7 @@ public class SupplierService : ISupplierService
                            CAST(CASE WHEN dbo.fn_business_date(r.created_at) = dbo.fn_business_date(SYSDATETIME()) THEN 1 ELSE 0 END AS BIT)
                     FROM dbo.purchase_returns r
                     LEFT JOIN dbo.purchase_invoices i ON i.purchase_id = r.purchase_id
-                    WHERE r.supplier_id = @id
+                    WHERE r.supplier_id = @id AND r.return_date >= @from
                     UNION ALL
                     -- The business day (06:00 cutoff), like invoices and returns: a payment made at 02:00
                     -- shows on the day whose daily close counts it, not on the next calendar day.
@@ -97,6 +125,7 @@ public class SupplierService : ISupplierService
                            NULL, NULL, NULL,
                            expense_id, NULL, NULL, CAST(0 AS BIT), CAST(0 AS BIT)
                     FROM dbo.expenses WHERE supplier_id = @id AND entry_type = N'expense' AND cancelled_at IS NULL
+                      AND dbo.fn_business_date(paid_at) >= @from
                 ) h
                 ORDER BY d DESC, seq DESC;
                 """,
@@ -116,9 +145,10 @@ public class SupplierService : ISupplierService
                     EnteredToday = r.GetBoolean(11)
                 },
                 new SqlParameter("@id", supplierId),
-                new SqlParameter("@me", _currentUser.RequireUserId()));
+                new SqlParameter("@me", _currentUser.RequireUserId()),
+                new SqlParameter("@from", SqlDbType.Date) { Value = from });
 
-            return new SupplierDetail { Balance = balance, Notes = notes, Invoices = invoices, History = history };
+            return new SupplierDetail { Balance = balance, Notes = notes, Invoices = invoices, LastCheck = lastCheck, HistoryDays = HistoryDays, History = history };
         });
 
     public async Task<CreateOutcome> CreateAsync(CreateSupplierRequest request)
@@ -323,6 +353,16 @@ public class SupplierService : ISupplierService
             return OperationResult.Failure(StoredProcedureErrors.GenericMessage);
         }
     }
+
+    private static SupplierInvoiceOption MapInvoice(SqlDataReader r) => new()
+    {
+        PurchaseId = r.GetInt32(0),
+        PurchaseDate = DateOnly.FromDateTime(r.GetDateTime(1)),
+        Amount = r.GetDecimal(2),
+        Notes = r.IsDBNull(3) ? null : r.GetString(3),
+        StatedBalance = r.IsDBNull(4) ? null : r.GetDecimal(4),
+        SystemBalanceAtEntry = r.IsDBNull(5) ? null : r.GetDecimal(5)
+    };
 
     private static SupplierBalance MapBalance(SqlDataReader r) => new()
     {

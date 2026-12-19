@@ -72,7 +72,15 @@ public class SupplierDetail
 {
     public SupplierBalance Balance { get; init; } = new();
     public string? Notes { get; init; }
+    // The invoices offered in the "from which invoice?" lists: the days the page shows, plus
+    // any invoice a return shown in the history is tied to. Not the whole account.
     public IReadOnlyList<SupplierInvoiceOption> Invoices { get; init; } = [];
+
+    // The latest invoice, of any age, that printed the supplier's balance: the balance check.
+    public SupplierInvoiceOption? LastCheck { get; init; }
+
+    // History covers only the last HistoryDays business days (the constant in SupplierService).
+    public int HistoryDays { get; init; }
     public IReadOnlyList<SupplierLedgerEntry> History { get; init; } = [];
 }
 

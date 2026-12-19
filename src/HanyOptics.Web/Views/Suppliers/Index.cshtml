@@ -105,7 +105,7 @@
         else
         {
             var b = detail.Balance;
-            var check = detail.Invoices.FirstOrDefault(i => i.StatedBalance.HasValue && i.SystemBalanceAtEntry.HasValue);
+            var check = detail.LastCheck;
             <div class="card card-pad">
                 <div class="flex justify-between items-center mb-3">
                     <div>
@@ -462,6 +462,7 @@
 
             <div class="card">
                 <div class="card-header"><span class="card-title">سجل الحساب</span></div>
+                <div class="card-pad card-note">يعرض السجل آخر @detail.HistoryDays يومًا. المبلغ المستحق محسوب على الحساب كله.</div>
                 <div class="card-body table-scroll">
                     @if (detail.History.Count == 0)
                     {
