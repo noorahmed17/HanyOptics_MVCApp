@@ -15,6 +15,10 @@
     A logo path that is empty, or names a file that is not in wwwroot, falls back to the shop
     name as text. The light logo shows in the light theme and the dark one in the dark theme
     (site.css, .brand-light / .brand-dark), each falling back on its own.
+
+    Logo files: export them at about 440-500 px wide (the mark about 192 px square) - not larger,
+    because a large file is downloaded by every new device. Keep the full-size originals in
+    branding-source/ at the repo root, which is never served.
 *@
 @{
     var branding = Config.GetSection("Branding");

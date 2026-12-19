@@ -140,6 +140,12 @@ app.UseStaticFiles(new StaticFileOptions
         var query = ctx.Context.Request.Query;
         if (query.ContainsKey("v"))
             ctx.Context.Response.Headers.CacheControl = "public,max-age=31536000,immutable";
+
+        // The fonts are referenced from site.css without ?v=, but the files never change, so
+        // they can be held for a year too. If a font is ever replaced, give the new file a new
+        // name (and point site.css at it): browsers will keep the old file for a year.
+        else if (ctx.Context.Request.Path.StartsWithSegments("/fonts"))
+            ctx.Context.Response.Headers.CacheControl = "public,max-age=31536000,immutable";
     }
 });
 
