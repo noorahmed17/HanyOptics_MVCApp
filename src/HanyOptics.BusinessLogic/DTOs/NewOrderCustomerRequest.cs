@@ -48,7 +48,15 @@ public class NewOrderCustomerRequest : IValidatableObject
         if (!IsWalkIn && string.IsNullOrWhiteSpace(Phone))
             yield return new ValidationResult(WalkInCustomer.MissingPhoneMessage, new[] { nameof(Phone) });
 
-        if (!IsWalkIn && !string.IsNullOrWhiteSpace(Phone) && EgyptianMobile.Normalize(Phone) is null)
-            yield return new ValidationResult(EgyptianMobile.InvalidMessage, new[] { nameof(Phone) });
+        if (!IsWalkIn && !string.IsNullOrWhiteSpace(Phone))
+        {
+            var normalized = EgyptianMobile.Normalize(Phone);
+            if (normalized is null)
+                yield return new ValidationResult(EgyptianMobile.InvalidMessage, new[] { nameof(Phone) });
+            // The walk-in number is reserved: a registered customer on it would be the shared
+            // walk-in row itself, and its name could then be changed from this form.
+            else if (WalkInCustomer.IsWalkInPhone(normalized))
+                yield return new ValidationResult(WalkInCustomer.ReservedPhoneMessage, new[] { nameof(Phone) });
+        }
     }
 }

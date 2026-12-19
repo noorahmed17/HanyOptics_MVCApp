@@ -17,6 +17,10 @@ public static class WalkInCustomer
     // customer is identified by phone alone, so no number means choosing «زبون عابر».
     public const string MissingPhoneMessage = "أدخل رقم الهاتف — أو اختر «زبون عابر»";
 
+    // Refused wherever a real customer's number is entered (new customer, step 1): the number belongs to the shared walk-in row, which must never be renamed or reused as
+    // a registered customer. Written once so every place says the same thing.
+    public const string ReservedPhoneMessage = "هذا الرقم مخصص لـ«زبون عابر». أدخل رقم العميل الحقيقي.";
+
     public static bool IsWalkInPhone(string? phone) =>
         string.Equals(phone?.Trim(), Phone, StringComparison.Ordinal);
 }

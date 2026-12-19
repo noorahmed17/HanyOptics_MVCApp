@@ -106,13 +106,15 @@ public class OrdersController : Controller
         var draft = _drafts.Get() ?? new OrderDraft();
         // A walk-in keeps no phone or registered name: the hidden fields can still hold what
         // was typed before switching to «زبون عابر», and the step 2/3 summaries display the draft.
-        draft.Phone = model.IsWalkIn ? null : model.Phone;
-        draft.CustomerName = model.IsWalkIn ? null : model.CustomerName;
+        // All three are trimmed here, where the draft is written, so the summaries and the
+        // «رجوع» comparison never see a stray trailing space.
+        draft.Phone = model.IsWalkIn ? null : CleanText(model.Phone);
+        draft.CustomerName = model.IsWalkIn ? null : CleanText(model.CustomerName);
         // Kept separate from draft.CustomerName - that field belongs to the customer record
         // (see OrderDraft), and the invoice name must never overwrite it. Blank is null in
         // both modes: CreateOrderAsync then falls back to the customer's name, which for a
         // walk-in is «زبون عابر».
-        draft.CustomerNameOnInvoice = string.IsNullOrWhiteSpace(model.CustomerNameOnInvoice) ? null : model.CustomerNameOnInvoice.Trim();
+        draft.CustomerNameOnInvoice = CleanText(model.CustomerNameOnInvoice);
         draft.IsWalkIn = model.IsWalkIn;
         draft.InvoiceNumber = model.InvoiceNumber;
         draft.DeliveryType = model.DeliveryType;
