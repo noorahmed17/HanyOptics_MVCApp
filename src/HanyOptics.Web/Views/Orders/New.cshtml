@@ -235,9 +235,9 @@
                         .then(r => r.json())
                         .then(data => {
                             if (isWalkIn()) return; // switched to walk-in while waiting
-                            // `phone` is the number THIS request was sent for. Comparing with the box
-                            // (not with a shared "last looked up" variable) drops an answer that
-                            // arrives after a newer number was typed, even if the newer one is back.
+                            // `phone` is the number THIS request was sent for. Drop the answer if the
+                            // box now holds a different number; if it is back to the same number, the
+                            // answer is still right for it.
                             if (phone !== phoneInput.value.trim()) return; // a newer number was typed: this answer is stale
 
                             // «جديد» only when the server says the number is acceptable at all.

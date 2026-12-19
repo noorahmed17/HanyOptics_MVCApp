@@ -155,7 +155,7 @@ public class CorrectionService : ICorrectionService
         if (normalized is null)
             return Task.FromResult(OperationResult.Failure(EgyptianMobile.InvalidMessage));
         if (WalkInCustomer.IsWalkInPhone(normalized))
-            return Task.FromResult(OperationResult.Failure("هذا الرقم مخصص لـ«زبون عابر». أدخل رقم العميل الحقيقي."));
+            return Task.FromResult(OperationResult.Failure(WalkInCustomer.ReservedPhoneMessage));
 
         return RunAsync("converting walk-in order to customer",
             "EXEC dbo.sp_admin_set_order_customer @order_id = @p_order, @phone = @p_phone, @name = @p_name, @changed_by = @p_user, @reason = @p_reason",
