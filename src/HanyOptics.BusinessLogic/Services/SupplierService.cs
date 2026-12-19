@@ -96,8 +96,9 @@ public class SupplierService : ISupplierService
                 MapInvoice,
                 new SqlParameter("@id", supplierId))).FirstOrDefault();
 
-            // The same three sources vw_supplier_balances sums, listed line by line, so the
-            // history always adds up to the balance shown above it.
+            // The same three sources vw_supplier_balances sums, listed line by line, but only the
+            // last HistoryDays days. The balance comes from vw_supplier_balances over the whole
+            // account, so it is not the sum of these lines.
             var history = await QueryAsync(connection,
                 """
                 SELECT d, kind, amount, note, inv_date, inv_amount, inv_note, row_id, link_id, stated, mine, entered_today FROM (
