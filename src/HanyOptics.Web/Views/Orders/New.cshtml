@@ -63,7 +63,8 @@
             </div>
             <div class="form-group">
                 <label for="customerNameInput">اسم العميل المسجَّل</label>
-                <input asp-for="CustomerName" id="customerNameInput" autocomplete="off" aria-describedby="customerNameHint" />
+                <input asp-for="CustomerName" id="customerNameInput" maxlength="100" autocomplete="off" aria-describedby="customerNameHint" />
+                <span asp-validation-for="CustomerName" class="field-error"></span>
                 <div class="form-hint" id="customerNameHint">يُحفظ في سجل العميل ويتعرّف عليه النظام برقمه.</div>
             </div>
         </div>
@@ -77,7 +78,8 @@
                     <partial name="_Icon" model='"undo"' /> استخدم اسم صاحب الرقم
                 </button>
             </div>
-            <input asp-for="CustomerNameOnInvoice" id="invoiceNameInput" autocomplete="off" aria-describedby="invoiceNameHint" />
+            <input asp-for="CustomerNameOnInvoice" id="invoiceNameInput" maxlength="100" autocomplete="off" aria-describedby="invoiceNameHint" />
+            <span asp-validation-for="CustomerNameOnInvoice" class="field-error"></span>
             <div class="form-hint" id="invoiceNameHint" aria-live="polite"></div>
         </div>
 
@@ -88,7 +90,7 @@
         <div class="form-row">
             <div class="form-group">
                 <label asp-for="InvoiceNumber">رقم الفاتورة <span class="req">*</span></label>
-                <input asp-for="InvoiceNumber" required />
+                <input asp-for="InvoiceNumber" maxlength="50" required />
                 <span asp-validation-for="InvoiceNumber" class="field-error"></span>
                 <div class="form-hint">يُكتب يدويًا من دفتر الفواتير.</div>
             </div>

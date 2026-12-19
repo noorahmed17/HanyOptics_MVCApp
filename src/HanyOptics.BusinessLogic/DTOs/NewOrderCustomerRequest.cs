@@ -14,6 +14,8 @@ public class NewOrderCustomerRequest : IValidatableObject
     // Pre-filled from the phone lookup if the customer already exists; otherwise
     // whatever the user types is used to create a new customer (optional either way).
     // Ignored for a walk-in - the service substitutes the standing identity.
+    // 100 = the width of customers.name; a longer name would fail at the final save.
+    [StringLength(100, ErrorMessage = "اسم العميل المسجَّل لا يزيد على 100 حرف")]
     [Display(Name = "اسم العميل المسجَّل")]
     public string? CustomerName { get; set; }
 
@@ -21,6 +23,8 @@ public class NewOrderCustomerRequest : IValidatableObject
     // as CustomerName and can then be changed freely (the glasses may be for someone else);
     // for a walk-in it is the only name there is. Blank is saved as null, and the service
     // then falls back to the customer's own name - "زبون عابر" for a walk-in.
+    // 100 = the width of orders.customer_name; a longer name would be cut silently.
+    [StringLength(100, ErrorMessage = "اسم العميل على الفاتورة لا يزيد على 100 حرف")]
     [Display(Name = "اسم العميل على الفاتورة")]
     public string? CustomerNameOnInvoice { get; set; }
 
@@ -34,6 +38,8 @@ public class NewOrderCustomerRequest : IValidatableObject
     public bool IsWalkIn { get; set; } = true;
 
     [Required(ErrorMessage = "رقم الفاتورة مطلوب")]
+    // 50 = the width of orders.invoice_number.
+    [StringLength(50, ErrorMessage = "رقم الفاتورة لا يزيد على 50 حرفًا")]
     [Display(Name = "رقم الفاتورة")]
     public string InvoiceNumber { get; set; } = string.Empty;
 
